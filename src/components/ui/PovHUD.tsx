@@ -1,0 +1,277 @@
+import { useEffect, useState } from "react";
+import { BODY_BY_ID } from "@/data/bodies";
+import { getPovEnv, POV_WORLD_IDS } from "@/data/pov";
+import {
+  clampPovLook,
+  formatSolarTime,
+  headingToCompass,
+  povLook,
+  povTelemetry,
+  resetPovLook,
+  yawToHeading,
+} from "@/lib/pov";
+import { useStore } from "@/store";
+
+const WORLDS = POV_WORLD_IDS.map((id) => BODY_BY_ID.get(id)).filter((b): b is NonNullable<typeof b> => Boolean(b));
+
+/* ---------- inline icons (original HUD stroke style) ---------- */
+const ArrowLeft = (
+  <svg viewBox="0 0 24 24" className="h-4 w-4 stroke-current" fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <path d="M19 12H5M11 6l-6 6 6 6" />
+  </svg>
+);
+const ChevronDown = (
+  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 stroke-current" fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <path d="m6 9.5 6 6 6-6" />
+  </svg>
+);
+const RotateIcon = (
+  <svg viewBox="0 0 24 24" className="h-4 w-4 stroke-current" fill="none" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+    <path d="M19.4 12a7.4 7.4 0 1 1-2.2-5.3" />
+    <path d="M19.6 4.6v4.2h-4.2" />
+  </svg>
+);
+
+function skyState(elevation: number): string {
+  if (elevation > 0) return "Sunlit";
+  if (elevation > -6) return "Civil twilight";
+  if (elevation > -12) return "Twilight";
+  return "Night side";
+}
+
+function CompassRibbon({ heading, compact }: { heading: number; compact?: boolean }) {
+  const marks: { deg: number; diff: number; label: string; cardinal: boolean }[] = [];
+  for (let deg = 0; deg < 360; deg += 15) {
+    const diff = (((deg - heading + 540) % 360) + 360) % 360 - 180;
+    if (Math.abs(diff) <= (compact ? 58 : 78)) {
+      const cardinal = deg % 90 === 0;
+      const label = cardinal ? ["N", "E", "S", "W"][deg / 90] : deg % 45 === 0 ? "·" : "";
+      if (label) marks.push({ deg, diff, label, cardinal });
+    }
+  }
+  const pxPerDeg = compact ? 0.72 : 1.72;
+  return (
+    <div className="relative overflow-hidden" style={{ width: compact ? 84 : 300, height: compact ? 16 : 22 }} aria-hidden="true">
+      {marks.map((m) => (
+        <span
+          key={m.deg}
+          className="compass-tick"
+          data-cardinal={m.cardinal}
+          style={{
+            left: `calc(50% + ${m.diff * pxPerDeg}px)`,
+            opacity: Math.max(0.15, 1 - Math.abs(m.diff) / 92),
+          }}
+        >
+          {m.label}
+        </span>
+      ))}
+      <span className="absolute left-1/2 top-0 h-1.5 w-px -translate-x-1/2 bg-sky-300" />
+    </div>
+  );
+}
+
+function StatRow({ k, v }: { k: string; v: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 border-b border-white/[0.06] py-1.5">
+      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">{k}</span>
+      <span className="text-right text-[12px] text-white/85">{v}</span>
+    </div>
+  );
+}
+
+/** First-person surface overlay, styled to match the original HUD. */
+export function PovHUD() {
+  const povBody = useStore((s) => s.povBody);
+  const exitPov = useStore((s) => s.exitPov);
+  const enterPov = useStore((s) => s.enterPov);
+  const aces = useStore((s) => s.aces);
+  const toggleAces = useStore((s) => s.toggleAces);
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    const h = window.setInterval(() => setTick((t) => t + 1), 110);
+    return () => window.clearInterval(h);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "r" && e.key !== "R") return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA")) return;
+      if (povBody) resetPovLook(povBody);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [povBody]);
+
+  if (!povBody) return null;
+  const body = BODY_BY_ID.get(povBody);
+  const env = getPovEnv(povBody);
+  if (!body || !env) return null;
+
+  const heading = yawToHeading(povLook.yaw);
+  const compass = headingToCompass(heading);
+  const elev = povTelemetry.sunElevation;
+  const localTime = formatSolarTime(povTelemetry.localHours);
+  const sky = skyState(elev);
+  const fov = Math.round(povLook.fov);
+  const isCloud = env.kind === "cloud";
+
+  const bumpFov = (delta: number) => {
+    povLook.targetFov += delta;
+    clampPovLook();
+  };
+
+  return (
+    <div className="pointer-events-none fixed inset-0 z-10 select-none text-white">
+      <div className="pov-scrim-top pointer-events-none absolute inset-x-0 top-0 h-[30vh]" />
+      <div className="pov-scrim-bottom pointer-events-none absolute inset-x-0 bottom-0 h-[38vh]" />
+
+      {/* ---------- top-left: back + world switcher ---------- */}
+      <div className="pointer-events-auto absolute left-6 top-6 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => exitPov()}
+          className="flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-white/70 backdrop-blur-md transition hover:border-white/30 hover:text-white"
+          title="Back to orbit (Esc)"
+        >
+          {ArrowLeft}
+          Back to orbit
+          <span className="hidden rounded border border-white/15 px-1 py-px text-[8px] text-white/40 sm:inline">Esc</span>
+        </button>
+        <div className="relative flex items-center gap-2 rounded-full border border-white/10 bg-black/40 pl-3 pr-2 py-1.5 backdrop-blur-md">
+          <span className="h-1.5 w-1.5 rounded-full" style={{ background: body.color }} />
+          <select
+            aria-label="Switch POV world"
+            value={povBody}
+            onChange={(e) => enterPov(e.target.value)}
+            className="appearance-none bg-transparent pr-1 font-mono text-[10px] uppercase tracking-[0.2em] text-white/80 outline-none"
+          >
+            {WORLDS.map((w) => (
+              <option key={w.id} value={w.id} className="bg-black text-white">
+                {w.name}
+              </option>
+            ))}
+          </select>
+          <span className="pointer-events-none text-white/45">{ChevronDown}</span>
+        </div>
+      </div>
+
+      {/* ---------- top-right: ACES + compass ---------- */}
+      <div className="pointer-events-auto absolute right-6 top-6 flex flex-col items-end gap-3">
+        <button
+          type="button"
+          onClick={() => toggleAces()}
+          title={`ACES Filmic tone mapping is ${aces ? "on" : "off"}`}
+          className={`rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] transition ${
+            aces
+              ? "border-sky-300/50 bg-sky-400/15 text-sky-100 shadow-[0_0_14px_rgba(80,170,255,0.25)]"
+              : "border-white/10 bg-white/[0.03] text-white/45 hover:border-white/30 hover:text-white/80"
+          }`}
+        >
+          ACES
+        </button>
+        <div className="hidden flex-col items-center gap-1 rounded-2xl border border-white/10 bg-black/40 px-4 py-2 backdrop-blur-md md:flex">
+          <CompassRibbon heading={heading} />
+          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/55">
+            {compass} · {Math.round(heading).toString().padStart(3, "0")}°
+          </div>
+        </div>
+      </div>
+
+      {/* ---------- bottom-left: title block ---------- */}
+      <div className="pointer-events-none absolute bottom-6 left-6 hidden max-w-[440px] md:block">
+        <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/45">
+          {isCloud ? "Cloud-top POV" : "Surface POV"} · {body.name}
+        </div>
+        <h1 className="font-display mt-2 text-[52px] font-light leading-none tracking-[0.08em]" style={{ color: body.color }}>
+          {body.name}
+        </h1>
+        <div className="font-display mt-1 text-xl italic text-white/80">{env.label}</div>
+        <p className="mt-3 text-[12px] leading-relaxed text-white/60">{env.note}</p>
+      </div>
+
+      {/* ---------- bottom-right: telemetry ---------- */}
+      <aside className="pointer-events-auto absolute bottom-6 right-6 hidden w-[280px] rounded-2xl border border-white/10 bg-black/55 p-5 backdrop-blur-xl md:block">
+        <div className="mb-2 flex items-center justify-between">
+          <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/40">In-situ telemetry</span>
+          <span className="text-white/30">{RotateIcon}</span>
+        </div>
+        <StatRow k="Sun elevation" v={elev >= 0 ? `${elev.toFixed(1)}°` : `${Math.abs(elev).toFixed(1)}° below`} />
+        <StatRow k="Local solar time" v={localTime} />
+        <StatRow k="Heading" v={`${compass} · ${Math.round(heading).toString().padStart(3, "0")}°`} />
+        <StatRow k="Sky" v={sky} />
+        <p className="mt-3 text-[11px] leading-relaxed text-white/45">
+          Anchored to a body-fixed site. The simulation clock is slowed to 1 min/s here so the Sun, stars and local
+          time drift at a watchable pace.
+        </p>
+      </aside>
+
+      {/* ---------- bottom-center: FOV + hints ---------- */}
+      <div className="pointer-events-auto absolute bottom-6 left-1/2 hidden -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-black/45 px-3 py-1.5 backdrop-blur-md md:flex">
+        <button
+          type="button"
+          aria-label="Zoom out (wider field of view)"
+          onClick={() => bumpFov(4)}
+          className="grid h-6 w-6 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white"
+        >
+          −
+        </button>
+        <span className="w-10 text-center font-mono text-[10px] tabular-nums text-white/75">{fov}°</span>
+        <button
+          type="button"
+          aria-label="Zoom in (narrower field of view)"
+          onClick={() => bumpFov(-4)}
+          className="grid h-6 w-6 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white"
+        >
+          +
+        </button>
+        <span className="mx-1 h-4 w-px bg-white/10" />
+        <span className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35">Drag to look · arrows pan · R reset</span>
+      </div>
+
+      {/* ---------- mobile bottom sheet ---------- */}
+      <div className="pointer-events-auto absolute bottom-4 left-4 right-4 md:hidden">
+        <div className="rounded-2xl border border-white/10 bg-black/55 p-4 backdrop-blur-xl">
+          <div className="font-mono text-[9px] uppercase tracking-[0.25em] text-white/40">
+            {isCloud ? "Cloud-top POV" : "Surface POV"} · {body.name}
+          </div>
+          <div className="mt-1 flex items-end justify-between gap-3">
+            <div>
+              <div className="font-display text-3xl font-light tracking-[0.08em]" style={{ color: body.color }}>
+                {body.name}
+              </div>
+              <div className="font-display text-base italic text-white/75">{env.label}</div>
+            </div>
+            <div className="flex items-center gap-1 rounded-full border border-white/10 bg-black/40 px-1.5 py-1">
+              <button type="button" aria-label="Zoom out" onClick={() => bumpFov(4)} className="grid h-7 w-7 place-items-center rounded-full text-white/65 active:bg-white/10">
+                −
+              </button>
+              <span className="w-9 text-center font-mono text-[10px] tabular-nums text-white/70">{fov}°</span>
+              <button type="button" aria-label="Zoom in" onClick={() => bumpFov(-4)} className="grid h-7 w-7 place-items-center rounded-full text-white/65 active:bg-white/10">
+                +
+              </button>
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-3 border-t border-white/[0.06] pt-3">
+            <div>
+              <div className="font-mono text-[8px] uppercase tracking-[0.2em] text-white/35">Sun</div>
+              <div className="mt-1 text-[11px] text-white/85">{elev >= 0 ? `${elev.toFixed(0)}° up` : `${Math.abs(elev).toFixed(0)}° down`}</div>
+            </div>
+            <div>
+              <div className="font-mono text-[8px] uppercase tracking-[0.2em] text-white/35">Local time</div>
+              <div className="mt-1 text-[11px] text-white/85">{localTime}</div>
+            </div>
+            <div>
+              <div className="font-mono text-[8px] uppercase tracking-[0.2em] text-white/35">Sky</div>
+              <div className="mt-1 text-[11px] text-white/85">{sky}</div>
+            </div>
+          </div>
+          <div className="mt-3 text-center font-mono text-[8px] uppercase tracking-[0.15em] text-white/30">
+            Drag to look around · Esc to return to orbit
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
