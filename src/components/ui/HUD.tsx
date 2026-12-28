@@ -5,7 +5,7 @@ import { DEEP_SPACE_PROBES, PROBES, TELESCOPES, type ProbeData } from "@/data/pr
 import { clock, resetClockToNow, simDate } from "@/lib/clock";
 import { AU_MILLION_KM, helioDistanceAu, type HelioOrbit } from "@/lib/orbit";
 import { preloadSpacecraftGltf } from "@/components/probes/ProbeModels";
-import { GRAVITY_BODIES } from "@/components/GravityGrid";
+import { GRAVITY_BODIES, earthRatio, gravityColor, gravityStrength } from "@/components/GravityGrid";
 import { getSpacecraftLiveTelemetry } from "@/lib/spacecraftOrbit";
 import { useStore, type Quality } from "@/store";
 
@@ -614,7 +614,13 @@ export function HUD() {
                 <Toggle label="ACES" active={aces} onClick={() => toggleAces()} />
               </div>
               <p className="mt-2 font-mono text-[8px] uppercase leading-relaxed tracking-[0.14em] text-white/30">
-                Gravity grid: well depth ∝ √g (real surface gravity) · warm lines = strong, cool = weak
+                Deeper wells mean stronger surface gravity. Zoom in to see moons.
+                <span className="mt-1 flex justify-between text-[9px] tracking-normal">
+                  <span className="text-violet-300">Weaker</span>
+                  <span className="text-white/80">Earth = 1×</span>
+                  <span className="text-amber-300">Stronger</span>
+                </span>
+                <span className="mt-1 block h-1 rounded-full bg-gradient-to-r from-[#b598ff] via-[#65e4ff] to-[#ffb451]" />
               </p>
             </SettingsGroup>
 
@@ -1300,20 +1306,27 @@ function SpacecraftLiveRows({ probe }: { probe: ProbeData }) {
   );
 }
 
-/** Surface-gravity comparison across all 24 modelled worlds. Bars use the same √g curve as the grid wells. */
+/** Surface-gravity comparison across all 24 modelled worlds. Bars and wells share a compressed scale. */
 function GravityComparison({ activeId, onSelect }: { activeId: string; onSelect: (id: string) => void }) {
-  const maxSqrt = Math.sqrt(274); // Sun
+  const current = GRAVITY_BODIES.find((b) => b.id === activeId);
   return (
     <div className="mt-4">
       <div className="mb-1.5 flex items-baseline justify-between font-mono text-[10px] uppercase tracking-[0.25em] text-white/40">
         <span>Surface gravity · all worlds</span>
-        <span className="tracking-normal text-white/28 normal-case">√g scale</span>
+        <span className="tracking-normal text-white/28 normal-case">Earth = 1×</span>
       </div>
       <div className="space-y-[3px]">
+        {current && (
+          <p className="mb-3 rounded-lg bg-white/5 px-3 py-2 text-xs text-white/80">
+            {current.name} has{" "}
+            <strong style={{ color: gravityColor(current.g).getStyle() }}>
+              {earthRatio(current.g)}
+            </strong>{" "}Earth’s surface gravity.
+          </p>
+        )}
         {GRAVITY_BODIES.map((b) => {
-          const pct = Math.max((Math.sqrt(b.g) / maxSqrt) * 100, 1.4);
-          const heat = Math.min(1, Math.max(0, (Math.log10(b.g) + 1) / 3.4));
-          const barColor = `hsl(${Math.round(260 - heat * 210)} 80% 68%)`;
+          const pct = Math.max(gravityStrength(b.g) * 100, 1.4);
+          const barColor = gravityColor(b.g).getStyle();
           const isActive = b.id === activeId;
           return (
             <button
@@ -1342,7 +1355,7 @@ function GravityComparison({ activeId, onSelect }: { activeId: string; onSelect:
         })}
       </div>
       <p className="mt-1.5 font-mono text-[8px] uppercase leading-relaxed tracking-[0.14em] text-white/28">
-        Bars ∝ √g — the same curve that sets each grid well's depth · warm = strong gravity
+        Longer bars and deeper wells mean stronger gravity. The scale is compressed so small moons stay visible.
       </p>
     </div>
   );

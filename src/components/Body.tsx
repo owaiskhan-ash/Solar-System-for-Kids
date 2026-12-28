@@ -1,3 +1,4 @@
+import { GravityReading } from "@/components/GravityGrid";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Html, Line, useTexture } from "@react-three/drei";
@@ -400,7 +401,7 @@ function BodyGeneric({ data, parent }: Props) {
             <span
               className={`whitespace-nowrap rounded-full border border-white/10 bg-black/40 px-2 py-0.5 font-mono uppercase tracking-[0.2em] text-white/80 backdrop-blur-sm transition group-hover:border-white/40 group-hover:text-white ${isMoon ? "text-[9px]" : "text-[10px]"}`}
             >
-              {data.name}
+              {data.name}<GravityReading id={data.id} />
             </span>
             <span className="h-2 w-px bg-white/30" />
           </button>

@@ -41,42 +41,74 @@ export const GRAVITY_BODIES: { id: string; name: string; g: number }[] = WELL_G.
   g: w.g,
 }));
 
-/** Well depth from real surface gravity: depth ∝ √g (perceptual, honest ordering). */
-const depthFor = (g: number) => 0.18 + 0.62 * Math.sqrt(g);
-/** Colour heat 0..1 from log g (warm = strong gravity). */
-const heatFor = (g: number) => THREE.MathUtils.clamp((Math.log10(g) + 1) / 3.4, 0, 1);
+// Compress four orders of magnitude without losing the ordering of tiny moons.
+export const gravityStrength = (g: number) => Math.log1p(g / 0.1) / Math.log1p(2740);
+export function gravityColor(g: number) {
+  const t = gravityStrength(g);
+  const mid = new THREE.Color("#65e4ff");
+  return t < 0.45
+    ? new THREE.Color("#b598ff").lerp(mid, t / 0.45)
+    : mid.lerp(new THREE.Color("#ffb451"), (t - 0.45) / 0.55);
+}
+
+export function earthRatio(g: number) {
+  const ratio = g / 9.8;
+  return ratio < 0.01 ? (ratio * 100).toFixed(2) + "%" : Number(ratio.toPrecision(3)) + "×";
+}
+
+export function GravityReading({ id }: { id: string }) {
+  const enabled = useStore((s) => s.showGravityGrid);
+  const body = GRAVITY_BODIES.find((b) => b.id === id);
+  if (!enabled || !body) return null;
+  return (
+    <span className="block text-center text-[10px] normal-case leading-tight tracking-normal tabular-nums"
+      style={{ color: gravityColor(body.g).getStyle() }}
+      title={body.g + " m/s² · " + earthRatio(body.g) + " Earth gravity"}>
+      {earthRatio(body.g)} Earth
+    </span>
+  );
+}
+
+const parents = new Map<string, string>();
+for (const body of BODY_BY_ID.values()) {
+  for (const moon of body.moons ?? []) parents.set(moon.id, body.id);
+}
 
 const GRID_VERT = /* glsl */ `
-uniform vec4 uWells[${WELL_COUNT}]; // xz = world centre, z = depth, w = width
-uniform float uWellHeat[${WELL_COUNT}];
+uniform vec4 uWells[${WELL_COUNT}]; // centre XZ, depth, width
+uniform vec3 uColors[${WELL_COUNT}];
+uniform float uVisibility[${WELL_COUNT}];
+uniform float uFadeR;
 varying vec2 vWorld;
 varying float vWell;
-varying float vHeat;
+varying vec3 vTint;
 
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
   vWorld = wp.xz;
-
   float dip = 0.0;
-  float glow = 0.0;
-  float heat = 0.0;
+  float weight = 0.0;
+  vec3 tint = vec3(0.0);
+  vec2 pull = vec2(0.0);
+  vWell = 0.0;
   for (int i = 0; i < ${WELL_COUNT}; i++) {
+    if (uVisibility[i] <= 0.0) continue;
     vec4 w = uWells[i];
-    vec2 d = wp.xz - w.xy;
-    // Squared Lorentzian: smooth bottom and short tails, even in moon clusters.
-    float r2 = w.w * w.w;
-    float f = r2 / (dot(d, d) + r2);
-    float local = w.z > 0.0 ? f * f : 0.0;
-    float drop = w.z * local;
-    dip += drop * drop;
-    glow += local;
-    heat += local * uWellHeat[i];
+    vec2 offset = wp.xz - w.xy;
+    float r2 = dot(offset, offset) / (w.w * w.w);
+    float field = uVisibility[i] * exp2(-1.65 * r2);
+    // Add local slopes so a moon still dimples the side of a planet's well.
+    dip += w.z * field;
+    pull += offset * field;
+    float influence = field * field;
+    tint += uColors[i] * influence;
+    weight += influence;
+    vWell = max(vWell, field);
   }
-  // Combine overlapping dips without stacking their full depths.
-  wp.y -= sqrt(dip);
-  vWell = 1.0 - exp(-2.4 * glow);
-  vHeat = heat / max(glow, 0.00001);
-
+  vTint = tint / max(weight, 0.000001);
+  // Bend the lattice in plan view too. Limit displacement in crowded systems.
+  vWorld += 0.32 * pull / max(1.0, weight);
+  wp.y -= 0.006 * uFadeR + dip / sqrt(1.0 + pow(dip / (0.17 * uFadeR), 2.0));
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
 `;
@@ -90,7 +122,7 @@ uniform float uFadeR;
 uniform vec2 uCenter;
 varying vec2 vWorld;
 varying float vWell;
-varying float vHeat;
+varying vec3 vTint;
 
 // Filter each axis separately so receding rows fade before they alias.
 float lattice(vec2 cell) {
@@ -108,10 +140,15 @@ void main() {
   float lines = mix(lattice(cell), lattice(cell * 0.5), uBlend);
   float radius = length(vWorld - uCenter) / uFadeR;
   float fade = 1.0 - smoothstep(0.44, 1.0, radius);
-  vec3 cyan = vec3(0.16, 0.57, 0.86);
-  vec3 localColor = mix(vec3(0.55, 0.38, 1.0), vec3(1.0, 0.68, 0.32), vHeat);
-  vec3 color = mix(cyan, localColor, vWell);
-  float alpha = fade * (lines * (0.42 + 0.46 * vWell) + 0.025 * vWell);
+  // Trace the shoulder of each well with a thin, pixel-filtered contour.
+  float slope = max(fwidth(vWell), 0.0001);
+  float rim = 1.0 - smoothstep(0.18, 1.28, abs(vWell - 0.38) / slope);
+  rim *= 1.0 - smoothstep(0.12, 0.36, slope);
+  float intensity = smoothstep(0.015, 0.68, vWell);
+  vec3 color = mix(vec3(0.105, 0.45, 0.72), vTint, max(intensity, rim));
+  float alpha = fade * (lines * (0.34 + 0.44 * intensity)
+                       + 0.36 * rim + 0.045 * intensity);
+  alpha = min(alpha, 0.92);
   if (alpha < 0.003) discard;
   // Three's additive blend already weights RGB by source alpha.
   gl_FragColor = vec4(color, alpha);
@@ -121,6 +158,7 @@ void main() {
 `;
 
 const _p = new THREE.Vector3();
+const _parent = new THREE.Vector3();
 const _zero = new THREE.Vector3(0, 0, 0);
 
 export function GravityGrid() {
@@ -143,7 +181,7 @@ export function GravityGrid() {
 
   const material = useMemo(() => {
     const wells = WELL_G.map(() => new THREE.Vector4(0, 0, 0, 1));
-    const heat = new Float32Array(WELL_G.map((w) => heatFor(w.g)));
+    const colors = WELL_G.map((w) => gravityColor(w.g));
     const mat = new THREE.ShaderMaterial({
       vertexShader: GRID_VERT,
       fragmentShader: GRID_FRAG,
@@ -154,7 +192,8 @@ export function GravityGrid() {
       blending: THREE.AdditiveBlending,
       uniforms: {
         uWells: { value: wells },
-        uWellHeat: { value: heat },
+        uColors: { value: colors },
+        uVisibility: { value: new Float32Array(WELL_COUNT) },
         uCenter: { value: new THREE.Vector2(0, 0) },
         uFadeR: { value: 300 },
         uSpacing: { value: 16 },
@@ -174,7 +213,7 @@ export function GravityGrid() {
     const radius = id === "sun"
       ? (trueScale ? TRUE_SUN_RADIUS : SUN_RADIUS)
       : body ? bodyRadiusUnits(body, trueScale, planetScale) : 0;
-    return { id, radius, depth: depthFor(g) };
+    return { id, radius, strength: gravityStrength(g), parent: parents.get(id) };
   }), [trueScale, planetScale]);
 
   useFrame((_, dt) => {
@@ -204,17 +243,29 @@ export function GravityGrid() {
 
     const wells = u.uWells.value as THREE.Vector4[];
     for (let i = 0; i < WELL_COUNT; i++) {
-      const { id, radius, depth } = profiles[i];
+      const { id, radius, strength, parent } = profiles[i];
       const entry = registry.get(id);
+      u.uVisibility.value[i] = 0;
       if (!entry) {
         wells[i].set(0, 0, 0, 1);
         continue;
       }
       entry.getPosition(_p);
-      // Resolve small wells on the mesh and keep large ones in frame.
-      const width = THREE.MathUtils.clamp(3 * radius, 0.048 * d, 0.28 * d);
-      const drop = depth * (0.012 * d + Math.min(trueScale ? 136 : 1, 0.045 * d));
-      wells[i].set(_p.x, _p.z, 0.16 * d * Math.tanh(drop / (0.16 * d)), width);
+      const x = _p.x, z = _p.z;
+      let visibility = 1 - THREE.MathUtils.smoothstep(
+        Math.hypot(x - target.x, z - target.z) / fadeR, 1.0, 1.3,
+      );
+      let width = THREE.MathUtils.clamp(2.8 * radius, d * (0.05 + 0.075 * strength), d * 0.29);
+      const host = parent && registry.get(parent);
+      if (host) {
+        host.getPosition(_parent);
+        const separation = Math.hypot(x - _parent.x, z - _parent.z);
+        // Hide unresolved satellites instead of adding them to the parent.
+        visibility *= THREE.MathUtils.smoothstep(separation / d, 0.025, 0.085);
+        width = Math.min(width, Math.max(0.041 * d, separation * 0.42));
+      }
+      u.uVisibility.value[i] = visibility;
+      wells[i].set(x, z, d * (0.013 + 0.144 * strength), width);
     }
   });
 
