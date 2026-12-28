@@ -4,17 +4,17 @@ import { GLTFLoader, type GLTF } from "three-stdlib";
 import { gunzipSync } from "fflate";
 import * as THREE from "three";
 
-import issUrl from "@/assets/models/iss.glb.gz?url";
-import hubbleUrl from "@/assets/models/hubble.glb.gz?url";
-import jwstUrl from "@/assets/models/jwst.glb.gz?url";
-import keplerUrl from "@/assets/models/kepler.glb.gz?url";
-import chandraUrl from "@/assets/models/chandra.glb.gz?url";
-import spitzerUrl from "@/assets/models/spitzer.glb.gz?url";
-import fermiUrl from "@/assets/models/fermi.glb.gz?url";
-import romanUrl from "@/assets/models/roman.glb.gz?url";
-import sohoUrl from "@/assets/models/soho.glb.gz?url";
-import tessUrl from "@/assets/models/tess.glb.gz?url";
-import wmapUrl from "@/assets/models/wmap.glb.gz?url";
+import issUrl from "@/assets/models/iss.glb?url";
+import hubbleUrl from "@/assets/models/hubble.glb?url";
+import jwstUrl from "@/assets/models/jwst.glb?url";
+import keplerUrl from "@/assets/models/kepler.glb?url";
+import chandraUrl from "@/assets/models/chandra.glb?url";
+import spitzerUrl from "@/assets/models/spitzer.glb?url";
+import fermiUrl from "@/assets/models/fermi.glb?url";
+import romanUrl from "@/assets/models/roman.glb?url";
+import sohoUrl from "@/assets/models/soho.glb?url";
+import tessUrl from "@/assets/models/tess.glb?url";
+import wmapUrl from "@/assets/models/wmap.glb?url";
 import type { ProbeId, TelescopeId } from "@/data/probes";
 import {
   applyGoldMirrorShader,
