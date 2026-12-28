@@ -7,7 +7,6 @@ import { registry, useStore } from "@/store";
 import { Body, HelioOrbitPath } from "./Body";
 import { Sun } from "./Sun";
 import { Skybox } from "./Skybox";
-import { GravityGrid } from "./GravityGrid";
 import { Belt } from "./Belt";
 import { CameraRig } from "./CameraRig";
 import { Effects } from "./Effects";
@@ -155,7 +154,6 @@ export function Scene() {
               )
             ) : null}
           </HelioRoot>
-          <GravityGrid />
           <ProbesInScene />
         </Suspense>
       </group>
