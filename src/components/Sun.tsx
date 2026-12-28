@@ -1,4 +1,3 @@
-import { GravityReading } from "@/components/GravityGrid";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Billboard, Html, useTexture } from "@react-three/drei";
@@ -131,9 +130,9 @@ export function Sun() {
         <button
           type="button"
           onClick={() => setFocus("sun")}
-          className="pointer-events-auto -translate-y-3 whitespace-nowrap rounded-full border border-amber-200/20 bg-black/40 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.25em] text-amber-100/80 backdrop-blur-sm transition hover:border-amber-200/60 hover:text-amber-50"
+          className="pointer-events-auto -translate-y-3 whitespace-nowrap rounded-full border border-amber-200/20 bg-black/40 px-2 py-0.5 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-amber-100/80 backdrop-blur-sm transition hover:border-amber-200/60 hover:text-amber-50"
         >
-          Sun<GravityReading id="sun" />
+          Sun
           </button>
         </Html>
       ) : null}
