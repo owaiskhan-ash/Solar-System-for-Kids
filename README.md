@@ -7,7 +7,7 @@ An interactive 3D solar system built on top of [owaiskhan-ash/Solar-System-for-K
 - **Collapsible Side HUD Dropdowns + Instant Omni-Search (`/` or `⌘K`)** organized into **Sun**, **Planets (8)**, **Moons (10)**, **Dwarf Planets (5)**, **Telescopes & ISS (11)**, and **Probes (4)** — 39 searchable objects total.
 - **Standalone Scale Switch (`Sightseeing` vs `1:1 True scale`)** above a collapsible **Settings** menu (`Planet size`, display toggles, and quality).
 - **First-person Surface / Cloud-top POV** for **all 23 modelled worlds** (8 planets, 5 dwarf planets, and 10 moons).
-- **Gravity-well grid** — press `G` for surface gravity compared with Earth. Zoom in to separate the ten moons from their planets. Each resolved world bends the grid and has a contour. Violet, cyan and gold indicate increasing strength. The chart and grid use log(1 + g/0.1) for visibility, with a minimum dip and softened overlaps. Labels compare actual surface gravity with Earth's 9.8 m/s². The sheet projects onto the orbital plane and illustrates surface gravity, not orbital forces.
+- **Orbit Lab** — enable Sandbox mode in Settings. Add planets, edit mass and speed, or use Undo and Reset. A dashed line previews up to 180 days. This separate, planar system starts with circular approximations and a closer Jupiter. Contact uses exaggerated display radii. Bodies merge conserving mass and momentum. Leaving clears the lab. Text size is saved locally.
 - **"1:1 True scale" pitch popup** — a floating tooltip that introduces the true-scale mode; it dismisses **only** by pressing the True-scale switch (or its in-popup CTA), never via Esc or clicking away.
 
 ## Running from the downloaded zip
@@ -29,7 +29,7 @@ npm run build   # writes self-contained dist/index.html
 npx tsc --noEmit
 ```
 
-Optional headless smoke test (verifies the True-scale popup lifecycle and grid toggle in a real browser):
+Optional headless smoke test (verifies the True-scale popup lifecycle and sandbox controls in a real browser):
 
 ```bash
 npx vite preview --port 4173 --host 127.0.0.1 &
@@ -71,9 +71,8 @@ node scripts/smoke.mjs   # requires: npx playwright install chromium-headless-sh
 | Planet size, display toggles & quality | **Settings** button (top right); `Esc` closes it without leaving focus |
 | Orbit / Zoom / Pan | Left-drag / Scroll wheel / Right-drag |
 | Stand on a world / drift cloud tops | Click **Stand on …** in a world's right-hand info card |
-| Toggle the gravity-well grid | `G` (or Settings → Display → Grid) |
 | Pause / resume time | `Space` or play/pause button |
-| Shortcuts | `O` (orbits), `L` (labels), `G` (gravity grid), `H` (hide/show left menu), `T` (1:1 scale), `Esc` (close Settings / overview) |
+| Shortcuts | `O` (orbits), `L` (labels), `H` (hide/show left menu), `T` (1:1 scale), `Esc` (close Settings / overview) |
 
 ## Credits & Licenses
 
