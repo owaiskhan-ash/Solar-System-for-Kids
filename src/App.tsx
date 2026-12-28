@@ -1,3 +1,6 @@
+import { useLayoutEffect } from "react";
+import { Sandbox } from "@/components/Sandbox";
+import { usePreferences } from "@/components/Preferences";
 import { Scene } from "@/components/Scene";
 import { HUD } from "@/components/ui/HUD";
 import { LensFlare } from "@/components/ui/LensFlare";
@@ -7,6 +10,11 @@ import { useStore } from "@/store";
 
 export default function App() {
   const viewMode = useStore((s) => s.viewMode);
+  const {sandbox, size} = usePreferences();
+  useLayoutEffect(() => {
+    document.documentElement.style.fontSize = size + "%";
+  }, [size]);
+  if (sandbox) return <Sandbox />;
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-black">
       <Scene />
