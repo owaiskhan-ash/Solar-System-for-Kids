@@ -32,20 +32,13 @@ await page.mouse.click(620, 640);
 await page.waitForTimeout(400);
 console.log("tip after canvas click:", await tip.isVisible().catch(() => false));
 
-// 3) Press "g" — grid toggles
-await page.keyboard.press("g");
-await page.waitForTimeout(800);
-await page.screenshot({ path: out("2-grid-toggled") });
-await page.keyboard.press("g");
-await page.waitForTimeout(800);
-
 // 4) Click the 1:1 True scale switch button — tooltip must close
 await page.getByRole("button", { name: "1:1 True scale", exact: true }).first().click();
 await page.waitForTimeout(1500);
 console.log("tip after True-scale click:", await tip.isVisible().catch(() => false));
 await page.screenshot({ path: out("3-true-scale") });
 
-// 4b) Zoom in close in True scale — the grid must stay crisp & smooth (zoom-adaptive)
+// 4b) Zoom in close in True scale
 await page.mouse.move(800, 450);
 for (let i = 0; i < 14; i++) {
   await page.mouse.wheel(0, -420);
@@ -67,4 +60,17 @@ console.log("--- console errors (" + errors.length + "):");
 for (const e of errors.slice(0, 12)) console.log(e.slice(0, 400));
 console.log("--- total console messages:", consoleMsgs.length);
 
+await page.locator('[aria-controls="settings-panel"]').click();
+await page.getByRole("switch", {name:"Sandbox mode"}).click();
+const button = name => page.getByRole("button", {name,exact:true});
+await button("Pause").click();
+await button("+ Add").click();
+await button("Place in orbit").click();
+await page.getByText(/5 bodies/).waitFor();
+await button("Undo").click();
+await page.getByText(/4 bodies/).waitFor();
+await button("Settings").click();
+await button("115%").click();
+await page.getByRole("switch", {name:"Sandbox mode"}).click();
+await page.locator('[aria-controls="settings-panel"]').waitFor();
 await browser.close();
