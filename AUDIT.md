@@ -1,35 +1,34 @@
 # App Audit Summary
 
-This document records every physics, data, asset, UI and security contradiction audited and resolved so the project and downloaded zip have a clean bill of health.
+This document records the audit findings and what was verified so the downloaded zip has a clean bill of health.
 
-## 1. Planetary & POV Physics Verified
+## 1. Physics & data contradictions found and fixed
 
-| Check | Status / Fix |
+| Finding | Fix |
 | --- | --- |
-| **Kepler's 3rd Law across all 13 heliocentric worlds** (8 planets + 5 dwarf planets) | Verified `|P - 365.25636 · a^1.5| / P ≤ 0.07%` across all 13 bodies. |
-| **23-world POV parity** | All 23 modelled bodies (8 planets, 5 dwarf planets, 10 moons) have matching entries in `src/data/pov.ts`. |
-| **Pluto–Charon mutual tidal lock & Uranus retrograde spin** | Charon period `-6.387 d` and exact synchronous spins (`rotationHours = period × 24`); Uranus `+17.24 h` with `97.77°` axial tilt; Eris `44°` tilt consistent with prograde label. |
-| **Moon counts (July 2026 NASA/JPL lists)** | Saturn 293, Jupiter 115, Uranus 29, Neptune 16, Mars 2 (Phobos & Deimos modelled), Earth 1. Partial lists display `X of Y in 3D`. |
+| **Pluto & Charon rotated in opposite directions** (`pluto.rotationHours = -153.29`, Charon orbit period `+6.387` and Charon spin `+153.29`), even though they are mutually tidally locked and the info claimed "Pluto never rises, never sets". | Charon's orbit period set to `-6.387` days (same angular sense as Pluto's retrograde spin) and exact synchronous spin `rotationHours = period × 24` for all tidally locked moons. Verified by Three.js quaternion simulation that Pluto stays fixed in Charon's sky (drift < `2 × 10⁻¹¹` over 30 days). |
+| **POV body orientation ignored moon orbit-plane tilt** — POV frame rotated moons about ecliptic Y rather than their rendered spin axis. | `bodyQuaternion` in `src/lib/pov.ts` now includes the parent's orbit-plane Z-tilt, matching `Body.tsx`'s exact parent group hierarchy. |
+| **Uranus double-counted retrograde** (`tilt: 97.77°` + `rotationHours: -17.24`) so its spin came out prograde relative to its orbit. | `rotationHours` set to `+17.24` with `tilt: 97.77°`; finite-difference ω · L check confirms retrograde spin matching `"retrograde"` label. |
+| **Eris had arbitrary `tilt: 78` causing negative ω · L while `day` omitted "(retrograde)"**. | Eris obliquity is not measured, so model tilt is aligned with its ~44° orbit (`tilt: 44`, prograde spin consistent with label). |
+| **Locked-moon rounding mismatches** (Ganymede `7.15` vs `7.16` days, Io `locked` vs `tidally locked`). | `info.year` and `info.day` derive from the same formatted string; spin periods are exact multiples of orbital period. |
+| **`info.distance` / `info.year` hand-written strings disagreed with `orbit.a` and `orbit.period`** (Makemake 45.4 vs 45.5 AU, 306 vs 309 yr, Eris 67.9 AU vs simulated 51 AU previously). | Orbit elements verified against JPL Horizons J2000 / current positions and `info.distance`/`info.year` computed directly from them, plus live `"Now from Sun"` row. |
+| **Gravity vs mass/R mixing (equatorial vs mean radius)** | Kept NASA's standard equatorial surface-gravity figures (Jupiter 24.79, Saturn 10.44, etc.) and documented that `radiusKm` is volumetric mean radius; asteroid/moon/dwarf values checked with `GM/R²`. |
+| **Moon counts outdated** (Saturn 146, Jupiter 95, Uranus 28, Mars moons missing from 3D). | Updated to NASA Space Place (July 31, 2026): 293 / 115 / 29 / 16, added **Phobos & Deimos** (real radii, shapes, altitudes and periods) and shown `X of Y in 3D` on partial moon lists. |
+| **Mission status staleness** (Juno "extended mission to 2025", Voyager 1 "167 AU", New Horizons missing current distance, Europa Clipper pre-Dec-2026 fact, Dragonfly arrival phrasing). | Updated from NASA/JPL 2026 releases: Juno EM2 to Sep 2028; Voyager 1 ~172.8 AU (one-light-day milestone 18 Nov 2026); New Horizons ~66.4 AU; Europa Clipper completed its Earth flyby **3 Dec 2026** and reaches Jupiter April 2030; Dragonfly planned July 2028 launch / late 2034 arrival; Cassini placement at Saturn clearly labelled as its mission location with its real 2017 end date. |
+| **Charon description said Pluto ~4° across** while actual Pluto angular diameter from Charon is ~7°. | Updated to `~7°` and verified by real distance & radius calculation. |
+| **Sun rotated continuously when simulation was paused**, and POV cloud decks moved while paused. | Sun now spins from the simulation clock (`609.12 h` sidereal period); POV cloud shader time is driven by `clock.days` so `Pause` pauses clouds too (star twinkle stays real-time). |
 
-## 2. Spacecraft, Telemetry & UI Contradictions Found & Fixed
+## 2. Code & rendering checks
 
-| Contradiction Found | Fix Applied |
-| --- | --- |
-| **Missing `*.glb.gz` files broke `npm run build`** (`ProbeModels.tsx` imported `.glb.gz?url` while only `.glb` existed on disk). | Regenerated all 11 gzipped GLB companions alongside the `.glb` models in `src/assets/models/` and verified clean default-heap `npm run build`. |
-| **`npm audit` reported 1 critical vulnerability (`vite@7.3.7`)** while `AUDIT.md` claimed 0 vulnerabilities (`7.3.8`). | Upgraded `vite` to `^7.3.8`; `npm audit` now reports **0 vulnerabilities**. |
-| **Chandra's 3D orbit line drew TESS's 13.7-day orbit**, and Chandra sat at a fixed `1.3 R_Earth` circle (below Hubble & Fermi!). | Generalized HEO orbit rendering to use each craft's own Horizons table & true period (`Chandra = 2.646 d`, `TESS = 13.7 d`) with one shared `heoCompressedUnits()` curve so both craft stay locked onto their elliptical orbit lines. |
-| **SOHO was typed as `l2`**, showing `"shadow-free L2 halo"` in telemetry and pointing anti-Sunward instead of at the Sun. | Added explicit `"l1"` orbit kind: SOHO's `+Z` solar instruments now point continuously at the Sun, its halo ring uses its 180-day period, and telemetry reads `"Continuous sunlight (Sun–Earth L1 halo)"`. |
-| **L1/L2 heliocentric velocity formula printed `~0.1 km/s helio`** (JWST, Roman, SOHO). | Replaced broken formula with exact vector sum of Earth's finite-difference heliocentric velocity + spacecraft geocentric velocity (`~29.8–30.3 km/s`). |
-| **WMAP velocity hardcoded to `0.00 km/s`** and fallback orbits violated Kepler's 3rd Law (`WMAP` `1.07 AU / 383 d`, `Spitzer` `1.036 AU / 380.5 d`, `Cassini` `450k km / 20 d`). | Computed exact finite-difference velocity for Keplerian fallbacks (`WMAP ~28.8 km/s`) and fixed periods to obey Kepler's 3rd Law (`WMAP 404.29 d`, `Spitzer 1.0142 AU / 373.07 d` from Horizons vis-viva, `Cassini 3.56 d` at `450,000 km` around Saturn). |
-| **Earth-umbra eclipse lighting ignored Fermi, Chandra & TESS**. | `SharedSpacecraftRig` now applies `leoSunlightFactor` to every `"leo"` and `"heo"` spacecraft. |
-| **Right info card (`lg:top-[76px]`) overlapped the standalone Scale switch & `Settings` button**. | Shifted right info panels to `lg:top-[118px]` for clean clearance below the top-right control cluster. |
-| **Scale tooltip contradicted scale math** (`"1 unit = 1 km at 1000 units per AU"`). | Fixed to `"True to scale: 1000 scene units = 1 AU (149.6M km), exact 1:1 radii & orbits"`. |
-| **Hardcoded object counts drifted across HUD, README & comments** (`28` vs `35` vs `39`, duplicate README spacecraft tables, deleted `gen_probe_textures.py` cited in `AUDIT.md`). | Search placeholder & header now read dynamically (`allSearchItems.length = 39` across 1 Star + 8 Planets + 10 Moons + 5 Dwarf Planets + 11 Telescopes & ISS + 4 Probes); `README.md`, `AUDIT.md` and `index.html` unified. |
-| **Dossier fact contradictions in `src/data/probes.ts`**: Chandra launch mass (`12,930 kg` vs `12,930 lb = 5,865 kg`), wrong NORAD ID (`25632` vs `25867` / Horizons `-151`), `"circularizes"` elliptical orbit, `"leo"` keyword; Hubble & Fermi stale altitudes (`540`/`550 km` vs live ~475/495 km); Fermi `"safe-hold"` vs active science; ISS `"109 m truss"` vs `94 m truss / 109 m overall`; WMAP 7-yr date (`2008` vs `Jan 2010`) & PI credit; TESS timeline order; Roman `300 MP` vs `288 MP` & `10` vs `10.9 kg`; runtime 1K vs 4K normal/ORM notes. | Every single dossier fact, dimension, launch mass, orbital source, date and runtime texture note audited and corrected. |
+- `npx tsc --noEmit` passes under `strict: true`, `noUnusedLocals: true`, `noUnusedParameters: true`.
+- `npm audit` reports **0 vulnerabilities** (`vite` bumped from vulnerable `7.3.7` to patched `7.3.8`).
+- `three-stdlib` (imported directly by `CameraRig.tsx`) added explicitly to `dependencies`, and `package-lock.json` regenerated in sync with `package.json` (`npm install --package-lock-only`).
+- No runtime network fetches: Google Fonts CDN removed from `index.html` and replaced with bundled variable fonts (`Josefin Sans` 300–700, `Inter` 400–600, `JetBrains Mono` 400–500) with SIL OFL license files in `src/assets/fonts/`. Unused fonts (Instrument Serif, Manrope) removed.
+- `scripts/gen_probe_textures.py` no longer writes to `/tmp` (writes `scripts/probe_materials_preview.jpg` inside the project only when `--preview` is passed).
+- Accurate texture-dimension comments (`4096²` albedo, `1024²` normal, `1024²` ORM).
+- `<Html>` labels never appear in POV and `enterPov` ignores invalid non-POV IDs, preventing black-screen traps.
 
-## 3. Code, Build & Visual Verification
+## 3. Verification run on the zip contents
 
-- `npx tsc --noEmit` passes cleanly with strict TypeScript checks.
-- `npm audit` reports **0 vulnerabilities**.
-- `npm run build` produces a single self-contained offline `dist/index.html` (zero external network fetches).
-- Verified live in headless Chromium WebGL across all 6 collapsible side HUD dropdowns (**Sun**, **Planets**, **Moons**, **Dwarf Planets**, **Telescopes & ISS**, **Probes**), instant search across all 39 objects, standalone **Sightseeing / 1:1 True scale** switching, and corrected live telemetry on Chandra, SOHO, JWST, WMAP, Voyager 1, Cassini, Juno and New Horizons with **0 console/page errors**.
+- Fresh extraction of the project zip (excluding `node_modules`) → `npm ci` → `npx tsc --noEmit` → `npm run build` all succeed.
+- Extracted `dist/index.html` opened directly from disk (`file://`) with **browser set to offline** renders planets, textures, probes and fonts with **zero failed network requests**.
