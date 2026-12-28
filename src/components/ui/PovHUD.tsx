@@ -93,8 +93,8 @@ function CompassRibbon({ heading, compact }: { heading: number; compact?: boolea
 function StatRow({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-white/[0.06] py-1.5">
-      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">{k}</span>
-      <span className="text-right text-[12px] text-white/85">{v}</span>
+      <span className="font-mono text-[0.625rem] uppercase tracking-[0.2em] text-white/40">{k}</span>
+      <span className="text-right text-[0.75rem] text-white/85">{v}</span>
     </div>
   );
 }
@@ -161,13 +161,13 @@ export function PovHUD() {
         <button
           type="button"
           onClick={() => exitPov()}
-          className="flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-white/70 backdrop-blur-md transition hover:border-white/30 hover:text-white"
+          className="flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-white/70 backdrop-blur-md transition hover:border-white/30 hover:text-white"
           title="Back to orbit (Esc)"
         >
           {ArrowLeft}
           <span className="sm:hidden">Orbit</span>
           <span className="hidden sm:inline">Back to orbit</span>
-          <span className="hidden rounded border border-white/15 px-1 py-px text-[8px] text-white/40 md:inline">Esc</span>
+          <span className="hidden rounded border border-white/15 px-1 py-px text-[0.5rem] text-white/40 md:inline">Esc</span>
         </button>
         <div className="relative flex items-center gap-2 rounded-full border border-white/10 bg-black/40 py-1.5 pl-3 pr-2 backdrop-blur-md">
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: body.color }} />
@@ -175,7 +175,7 @@ export function PovHUD() {
             aria-label="Switch POV world"
             value={povBody}
             onChange={(e) => enterPov(e.target.value)}
-            className="appearance-none bg-transparent pr-1 font-mono text-[10px] uppercase tracking-[0.2em] text-white/80 outline-none"
+            className="appearance-none bg-transparent pr-1 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-white/80 outline-none"
           >
             <optgroup label="Planets" className="bg-black text-white/60">
               {PLANET_OPTS.map((w) => (
@@ -209,7 +209,7 @@ export function PovHUD() {
           type="button"
           onClick={() => toggleAces()}
           title={`ACES Filmic tone mapping is ${aces ? "on" : "off"}`}
-          className={`rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] transition ${
+          className={`rounded-full border px-3 py-1 font-mono text-[0.625rem] uppercase tracking-[0.2em] transition ${
             aces
               ? "border-sky-300/50 bg-sky-400/15 text-sky-100 shadow-[0_0_14px_rgba(80,170,255,0.25)]"
               : "border-white/10 bg-white/[0.03] text-white/45 hover:border-white/30 hover:text-white/80"
@@ -219,7 +219,7 @@ export function PovHUD() {
         </button>
         <div className="hidden flex-col items-center gap-1 rounded-2xl border border-white/10 bg-black/40 px-4 py-2 backdrop-blur-md md:flex">
           <CompassRibbon heading={heading} />
-          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/55">
+          <div className="font-mono text-[0.625rem] uppercase tracking-[0.2em] text-white/55">
             {compass} · {Math.round(heading).toString().padStart(3, "0")}°
           </div>
         </div>
@@ -230,20 +230,20 @@ export function PovHUD() {
         className="pointer-events-none absolute bottom-6 left-6 hidden max-w-[420px] md:block"
         style={{ textShadow: "0 2px 18px rgba(0,0,0,0.85), 0 1px 3px rgba(0,0,0,0.9)" }}
       >
-        <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/70">
+        <div className="font-mono text-[0.625rem] uppercase tracking-[0.3em] text-white/70">
           {isCloud ? "Cloud-top POV" : "Surface POV"} · {parent ? `${parent.name} system` : body.name}
         </div>
-        <h1 className="font-display mt-2 text-[52px] font-light leading-none tracking-[0.08em]" style={{ color: body.color }}>
+        <h1 className="font-display mt-2 text-[3.25rem] font-light leading-none tracking-[0.08em]" style={{ color: body.color }}>
           {body.name}
         </h1>
         <div className="font-display mt-1 text-xl italic text-white/90">{env.label}</div>
-        <p className="mt-3 text-[12px] leading-relaxed text-white/75">{env.note}</p>
+        <p className="mt-3 text-[0.75rem] leading-relaxed text-white/75">{env.note}</p>
       </div>
 
       {/* ---------- bottom-right: telemetry ---------- */}
       <aside className="pointer-events-auto absolute bottom-6 right-6 hidden w-[280px] rounded-2xl border border-white/10 bg-black/55 p-5 backdrop-blur-xl md:block">
         <div className="mb-2 flex items-center justify-between">
-          <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/40">In-situ telemetry</span>
+          <span className="font-mono text-[0.625rem] uppercase tracking-[0.3em] text-white/40">In-situ telemetry</span>
           <button
             type="button"
             onClick={() => resetPovLook(povBody)}
@@ -276,7 +276,7 @@ export function PovHUD() {
                   setTimeScale(s.value);
                   setPaused(false);
                 }}
-                className={`rounded-md px-1.5 py-0.5 font-mono text-[9px] tracking-wider transition ${
+                className={`rounded-md px-1.5 py-0.5 font-mono text-[0.5625rem] tracking-wider transition ${
                   active ? "bg-sky-400/20 text-sky-100" : "text-white/40 hover:bg-white/5 hover:text-white/80"
                 }`}
               >
@@ -297,7 +297,7 @@ export function PovHUD() {
         >
           −
         </button>
-        <span className="w-10 text-center font-mono text-[10px] tabular-nums text-white/75">{fov}°</span>
+        <span className="w-10 text-center font-mono text-[0.625rem] tabular-nums text-white/75">{fov}°</span>
         <button
           type="button"
           aria-label="Zoom in (narrower field of view)"
@@ -307,13 +307,13 @@ export function PovHUD() {
           +
         </button>
         <span className="mx-1 h-4 w-px bg-white/10" />
-        <span className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/35">Drag to look · arrows pan · R reset</span>
+        <span className="font-mono text-[0.5625rem] uppercase tracking-[0.15em] text-white/35">Drag to look · arrows pan · R reset</span>
       </div>
 
       {/* ---------- mobile bottom sheet ---------- */}
       <div className="pointer-events-auto absolute bottom-4 left-4 right-4 md:hidden">
         <div className="rounded-2xl border border-white/10 bg-black/55 p-4 backdrop-blur-xl">
-          <div className="font-mono text-[9px] uppercase tracking-[0.25em] text-white/40">
+          <div className="font-mono text-[0.5625rem] uppercase tracking-[0.25em] text-white/40">
             {isCloud ? "Cloud-top POV" : "Surface POV"} · {parent ? `${parent.name} system` : body.name}
           </div>
           <div className="mt-1 flex items-end justify-between gap-3">
@@ -327,7 +327,7 @@ export function PovHUD() {
               <button type="button" aria-label="Zoom out" onClick={() => bumpFov(4)} className="grid h-7 w-7 place-items-center rounded-full text-white/65 active:bg-white/10">
                 −
               </button>
-              <span className="w-9 text-center font-mono text-[10px] tabular-nums text-white/70">{fov}°</span>
+              <span className="w-9 text-center font-mono text-[0.625rem] tabular-nums text-white/70">{fov}°</span>
               <button type="button" aria-label="Zoom in" onClick={() => bumpFov(-4)} className="grid h-7 w-7 place-items-center rounded-full text-white/65 active:bg-white/10">
                 +
               </button>
@@ -335,19 +335,19 @@ export function PovHUD() {
           </div>
           <div className="mt-3 grid grid-cols-3 gap-3 border-t border-white/[0.06] pt-3">
             <div>
-              <div className="font-mono text-[8px] uppercase tracking-[0.2em] text-white/35">Sun</div>
-              <div className="mt-1 text-[11px] text-white/85">{elev >= 0 ? `${elev.toFixed(0)}° up` : `${Math.abs(elev).toFixed(0)}° down`}</div>
+              <div className="font-mono text-[0.5rem] uppercase tracking-[0.2em] text-white/35">Sun</div>
+              <div className="mt-1 text-[0.6875rem] text-white/85">{elev >= 0 ? `${elev.toFixed(0)}° up` : `${Math.abs(elev).toFixed(0)}° down`}</div>
             </div>
             <div>
-              <div className="font-mono text-[8px] uppercase tracking-[0.2em] text-white/35">Local time</div>
-              <div className="mt-1 text-[11px] text-white/85">{localTime}</div>
+              <div className="font-mono text-[0.5rem] uppercase tracking-[0.2em] text-white/35">Local time</div>
+              <div className="mt-1 text-[0.6875rem] text-white/85">{localTime}</div>
             </div>
             <div>
-              <div className="font-mono text-[8px] uppercase tracking-[0.2em] text-white/35">Sky</div>
-              <div className="mt-1 text-[11px] text-white/85">{sky}</div>
+              <div className="font-mono text-[0.5rem] uppercase tracking-[0.2em] text-white/35">Sky</div>
+              <div className="mt-1 text-[0.6875rem] text-white/85">{sky}</div>
             </div>
           </div>
-          <div className="mt-3 text-center font-mono text-[8px] uppercase tracking-[0.15em] text-white/30">
+          <div className="mt-3 text-center font-mono text-[0.5rem] uppercase tracking-[0.15em] text-white/30">
             Drag to look around · Esc to return to orbit
           </div>
         </div>

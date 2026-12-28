@@ -6,7 +6,7 @@ import type { MoonLayerMode } from "@/data/moon";
 
 export type Quality = "ultra" | "high" | "balanced";
 export type ViewMode = "orbit" | "pov";
-export type ToggleKey = "showOrbits" | "showLabels" | "showAsteroids" | "showEffects" | "showFlare" | "showGravityGrid";
+export type ToggleKey = "showOrbits" | "showLabels" | "showAsteroids" | "showEffects" | "showFlare";
 
 export const MIN_PLANET_SCALE = 0.25;
 export const MAX_PLANET_SCALE = 6;
@@ -31,7 +31,6 @@ interface SolarState {
   showEffects: boolean;
   showFlare: boolean;
   /** Curved spacetime "bowling-ball trampoline" grid beneath the ecliptic. */
-  showGravityGrid: boolean;
   toggle: (key: ToggleKey) => void;
 
   /** Planet size multiplier in visual mode (0.25–6). Locked to 1× in True to scale. */
@@ -105,7 +104,6 @@ export const useStore = create<SolarState>((set, get) => ({
   showAsteroids: true,
   showEffects: true,
   showFlare: true,
-  showGravityGrid: true,
   toggle: (key) => set((s) => ({ [key]: !s[key] }) as Partial<SolarState>),
 
   planetScale: 1,
