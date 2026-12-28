@@ -5,27 +5,6 @@ import { BODY_BY_ID } from "@/data/bodies";
 import { SUN_RADIUS, TRUE_SUN_RADIUS, bodyRadiusUnits } from "@/lib/orbit";
 import { registry, useStore } from "@/store";
 
-/**
- * GRAVITY GRID — the classic "bowling ball on a trampoline", zoom-adaptive edition.
- *
- * Purely cosmetic, but the bends are perfectly smooth: the sheet is displaced
- * per-vertex by the sum of soft pseudo-Newtonian funnels
- *     dip_i(d) = depth_i * r_i / sqrt(d^2 + r_i^2)
- * which has zero gradient at the centre and a long 1/d tail — no cusps, no
- * faceting beyond the vertex lattice.
- *
- * HONEST GRAVITY: each well is derived from the body's REAL surface gravity g
- * (m/s², NASA/NSSDCA values):
- *     depth = 0.18 + 0.62 * sqrt(g)      → Sun 10.4 · Jupiter 3.3 · Earth 2.1 · Moon 1.0 · Phobos 0.23
- *     width = 2.0 + 2.85 * radius        → the funnel mouth matches the body's size
- *     heat  = clamp((log10(g) + 1) / 3.4) → warm lines = strong gravity, cool = weak
- *
- * ZOOM-ADAPTIVE: every frame the camera distance drives the plane extent, the
- * 1-2-5 snapped grid spacing and the radial fade, so the lattice stays crisp
- * and the funnels stay smooth from a close-up of a moon to the full-system
- * overview — in Sightseeing mode and in 1:1 True scale alike.
- */
-
 /** Real surface gravity (m/s²) for every modelled world. */
 const WELL_G: { id: string; g: number }[] = [
   { id: "sun", g: 274 },
@@ -64,18 +43,8 @@ export const GRAVITY_BODIES: { id: string; name: string; g: number }[] = WELL_G.
 
 /** Well depth from real surface gravity: depth ∝ √g (perceptual, honest ordering). */
 const depthFor = (g: number) => 0.18 + 0.62 * Math.sqrt(g);
-/** Well mouth width from the body's rendered radius. */
-const widthFor = (radiusScene: number) => 2.0 + 2.85 * radiusScene;
 /** Colour heat 0..1 from log g (warm = strong gravity). */
 const heatFor = (g: number) => THREE.MathUtils.clamp((Math.log10(g) + 1) / 3.4, 0, 1);
-
-/** True-scale mode stretches every well by this factor so they stay visible at 1 AU = 1000 units. */
-const TRUE_WELL_SCALE = 136;
-/** Fade-disc radius limits per mode (scene units). */
-const MODE_FADE = {
-  sightseeing: { min: 80, max: 640 },
-  trueScale: { min: 2600, max: 56000 },
-} as const;
 
 const GRID_VERT = /* glsl */ `
 uniform vec4 uWells[${WELL_COUNT}]; // xz = world centre, z = depth, w = width
@@ -94,16 +63,19 @@ void main() {
   for (int i = 0; i < ${WELL_COUNT}; i++) {
     vec4 w = uWells[i];
     vec2 d = wp.xz - w.xy;
-    float f = w.w / sqrt(dot(d, d) + w.w * w.w); // 1 at centre → 1/d tail
-    dip += w.z * f;
-    glow += f;
-    heat += f * uWellHeat[i];
+    // Squared Lorentzian: smooth bottom and short tails, even in moon clusters.
+    float r2 = w.w * w.w;
+    float f = r2 / (dot(d, d) + r2);
+    float local = w.z > 0.0 ? f * f : 0.0;
+    float drop = w.z * local;
+    dip += drop * drop;
+    glow += local;
+    heat += local * uWellHeat[i];
   }
-  wp.y -= dip;
-  // Compress well glow into 0..1 (the Sun alone contributes ~1)
-  vWell = clamp(glow / (glow + 2.2), 0.0, 1.0);
-  // Gravity-weighted colour: warm near heavy wells, cool in the far field
-  vHeat = clamp(heat / (glow + 1e-4), 0.0, 1.0);
+  // Combine overlapping dips without stacking their full depths.
+  wp.y -= sqrt(dip);
+  vWell = 1.0 - exp(-2.4 * glow);
+  vHeat = heat / max(glow, 0.00001);
 
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
@@ -112,48 +84,37 @@ void main() {
 const GRID_FRAG = /* glsl */ `
 precision highp float;
 
-uniform float uSpacing;   // minor cell size (scene units, zoom-snapped)
-uniform float uFadeR;     // radial fade radius (follows the camera distance)
-uniform vec2 uCenter;     // fade centre (world XZ, under the camera target)
-uniform float uOpacity;   // master line strength
-uniform float uTime;
+uniform float uSpacing;
+uniform float uBlend;
+uniform float uFadeR;
+uniform vec2 uCenter;
 varying vec2 vWorld;
 varying float vWell;
 varying float vHeat;
 
-// Antialiased grid line mask. Returns ~1 on the line, ~0 off it.
-float lineMask(vec2 p, float spacing, float thickness) {
-  vec2 c = p / spacing;
-  vec2 g = abs(fract(c - 0.5) - 0.5) / fwidth(c);
-  float d = min(g.x, g.y);
-  return 1.0 - smoothstep(thickness - 1.0, thickness, d);
+// Filter each axis separately so receding rows fade before they alias.
+float lattice(vec2 cell) {
+  vec2 px = max(fwidth(cell), vec2(0.00001));
+  vec2 dist = abs(fract(cell + 0.5) - 0.5) / px;
+  vec2 visible = 1.0 - smoothstep(vec2(0.14), vec2(0.46), px);
+  vec2 core = 1.0 - smoothstep(vec2(0.12), vec2(1.05), dist);
+  vec2 halo = 1.0 - smoothstep(vec2(0.0), vec2(2.4), dist);
+  vec2 coverage = visible * (0.84 * core + 0.16 * halo);
+  return max(coverage.x, coverage.y);
 }
 
 void main() {
-  float rC = length(vWorld - uCenter);
-
-  // Radial fade: lines dissolve into the void at the rim (follows the zoom)
-  float fade = 1.0 - smoothstep(uFadeR * 0.62, uFadeR, rC);
-  if (fade <= 0.003) discard;
-
-  // Minor + major (every 5th) grid lines, crisp at any zoom
-  float minor = lineMask(vWorld, uSpacing, 1.15);
-  float major = lineMask(vWorld, uSpacing * 5.0, 1.9);
-
-  // Deep wells glow brighter — curvature sells the "trampoline"
-  float glow = 1.0 + 2.6 * vWell;
-
-  // Slow shimmer that radiates outward (very subtle)
-  float shimmer = 0.88 + 0.12 * sin(uTime * 0.6 - rC * 0.045);
-
-  // Gravity heat: warm gold near heavy wells, cool violet in the far field
-  vec3 lineCol = mix(vec3(0.52, 0.48, 1.0), vec3(1.0, 0.82, 0.58), vHeat);
-  lineCol = mix(lineCol, vec3(1.0), major * 0.35);
-
-  float alpha = (minor * 0.30 + major * 0.55) * fade * uOpacity * glow * shimmer;
-  if (alpha <= 0.004) discard;
-
-  gl_FragColor = vec4(lineCol * alpha, alpha); // premultiplied-ish, additive blend
+  vec2 cell = vWorld / uSpacing;
+  float lines = mix(lattice(cell), lattice(cell * 0.5), uBlend);
+  float radius = length(vWorld - uCenter) / uFadeR;
+  float fade = 1.0 - smoothstep(0.44, 1.0, radius);
+  vec3 cyan = vec3(0.16, 0.57, 0.86);
+  vec3 localColor = mix(vec3(0.55, 0.38, 1.0), vec3(1.0, 0.68, 0.32), vHeat);
+  vec3 color = mix(cyan, localColor, vWell);
+  float alpha = fade * (lines * (0.42 + 0.46 * vWell) + 0.025 * vWell);
+  if (alpha < 0.003) discard;
+  // Three's additive blend already weights RGB by source alpha.
+  gl_FragColor = vec4(color, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
@@ -164,6 +125,7 @@ const _zero = new THREE.Vector3(0, 0, 0);
 
 export function GravityGrid() {
   const trueScale = useStore((s) => s.trueScale);
+  const planetScale = useStore((s) => s.planetScale);
   const quality = useStore((s) => s.quality);
   const showGrid = useStore((s) => s.showGravityGrid);
   const camera = useThree((s) => s.camera);
@@ -180,7 +142,7 @@ export function GravityGrid() {
   }, [segments]);
 
   const material = useMemo(() => {
-    const wells = WELL_G.map(() => new THREE.Vector4(0, 0, 1, 1));
+    const wells = WELL_G.map(() => new THREE.Vector4(0, 0, 0, 1));
     const heat = new Float32Array(WELL_G.map((w) => heatFor(w.g)));
     const mat = new THREE.ShaderMaterial({
       vertexShader: GRID_VERT,
@@ -196,10 +158,10 @@ export function GravityGrid() {
         uCenter: { value: new THREE.Vector2(0, 0) },
         uFadeR: { value: 300 },
         uSpacing: { value: 16 },
-        uOpacity: { value: 1.0 },
-        uTime: { value: 0 },
+        uBlend: { value: 0 },
       },
     });
+    mat.forceSinglePass = true;
     mat.name = "gravity-grid";
     return mat;
   }, []);
@@ -207,40 +169,26 @@ export function GravityGrid() {
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
 
-  /** Recompute well depths/widths from real gravity + real radii whenever the scale mode flips. */
-  useEffect(() => {
-    const wells = material.uniforms.uWells.value as THREE.Vector4[];
-    const scale = trueScale ? TRUE_WELL_SCALE : 1;
-    for (let i = 0; i < WELL_COUNT; i++) {
-      const { id, g } = WELL_G[i];
-      const data = BODY_BY_ID.get(id);
-      const radiusScene =
-        id === "sun"
-          ? trueScale
-            ? TRUE_SUN_RADIUS
-            : SUN_RADIUS
-          : data
-            ? bodyRadiusUnits(data, trueScale, 1)
-            : 1;
-      wells[i].z = depthFor(g) * scale;
-      wells[i].w = widthFor(radiusScene) * scale;
-    }
-  }, [trueScale, material]);
+  const profiles = useMemo(() => WELL_G.map(({ id, g }) => {
+    const body = BODY_BY_ID.get(id);
+    const radius = id === "sun"
+      ? (trueScale ? TRUE_SUN_RADIUS : SUN_RADIUS)
+      : body ? bodyRadiusUnits(body, trueScale, planetScale) : 0;
+    return { id, radius, depth: depthFor(g) };
+  }), [trueScale, planetScale]);
 
-  useFrame(() => {
+  useFrame((_, dt) => {
     if (!showGrid) return;
     const mesh = meshRef.current;
     const target = controls?.target ?? _zero;
-
-    // --- zoom-adaptive extent / spacing / fade (smoothed so nothing swims) ---
-    const camDist = camera.position.distanceTo(target);
-    if (smoothDist.current <= 0) smoothDist.current = camDist;
-    smoothDist.current += (camDist - smoothDist.current) * 0.07;
-    const d = Math.max(smoothDist.current, 0.05);
-
-    const fade = MODE_FADE[trueScale ? "trueScale" : "sightseeing"];
-    const fadeR = THREE.MathUtils.clamp(d * 1.5, fade.min, fade.max);
-
+    const distance = Math.max(camera.position.distanceTo(target), 1e-6);
+    // Reset on large camera jumps (e.g. switching to 1:1 scale).
+    const ratio = smoothDist.current / distance;
+    smoothDist.current = ratio < 0.5 || ratio > 2
+      ? distance
+      : THREE.MathUtils.damp(smoothDist.current, distance, 12, dt);
+    const d = smoothDist.current;
+    const fadeR = 1.35 * d;
     mesh.scale.setScalar(fadeR * 2);
     mesh.position.set(target.x, 0, target.z);
 
@@ -248,26 +196,26 @@ export function GravityGrid() {
     u.uCenter.value.set(target.x, target.z);
     u.uFadeR.value = fadeR;
 
-    // 1-2-5 snapped spacing: ~14 cells across the view height, no swimming
-    const raw = d * 0.055;
-    const exp = Math.floor(Math.log10(raw));
-    const frac = raw / Math.pow(10, exp);
-    u.uSpacing.value = (frac < 1.5 ? 1 : frac < 3.5 ? 2 : 5) * Math.pow(10, exp);
+    // Nested levels share every other line. Fade only the intervening rows.
+    const level = Math.log2(d / 64);
+    const base = Math.floor(level);
+    u.uSpacing.value = 2 ** base;
+    u.uBlend.value = THREE.MathUtils.smoothstep(level - base, 0.15, 0.85);
 
-    // --- live well centres (scene coordinates, tracked every frame) ---
     const wells = u.uWells.value as THREE.Vector4[];
     for (let i = 0; i < WELL_COUNT; i++) {
-      const entry = registry.get(WELL_G[i].id);
-      if (entry) {
-        entry.getPosition(_p);
-        wells[i].x = _p.x;
-        wells[i].y = _p.z;
-      } else {
-        wells[i].x = 0;
-        wells[i].y = 0;
+      const { id, radius, depth } = profiles[i];
+      const entry = registry.get(id);
+      if (!entry) {
+        wells[i].set(0, 0, 0, 1);
+        continue;
       }
+      entry.getPosition(_p);
+      // Resolve small wells on the mesh and keep large ones in frame.
+      const width = THREE.MathUtils.clamp(3 * radius, 0.048 * d, 0.28 * d);
+      const drop = depth * (0.012 * d + Math.min(trueScale ? 136 : 1, 0.045 * d));
+      wells[i].set(_p.x, _p.z, 0.16 * d * Math.tanh(drop / (0.16 * d)), width);
     }
-    u.uTime.value = performance.now() / 1000;
   });
 
   if (!showGrid) return null;
