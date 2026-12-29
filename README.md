@@ -126,3 +126,9 @@ To keep memory low **without changing any visuals or features**, all 55 planet/s
 `vite-plugin-singlefile` (the same delivery pattern the GLB models already used). Result:
 `dist/index.html` shrank from **28.7 MB → 2.2 MB** (gzip 20.6 MB → 789 KB), which cuts the initial
 HTML parse memory and the startup spike dramatically on phones and low-RAM devices.
+
+### Texture streaming and recovery
+
+Use `npm run dev` or `npm run build` so Sharp generates 512, 1024 and 2048 pixel WebP variants before Vite starts. Deploy the whole dist directory. The original maps are used for close views in High and Ultra. Balanced limits focused planets to 2K. Devices reporting 4 GB of memory or less use up to 1K and disable canvas multisampling.
+
+Run `node scripts/check-stream.mjs` after building (Node 22.18+). It verifies the generated images and simulates interrupted requests. To test recovery in a browser, block a focused planet's high-resolution map, confirm its preview remains, unblock and select Retry. Use WEBGL_lose_context on the canvas to check the reduced-graphics restart.

@@ -1,6 +1,6 @@
+import { useMaps } from "@/components/textureStream";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { ALL_BODIES, BODY_BY_ID, milkyWayTex, type BodyData } from "@/data/bodies";
 import { getPovEnv, povHeightAt, type PovEnv } from "@/data/pov";
@@ -153,9 +153,8 @@ function SkyBody({
   const maxAniso = useMemo(() => gl.capabilities.getMaxAnisotropy(), [gl]);
 
   // For haze/cloud-shrouded worlds like Titan, show the outer photochemical haze disc in the sky.
-  const rawTex = useTexture(target.id === "titan" && target.clouds ? target.clouds.map : target.map);
+  const [rawTex, ringTexRaw] = useMaps("pov", [target.id === "titan" && target.clouds ? target.clouds.map : target.map, ...(target.ring?.map ? [target.ring.map] : [])]);
   const tex = useMemo(() => prepTexture(rawTex, true, maxAniso), [rawTex, maxAniso]);
-  const ringTexRaw = useTexture(target.ring?.map ?? target.map);
   const ringTex = useMemo(
     () => (target.ring?.map ? prepTexture(ringTexRaw, true, maxAniso) : null),
     [ringTexRaw, target.ring, maxAniso],
@@ -286,7 +285,7 @@ function OwnSkyRings({ body, observerId, haze }: { body: BodyData; observerId: s
   const ringRef = useRef<THREE.Mesh>(null!);
   const ring = body.ring!;
   const maxAniso = useMemo(() => gl.capabilities.getMaxAnisotropy(), [gl]);
-  const rawTex = useTexture(ring.map ?? milkyWayTex);
+  const rawTex = useMaps("rings", [ring.map ?? milkyWayTex])[0];
   const ringTex = useMemo(() => (ring.map ? prepTexture(rawTex, true, maxAniso) : null), [rawTex, ring.map, maxAniso]);
 
   const geo = useMemo(() => createRingGeometry(ring.inner, ring.outer, 256, 6), [ring.inner, ring.outer]);
@@ -351,7 +350,7 @@ function OwnSkyRings({ body, observerId, haze }: { body: BodyData; observerId: s
 function PovMilkyWay({ observerId, strength }: { observerId: string; strength: number }) {
   const gl = useThree((s) => s.gl);
   const meshRef = useRef<THREE.Mesh>(null!);
-  const raw = useTexture(milkyWayTex);
+  const raw = useMaps("sky", [milkyWayTex])[0];
   const tex = useMemo(() => {
     raw.colorSpace = THREE.SRGBColorSpace;
     raw.anisotropy = gl.capabilities.getMaxAnisotropy();

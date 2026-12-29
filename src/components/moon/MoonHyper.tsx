@@ -1,6 +1,7 @@
+import { useMaps } from "@/components/textureStream";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Html, useTexture } from "@react-three/drei";
+import { Html } from "@react-three/drei";
 import * as THREE from "three";
 import type { BodyData } from "@/data/bodies";
 import { MOON_LANDMARKS, MOON_LAYER_INDEX, moonLatLonToLocal } from "@/data/moon";
@@ -72,7 +73,7 @@ export function MoonHyperBody({ data, parent }: Props) {
   const [near, setNear] = useState(false);
 
   /* ---------- textures: base albedo + procedural detail maps ---------- */
-  const baseRaw = useTexture(data.map);
+  const baseRaw = useMaps(data.id, [data.map])[0];
   const baseTex = useMemo(() => prepTexture(baseRaw, true, maxAniso), [baseRaw, maxAniso]);
   const detail = useMemo(() => {
     const d = getMoonDetailMaps();

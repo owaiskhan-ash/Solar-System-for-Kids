@@ -1,3 +1,4 @@
+import { useAssets } from "./lib/assets";
 import { DeepSpace } from "./components/DeepSpace";
 import { useLayoutEffect } from "react";
 import { usePreferences } from "@/components/Preferences";
@@ -15,6 +16,7 @@ export default function App() {
   useLayoutEffect(() => {
     document.documentElement.style.fontSize = size + "%";
   }, [size]);
+  useLayoutEffect(() => { useAssets.setState({ready:false}); }, [deepSpace]);
   if (deepSpace) return <DeepSpace />;
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-black">

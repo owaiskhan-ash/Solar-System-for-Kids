@@ -1,6 +1,7 @@
+import { useMaps } from "@/components/textureStream";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Html, Line, useTexture } from "@react-three/drei";
+import { Html, Line } from "@react-three/drei";
 import * as THREE from "three";
 import type { BodyData } from "@/data/bodies";
 import {
@@ -130,7 +131,7 @@ function BodyGeneric({ data, parent }: Props) {
     if (data.ring?.map) list.push({ key: "ring", url: data.ring.map, srgb: true });
     return list;
   }, [data]);
-  const loaded = useTexture(texList.map((t) => t.url));
+  const loaded = useMaps(data.id, texList.map((t) => t.url));
   const tex = useMemo(() => {
     const o: Record<string, THREE.Texture> = {};
     texList.forEach((t, i) => {

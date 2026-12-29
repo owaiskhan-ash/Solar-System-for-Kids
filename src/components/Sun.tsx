@@ -1,6 +1,7 @@
+import { useMaps } from "@/components/textureStream";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Billboard, Html, useTexture } from "@react-three/drei";
+import { Billboard, Html } from "@react-three/drei";
 import * as THREE from "three";
 import { sunTex } from "@/data/bodies";
 import { regions, flareLevel, SUN_BAND_INDEX, SUN_PROMINENCES, SUN_REGIONS, sunLatLonToLocal, type SunProminenceSpec } from "@/data/sun";
@@ -90,7 +91,7 @@ export function Sun() {
   const sunLabels = useStore((s) => s.sunLabels);
   const sunGoto = useStore((s) => s.sunGoto);
 
-  const texture = useTexture(sunTex);
+  const texture = useMaps("sun", [sunTex])[0];
   useMemo(() => prepTexture(texture, true, gl.capabilities.getMaxAnisotropy()), [texture, gl]);
 
   /* ---------- high-density 4K-grade Sun geometry ---------- */
