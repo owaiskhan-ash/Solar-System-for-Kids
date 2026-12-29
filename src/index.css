@@ -352,44 +352,84 @@ summary {
   .mobile-pov .hud-panel .text-3xl { font-size:20px; line-height:1.1 }
 }
 
-/* Asset loading: fixed-height rows keep the wordmark still as requests finish. */
+/* Total eclipse. Keep the loader independent of the 3D renderer. */
 .sol-boot {
+  --diameter: min(55vw, 38dvh, 390px);
   position: fixed;
   inset: 0;
   z-index: 100;
-  overflow: auto;
   display: flex;
-  background: radial-gradient(ellipse at 50% 40%, #101a27, #050910 58%, #020408);
-  color: #eef5ff;
-  text-align: center;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: clamp(55px, 11dvh, 130px);
+  padding: max(12px, env(safe-area-inset-top)) 0 max(12px, env(safe-area-inset-bottom));
+  overflow: hidden auto;
+  background: radial-gradient(ellipse at 50% 40%, #101826, #050911 50%, #010205);
+  color: #fff6e9;
   font: 10px/1.6 var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
-.boot-core { margin: auto; width: min(310px, 80vw); padding-block: 22px }
-.boot-orbits { margin: 0 auto; width: clamp(90px, 21dvh, 160px); overflow: visible }
-.boot-star { filter: drop-shadow(0 0 9px #ffb254) drop-shadow(0 0 28px #ff8b3166) }
-.boot-orbits g { animation: sol-orbit linear infinite; transform-origin: 0 0 }
-@keyframes sol-orbit { to { transform: rotate(360deg) } }
-.boot-core h1 {
-  margin: 16px 0 clamp(20px, 6dvh, 52px);
-  font: 250 clamp(32px, 6dvh, 48px)/1 var(--font-display);
-  letter-spacing: .48em;
-  padding-left: .48em;
+.boot-sky { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.eclipse-frame { width:100%; display:grid; place-items:center; overflow:clip; flex:none; padding-block:var(--diameter); margin-block:calc(-1 * var(--diameter)); pointer-events:none }
+.eclipse {
+  position: relative;
+  flex: none;
+  width: var(--diameter);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(from 10deg, #ff9748, #fff8db 13%, white 15%, #ffd292 22%, #cf6134 36%, #ffe9bd 61%, #ff973c 68%, #ab532e 83%, #ff9748);
+  box-shadow: 0 0 6px #fff2cb, 0 0 20px #ffa549, 0 0 58px #ec672e9c, 0 0 140px #fca86250;
 }
-.boot-meter, .boot-files > div { display: flex; justify-content: space-between; gap: 10px }
-.boot-meter { text-transform: uppercase; letter-spacing: .17em; color: #cedbe9 }
-.boot-meter span:last-child { color: #ffda9f; letter-spacing: .05em }
-.boot-track { margin: 10px 0 13px; height: 2px; background: #ffffff21 }
-.boot-track > div { height: 100%; background: #ffdc9f; box-shadow: 0 0 10px #fcb95685; transition: width .18s linear }
-.boot-files { height: 84px; color: #a8b9cc; text-align: left; line-height: 1.9 }
-.boot-files span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
-.boot-files span:last-child, .boot-files small { color: #8799ae; font-size: 9px; letter-spacing: .1em; text-transform: uppercase }
-@media (max-height: 390px) {
-  .boot-core { padding-block: 10px }
-  .boot-orbits { width: 68px }
-  .boot-core h1 { margin: 8px 0 16px }
+.eclipse canvas {
+  position: absolute; width: 300%; height: 300%; max-width: none;
+  top: -100%; left: -100%; pointer-events:none;
+  animation: corona-drift 95s linear infinite;
+}
+@keyframes corona-drift { to { transform: rotate(360deg) } }
+.eclipse-disc {
+  position: absolute; inset: clamp(1px,.18dvh,2px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 89% 18%, #492b1e, #130f11 21%, #05060a 53%, #040509 75%, #201512);
+  box-shadow: inset 0 0 9px #ffae6255;
+  display: grid; place-content: center; text-align: center;
+}
+.eclipse-disc h1 {
+  font: 270 calc(var(--diameter) * .235)/1 var(--font-display);
+  padding-left: .28em; letter-spacing: .28em;
+  margin-top: .24em;
+}
+.eclipse-disc p {
+  color: #e7c7a6; text-transform: uppercase;
+  font-size: clamp(8px, calc(var(--diameter) * .035), 12px);
+  letter-spacing: .37em; padding-left: .37em;
+}
+.eclipse-flare {
+  position:absolute; left: 90%; top: 20%; translate: -50% -50%;
+  width: 35%; aspect-ratio: 1;
+  background: radial-gradient(circle, white 2%, #fff7d6 5%, #ffd996a8 14%, #ff922b44 31%, transparent 70%);
+  animation: flare-breathe 4s ease-in-out infinite alternate;
+}
+.eclipse-flare::after {
+  content:""; position:absolute; top:50%; height:1px; width:310%; left:-105%;
+  background: linear-gradient(90deg, transparent, #ffc57488, white, #ffc57488, transparent);
+}
+@keyframes flare-breathe { to { transform: scale(1.22); opacity:.82 } }
+.boot-core { position: relative; width: min(330px, 78vw); color:#aebacc }
+.boot-meter, .boot-files > div { display:flex; justify-content:space-between; gap:10px }
+.boot-meter { align-items:baseline; text-transform:uppercase; letter-spacing:.21em; color:#e0e6ed }
+.boot-meter span:last-child { color:#ffdaa8; font-size:14px; letter-spacing:.04em }
+.boot-track { margin:9px 0 14px; height:2px; background:#ffffff20 }
+.boot-track > div { height:100%; background:linear-gradient(90deg,#b96a35,#ffe8bc); box-shadow:0 0 9px #ffae5577; transition: width .2s linear }
+.boot-files { height:80px; font-size:10px; line-height:1.85 }
+.boot-files span:first-child { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.boot-files span:last-child, .boot-files small { color:#8798af; font-size:9px; letter-spacing:.1em; text-transform:uppercase }
+@media (max-height: 500px) and (orientation: landscape) {
+  .sol-boot { flex-direction:row; --diameter:min(32vw, 55dvh); gap:9vw }
+  .eclipse-frame { width: 48vw; margin-inline:-8vw; padding-block:0; height:100%; mask-image:radial-gradient(ellipse closest-side, black 68%, transparent 100%) }
+  .boot-core { width:42vw }
 }
 @media (prefers-reduced-motion: reduce) {
-  .boot-orbits g { animation: none }
-  .boot-track > div { transition: none }
+  .eclipse canvas, .eclipse-flare { animation:none }
+  .boot-track > div { transition:none }
 }
