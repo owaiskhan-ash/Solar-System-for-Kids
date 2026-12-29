@@ -13,7 +13,7 @@ export function track(name: string, status: "start" | "done" | "failed" | "cance
     else pending.delete(name);
     if (status === "failed") failed.add(name);
     else failed.delete(name);
-    return { pending, failed, total: s.total + Number(start) - Number(status === "cancel" && s.pending.has(name)) };
+    return { pending, failed, total: s.total + Number(start && !s.pending.has(name)) - Number(status === "cancel" && s.pending.has(name)) };
   });
 }
 

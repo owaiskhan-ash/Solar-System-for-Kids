@@ -351,3 +351,45 @@ summary {
   .mobile-pov > .bottom-4 .hud-panel > :not(:nth-child(2)) { display:none }
   .mobile-pov .hud-panel .text-3xl { font-size:20px; line-height:1.1 }
 }
+
+/* Asset loading: fixed-height rows keep the wordmark still as requests finish. */
+.sol-boot {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: auto;
+  display: flex;
+  background: radial-gradient(ellipse at 50% 40%, #101a27, #050910 58%, #020408);
+  color: #eef5ff;
+  text-align: center;
+  font: 10px/1.6 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.boot-core { margin: auto; width: min(310px, 80vw); padding-block: 22px }
+.boot-orbits { margin: 0 auto; width: clamp(90px, 21dvh, 160px); overflow: visible }
+.boot-star { filter: drop-shadow(0 0 9px #ffb254) drop-shadow(0 0 28px #ff8b3166) }
+.boot-orbits g { animation: sol-orbit linear infinite; transform-origin: 0 0 }
+@keyframes sol-orbit { to { transform: rotate(360deg) } }
+.boot-core h1 {
+  margin: 16px 0 clamp(20px, 6dvh, 52px);
+  font: 250 clamp(32px, 6dvh, 48px)/1 var(--font-display);
+  letter-spacing: .48em;
+  padding-left: .48em;
+}
+.boot-meter, .boot-files > div { display: flex; justify-content: space-between; gap: 10px }
+.boot-meter { text-transform: uppercase; letter-spacing: .17em; color: #cedbe9 }
+.boot-meter span:last-child { color: #ffda9f; letter-spacing: .05em }
+.boot-track { margin: 10px 0 13px; height: 2px; background: #ffffff21 }
+.boot-track > div { height: 100%; background: #ffdc9f; box-shadow: 0 0 10px #fcb95685; transition: width .18s linear }
+.boot-files { height: 84px; color: #a8b9cc; text-align: left; line-height: 1.9 }
+.boot-files span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.boot-files span:last-child, .boot-files small { color: #8799ae; font-size: 9px; letter-spacing: .1em; text-transform: uppercase }
+@media (max-height: 390px) {
+  .boot-core { padding-block: 10px }
+  .boot-orbits { width: 68px }
+  .boot-core h1 { margin: 8px 0 16px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot-orbits g { animation: none }
+  .boot-track > div { transition: none }
+}
