@@ -114,7 +114,7 @@ function Toggle({ label, active, onClick }: { label: string; active: boolean; on
       type="button"
       onClick={onClick}
       title={label === "ACES" ? `ACES Filmic tone mapping is ${active ? "on" : "off"}` : undefined}
-      className={`rounded-full border px-2 py-1 font-mono text-[0.5625rem] uppercase tracking-[0.12em] transition sm:px-3 sm:text-[0.625rem] sm:tracking-[0.2em] ${
+      className={`rounded-none border px-2 py-1 font-mono text-[0.5625rem] uppercase tracking-[0.12em] transition sm:px-3 sm:text-[0.625rem] sm:tracking-[0.2em] ${
         active
           ? "border-sky-300/50 bg-sky-400/15 text-sky-100 shadow-[0_0_14px_rgba(80,170,255,0.25)]"
           : "border-white/10 bg-white/[0.03] text-white/45 hover:border-white/30 hover:text-white/80"
@@ -167,7 +167,7 @@ function NavDropdown({
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={`nav-section-${id}`}
-        className={`flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left font-mono text-[0.5625rem] uppercase tracking-[0.2em] transition sm:px-2.5 ${
+        className={`flex w-full items-center justify-between rounded-none px-2 py-1.5 text-left font-mono text-[0.5625rem] uppercase tracking-[0.2em] transition sm:px-2.5 ${
           open || activeColor ? "text-sky-200/85 hover:bg-white/[0.05]" : "text-white/50 hover:bg-white/[0.05] hover:text-white/85"
         }`}
       >
@@ -185,7 +185,7 @@ function NavDropdown({
             />
           ) : null}
         </span>
-        <span className="ml-2 shrink-0 rounded-full bg-white/[0.06] px-1.5 py-0.5 text-[0.5rem] tabular-nums text-white/45">
+        <span className="ml-2 shrink-0 rounded-none bg-white/[0.06] px-1.5 py-0.5 text-[0.5rem] tabular-nums text-white/45">
           {count}
         </span>
       </button>
@@ -453,7 +453,7 @@ export function HUD() {
                 setMenuOpen(true);
                 window.requestAnimationFrame(() => searchInputRef.current?.focus());
               }}
-              className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-2.5 py-1 font-mono text-[0.625rem] uppercase tracking-[0.18em] text-white/75 backdrop-blur-md transition hover:border-sky-300/50 hover:text-white"
+              className="pointer-events-auto flex items-center gap-1.5 rounded-none border border-white/15 bg-black/55 px-2.5 py-1 font-mono text-[0.625rem] uppercase tracking-[0.18em] text-white/75 backdrop-blur-md transition hover:border-sky-300/50 hover:text-white"
               title="Open navigator & search (/)"
             >
               {Icon.search}
@@ -474,7 +474,7 @@ export function HUD() {
                 ? "True to scale: 1000 scene units = 1 AU (149.6M km), exact 1:1 radii & orbits"
                 : "Sightseeing scale: compressed distances and planet sizes so every world is easy to find"
             }
-            className="pointer-events-auto grid grid-cols-2 overflow-hidden rounded-full border border-white/15 bg-black/60 backdrop-blur-md"
+            className="hud-panel pointer-events-auto grid grid-cols-2 overflow-hidden rounded-none border border-white/15 bg-black/60 backdrop-blur-md"
           >
             <button
               type="button"
@@ -527,7 +527,7 @@ export function HUD() {
           onClick={() => setSettingsOpen((v) => !v)}
           aria-expanded={settingsOpen}
           aria-controls="settings-panel"
-          className={`pointer-events-auto flex items-center gap-2 rounded-full border px-3.5 py-2 font-mono text-[0.625rem] uppercase tracking-[0.2em] backdrop-blur-md transition ${
+          className={`pointer-events-auto flex items-center gap-2 rounded-none border px-3.5 py-2 font-mono text-[0.625rem] uppercase tracking-[0.2em] backdrop-blur-md transition ${
             settingsOpen
               ? "border-sky-300/50 bg-sky-400/15 text-sky-100"
               : "border-white/15 bg-black/55 text-white/75 hover:border-white/40 hover:text-white"
@@ -541,7 +541,7 @@ export function HUD() {
         {settingsOpen && (
           <div
             id="settings-panel"
-            className="pointer-events-auto flex max-h-[calc(100dvh-155px)] w-[min(352px,calc(100vw-24px))] flex-col gap-4 overflow-y-auto rounded-none border border-white/12 bg-black/80 p-4 backdrop-blur-xl"
+            className="hud-panel pointer-events-auto flex max-h-[calc(100dvh-155px)] w-[min(352px,calc(100vw-24px))] flex-col gap-4 overflow-y-auto rounded-none border border-white/12 bg-black/80 p-4 backdrop-blur-xl"
           >
             <Preferences />
             <div className="sol-tabs">
@@ -557,7 +557,7 @@ export function HUD() {
                     type="button"
                     disabled={trueScale}
                     onClick={() => setPlanetScale(v)}
-                    className={`rounded-full px-1.5 py-0.5 font-mono text-[0.625rem] disabled:cursor-not-allowed ${
+                    className={`rounded-none px-1.5 py-0.5 font-mono text-[0.625rem] disabled:cursor-not-allowed ${
                       !trueScale && Math.abs(planetScale - v) < 0.01 ? "bg-white/15 text-white" : "text-white/50 hover:text-white"
                     }`}
                   >
@@ -602,7 +602,7 @@ export function HUD() {
                     type="button"
                     aria-pressed={quality === q}
                     onClick={() => setQuality(q)}
-                    className={`rounded-full py-1 font-mono text-[0.5625rem] uppercase tracking-[0.14em] transition ${
+                    className={`rounded-none py-1 font-mono text-[0.5625rem] uppercase tracking-[0.14em] transition ${
                       quality === q ? "bg-white/15 text-white" : "text-white/45 hover:text-white"
                     }`}
                   >
@@ -622,7 +622,7 @@ export function HUD() {
           menuOpen ? "opacity-100" : "-translate-x-6 opacity-0 pointer-events-none"
         }`}
       >
-        <div className="flex max-h-full w-[212px] flex-col rounded-none border border-white/12 bg-black/55 p-2 backdrop-blur-xl sm:w-[250px]">
+        <div className="hud-panel flex max-h-full w-[212px] flex-col rounded-none border border-white/12 bg-black/55 p-2 backdrop-blur-xl sm:w-[250px]">
           {/* Search input */}
           <div className="relative mb-1.5 shrink-0">
             <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-white/40">
@@ -658,7 +658,7 @@ export function HUD() {
               }}
               placeholder={`Search ${allSearchItems.length} objects…`}
               aria-label="Search Sun, planets, moons, dwarf planets, telescopes, ISS and probes"
-              className="w-full rounded-xl border border-white/12 bg-white/[0.05] py-1.5 pl-8 pr-7 font-mono text-[0.625rem] tracking-[0.06em] text-white placeholder:text-white/35 focus:border-sky-300/55 focus:bg-white/[0.08] focus:outline-none"
+              className="w-full rounded-none border border-white/12 bg-white/[0.05] py-1.5 pl-8 pr-7 font-mono text-[0.625rem] tracking-[0.06em] text-white placeholder:text-white/35 focus:border-sky-300/55 focus:bg-white/[0.08] focus:outline-none"
             />
             {searchQuery ? (
               <button
@@ -668,12 +668,12 @@ export function HUD() {
                   setSearchQuery("");
                   searchInputRef.current?.focus();
                 }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-0.5 font-mono text-[0.6875rem] leading-none text-white/45 transition hover:text-white"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-none p-0.5 font-mono text-[0.6875rem] leading-none text-white/45 transition hover:text-white"
               >
                 ×
               </button>
             ) : (
-              <span className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border border-white/15 px-1 py-0.5 font-mono text-[0.5rem] leading-none text-white/35 sm:inline">
+              <span className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded-none border border-white/15 px-1 py-0.5 font-mono text-[0.5rem] leading-none text-white/35 sm:inline">
                 /
               </span>
             )}
@@ -828,7 +828,7 @@ export function HUD() {
           <button
             type="button"
             onClick={() => setFocus(null)}
-            className={`shrink-0 rounded-lg px-2.5 py-1 text-left font-mono text-[0.625rem] uppercase tracking-[0.2em] transition ${
+            className={`shrink-0 rounded-none px-2.5 py-1 text-left font-mono text-[0.625rem] uppercase tracking-[0.2em] transition ${
               focus === null ? "bg-white/10 text-white" : "text-white/45 hover:bg-white/5 hover:text-white"
             }`}
           >
@@ -838,12 +838,12 @@ export function HUD() {
       </nav>
 
       {/* ---------- Bottom: time controls ---------- */}
-      <div className="pointer-events-auto absolute bottom-6 left-1/2 flex w-[min(720px,calc(100vw-48px))] -translate-x-1/2 flex-col gap-2 rounded-none border border-white/10 bg-black/45 px-5 py-3 backdrop-blur-md">
+      <div className="hud-panel pointer-events-auto absolute bottom-6 left-1/2 flex w-[min(720px,calc(100vw-48px))] -translate-x-1/2 flex-col gap-2 rounded-none border border-white/10 bg-black/45 px-5 py-3 backdrop-blur-md">
         <div className="flex items-center gap-4">
           <button
             type="button"
             onClick={() => setPaused(!paused)}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white transition hover:bg-white/15"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-none border border-white/15 bg-white/5 text-white transition hover:bg-white/15"
             title="Play / Pause (Space)"
           >
             {paused ? Icon.play : Icon.pause}
@@ -870,7 +870,7 @@ export function HUD() {
             onClick={() => {
               resetClockToNow();
             }}
-            className="shrink-0 rounded-full border border-white/10 px-3 py-1 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-white/60 transition hover:border-white/40 hover:text-white"
+            className="shrink-0 rounded-none border border-white/10 px-3 py-1 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-white/60 transition hover:border-white/40 hover:text-white"
             title="Jump to the current real date"
           >
             Now
@@ -878,7 +878,7 @@ export function HUD() {
           <button
             type="button"
             onClick={() => setTour(!tour)}
-            className={`shrink-0 rounded-full border px-3 py-1 font-mono text-[0.625rem] uppercase tracking-[0.2em] transition ${
+            className={`shrink-0 rounded-none border px-3 py-1 font-mono text-[0.625rem] uppercase tracking-[0.2em] transition ${
               tour
                 ? "border-amber-300/50 bg-amber-400/15 text-amber-100"
                 : "border-white/10 text-white/60 hover:border-white/40 hover:text-white"
@@ -895,7 +895,7 @@ export function HUD() {
                 key={p.label}
                 type="button"
                 onClick={() => setTimeScale(p.value)}
-                className={`rounded-md px-2 py-0.5 font-mono text-[0.625rem] tracking-wider transition ${
+                className={`rounded-none px-2 py-0.5 font-mono text-[0.625rem] tracking-wider transition ${
                   active ? "bg-sky-400/20 text-sky-100" : "text-white/40 hover:bg-white/5 hover:text-white/80"
                 }`}
               >
@@ -916,7 +916,7 @@ export function HUD() {
             panelOpen && !settingsOpen ? "translate-x-0 opacity-100" : "translate-x-[110%] opacity-0"
           }`}
         >
-          <div ref={infoScrollRef} className="max-h-[44vh] overflow-y-auto rounded-none border border-white/10 bg-black/55 p-4 backdrop-blur-xl sm:p-5 lg:max-h-full">
+          <div ref={infoScrollRef} className="hud-panel max-h-[44vh] overflow-y-auto rounded-none border border-white/10 bg-black/55 p-4 backdrop-blur-xl sm:p-5 lg:max-h-full">
             <div className="mb-3 flex items-start justify-between">
               <div>
                 <div className="font-mono text-[0.625rem] uppercase tracking-[0.3em] text-white/40">{focused.info.type}</div>
@@ -927,7 +927,7 @@ export function HUD() {
               <button
                 type="button"
                 onClick={() => setPanelOpen(false)}
-                className="rounded-full border border-white/10 p-1.5 text-white/60 transition hover:border-white/40 hover:text-white"
+                className="rounded-none border border-white/10 p-1.5 text-white/60 transition hover:border-white/40 hover:text-white"
                 title="Close panel"
               >
                 {Icon.close}
@@ -939,7 +939,7 @@ export function HUD() {
               <button
                 type="button"
                 onClick={() => enterPov(focus!)}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-sky-300/30 bg-sky-400/10 py-2.5 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-sky-100 transition hover:bg-sky-400/20"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-none border border-sky-300/30 bg-sky-400/10 py-2.5 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-sky-100 transition hover:bg-sky-400/20"
               >
                 {Icon.camera}
                 {povBody.kind === "cloud" ? "Drift over the cloud tops" : `Stand on ${focused.name}`}
@@ -957,7 +957,7 @@ export function HUD() {
                       key={sp.id}
                       type="button"
                       onClick={() => setFocus(sp.id)}
-                      className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[0.6875rem] text-white/80 transition hover:border-white/45 hover:text-white"
+                      className="flex items-center gap-1.5 rounded-none border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[0.6875rem] text-white/80 transition hover:border-white/45 hover:text-white"
                     >
                       <span className="h-1.5 w-1.5 rounded-full" style={{ background: sp.accent }} />
                       <span>{sp.shortName}</span>
@@ -1006,7 +1006,7 @@ export function HUD() {
                       key={m.id}
                       type="button"
                       onClick={() => setFocus(m.id)}
-                      className="rounded-full border border-white/10 px-2.5 py-0.5 text-[0.6875rem] text-white/70 transition hover:border-white/40 hover:text-white"
+                      className="rounded-none border border-white/10 px-2.5 py-0.5 text-[0.6875rem] text-white/70 transition hover:border-white/40 hover:text-white"
                     >
                       {m.name}
                     </button>
@@ -1029,7 +1029,7 @@ export function HUD() {
             <button
               type="button"
               onClick={() => setFocus(null)}
-              className="mt-5 w-full rounded-xl border border-white/10 py-2 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/60 transition hover:border-white/40 hover:text-white"
+              className="mt-5 w-full rounded-none border border-white/10 py-2 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/60 transition hover:border-white/40 hover:text-white"
             >
               Exit focus · Esc
             </button>
@@ -1040,7 +1040,7 @@ export function HUD() {
         <button
           type="button"
           onClick={() => setPanelOpen(true)}
-          className="pointer-events-auto absolute right-3 top-1/2 -translate-y-1/2 rounded-full border border-white/10 bg-black/50 px-3 py-2 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-white/70 backdrop-blur-md transition hover:text-white lg:right-6"
+          className="pointer-events-auto absolute right-3 top-1/2 -translate-y-1/2 rounded-none border border-white/10 bg-black/50 px-3 py-2 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-white/70 backdrop-blur-md transition hover:text-white lg:right-6"
         >
           ◂ {focused.name}
         </button>
@@ -1053,7 +1053,7 @@ export function HUD() {
             panelOpen && !settingsOpen ? "translate-x-0 opacity-100" : "translate-x-[110%] opacity-0"
           }`}
         >
-          <div ref={infoScrollRef} className="max-h-[46vh] overflow-y-auto rounded-none border border-white/12 bg-black/60 p-4 backdrop-blur-xl sm:p-5 lg:max-h-full">
+          <div ref={infoScrollRef} className="hud-panel max-h-[46vh] overflow-y-auto rounded-none border border-white/12 bg-black/60 p-4 backdrop-blur-xl sm:p-5 lg:max-h-full">
             <div className="mb-3 flex items-start justify-between">
               <div>
                 <div className="font-mono text-[0.625rem] uppercase tracking-[0.28em] text-white/45">
@@ -1066,7 +1066,7 @@ export function HUD() {
               <button
                 type="button"
                 onClick={() => setPanelOpen(false)}
-                className="rounded-full border border-white/10 p-1.5 text-white/60 transition hover:border-white/40 hover:text-white"
+                className="rounded-none border border-white/10 p-1.5 text-white/60 transition hover:border-white/40 hover:text-white"
                 title="Close panel"
               >
                 {Icon.close}
@@ -1136,7 +1136,7 @@ export function HUD() {
             <button
               type="button"
               onClick={() => setFocus(null)}
-              className="mt-4 w-full rounded-xl border border-white/10 py-2 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/60 transition hover:border-white/40 hover:text-white"
+              className="mt-4 w-full rounded-none border border-white/10 py-2 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/60 transition hover:border-white/40 hover:text-white"
             >
               Exit focus · Esc
             </button>
@@ -1147,7 +1147,7 @@ export function HUD() {
         <button
           type="button"
           onClick={() => setPanelOpen(true)}
-          className="pointer-events-auto absolute right-3 top-1/2 -translate-y-1/2 rounded-full border border-white/10 bg-black/50 px-3 py-2 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-white/70 backdrop-blur-md transition hover:text-white lg:right-6"
+          className="pointer-events-auto absolute right-3 top-1/2 -translate-y-1/2 rounded-none border border-white/10 bg-black/50 px-3 py-2 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-white/70 backdrop-blur-md transition hover:text-white lg:right-6"
         >
           ◂ {probe.shortName}
         </button>
@@ -1196,7 +1196,7 @@ function NavButton({
         setHovered(id);
       }}
       onMouseLeave={() => setHovered(null)}
-      className={`group flex w-full items-center rounded-lg px-2 py-1 text-left transition sm:px-2.5 ${
+      className={`group flex w-full items-center rounded-none px-2 py-1 text-left transition sm:px-2.5 ${
         active ? "bg-white/12" : "hover:bg-white/[0.06]"
       }`}
     >
@@ -1230,7 +1230,7 @@ function NavButton({
           e.stopPropagation();
           setFocus(id);
         }}
-        className={`ml-1.5 grid h-[17px] w-[17px] shrink-0 place-items-center rounded-full border font-mono text-[0.59375rem] italic leading-none transition ${
+        className={`ml-1.5 grid h-[17px] w-[17px] shrink-0 place-items-center rounded-none border font-mono text-[0.59375rem] italic leading-none transition ${
           hot ? "border-white/40 text-white/85" : "border-white/15 text-white/35 hover:border-white/40 hover:text-white"
         }`}
       >
@@ -1310,7 +1310,7 @@ function SpacecraftScaleComparison({
               key={p.id}
               type="button"
               onClick={() => onSelect(p.id)}
-              className={`group block w-full rounded-lg px-1.5 py-1 text-left transition ${
+              className={`group block w-full rounded-none px-1.5 py-1 text-left transition ${
                 isCurrent ? "bg-white/[0.07]" : "hover:bg-white/[0.04]"
               }`}
             >
@@ -1320,9 +1320,9 @@ function SpacecraftScaleComparison({
                 </span>
                 <span className="truncate tabular-nums text-white/50">{p.dimensionsLabel}</span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
+              <div className="h-1.5 w-full overflow-hidden rounded-none bg-white/[0.07]">
                 <div
-                  className="h-full rounded-full transition-all duration-300"
+                  className="h-full rounded-none transition-all duration-300"
                   style={{
                     width: `${pct}%`,
                     background: p.accent,

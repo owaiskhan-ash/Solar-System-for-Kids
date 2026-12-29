@@ -337,7 +337,7 @@ export function MoonHyperBody({ data, parent }: Props) {
             onClick={() => setFocus(data.id)}
             className="pointer-events-auto group flex -translate-y-5 flex-col items-center gap-1 opacity-75"
           >
-            <span className="whitespace-nowrap rounded-full border border-white/10 bg-black/40 px-2 py-0.5 font-mono text-[0.5625rem] uppercase tracking-[0.2em] text-white/80 backdrop-blur-sm transition group-hover:border-white/40 group-hover:text-white">
+            <span className="whitespace-nowrap rounded-none border border-white/10 bg-black/40 px-2 py-0.5 font-mono text-[0.5625rem] uppercase tracking-[0.2em] text-white/80 backdrop-blur-sm transition group-hover:border-white/40 group-hover:text-white">
               {data.name}
             </span>
             <span className="h-2 w-px bg-white/30" />

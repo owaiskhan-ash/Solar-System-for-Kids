@@ -57,7 +57,7 @@ function Pill({
       type="button"
       onClick={onClick}
       title={title}
-      className={`rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] transition ${
+      className={`rounded-none border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] transition ${
         active
           ? "border-sky-300/55 bg-sky-400/15 text-sky-100 shadow-[0_0_12px_rgba(80,175,255,0.28)]"
           : "border-white/10 bg-white/[0.03] text-white/50 hover:border-white/30 hover:text-white/90"
@@ -101,7 +101,7 @@ export function EarthLab() {
   return (
     <div className="pointer-events-auto absolute bottom-[150px] left-3 right-3 z-20 sm:right-auto md:bottom-6 md:left-6 md:w-[300px]">
       <div className="mx-auto w-full max-w-[300px] md:mx-0 md:max-w-none">
-        <div className="overflow-hidden rounded-none border border-sky-200/20 bg-black/65 shadow-[0_8px_40px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+        <div className="hud-panel overflow-hidden rounded-none border border-sky-200/20 bg-black/65 shadow-[0_8px_40px_rgba(0,0,0,0.55)] backdrop-blur-xl">
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -256,7 +256,7 @@ export function EarthLab() {
                         type="button"
                         title={`${lm.blurb} (${Math.abs(lm.lat).toFixed(1)}°${lm.lat >= 0 ? "N" : "S"}, ${Math.abs(lm.lon).toFixed(1)}°${lm.lon >= 0 ? "E" : "W"})`}
                         onClick={() => gotoEarthLandmark(lm.lat, lm.lon, lm.zoomR)}
-                        className="group flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1.5 text-left transition hover:border-sky-300/45 hover:bg-sky-300/5"
+                        className="group flex items-center gap-2 rounded-none border border-white/10 bg-white/[0.03] px-2 py-1.5 text-left transition hover:border-sky-300/45 hover:bg-sky-300/5"
                       >
                         <span
                           className="h-1.5 w-1.5 shrink-0 rounded-full"

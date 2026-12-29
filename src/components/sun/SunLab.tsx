@@ -57,7 +57,7 @@ function Pill({
       type="button"
       onClick={onClick}
       title={title}
-      className={`rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] transition ${
+      className={`rounded-none border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] transition ${
         active
           ? "border-amber-300/55 bg-amber-300/15 text-amber-100 shadow-[0_0_12px_rgba(255,190,90,0.28)]"
           : "border-white/10 bg-white/[0.03] text-white/50 hover:border-white/30 hover:text-white/90"
@@ -100,7 +100,7 @@ export function SunLab() {
   return (
     <div className="pointer-events-auto absolute bottom-[150px] left-3 right-3 z-20 sm:right-auto md:bottom-6 md:left-6 md:w-[300px]">
       <div className="mx-auto w-full max-w-[300px] md:mx-0 md:max-w-none">
-        <div className="overflow-hidden rounded-none border border-amber-200/20 bg-black/65 shadow-[0_8px_40px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+        <div className="hud-panel overflow-hidden rounded-none border border-amber-200/20 bg-black/65 shadow-[0_8px_40px_rgba(0,0,0,0.55)] backdrop-blur-xl">
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -248,7 +248,7 @@ export function SunLab() {
                         type="button"
                         title={reg.blurb}
                         onClick={() => gotoSunRegion(reg.lat, reg.lon, reg.zoomR)}
-                        className="group flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1.5 text-left transition hover:border-amber-200/45 hover:bg-amber-200/5"
+                        className="group flex items-center gap-2 rounded-none border border-white/10 bg-white/[0.03] px-2 py-1.5 text-left transition hover:border-amber-200/45 hover:bg-amber-200/5"
                       >
                         <span
                           className="h-1.5 w-1.5 shrink-0 rounded-full"
