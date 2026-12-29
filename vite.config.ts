@@ -16,4 +16,9 @@ export default defineConfig({
       "@": path.resolve(__dirname, "src"),
     },
   },
+  server: {
+    host: true,
+    // Allow preview/proxy hosts (e.g. sandbox subdomains) in addition to localhost.
+    allowedHosts: [".e2b.app"],
+  },
 });
