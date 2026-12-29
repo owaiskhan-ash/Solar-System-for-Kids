@@ -1,0 +1,191 @@
+@import "tailwindcss";
+
+/* Self-hosted variable fonts (bundled into the app so the downloaded zip works offline). */
+@font-face {
+  font-family: "Josefin Sans";
+  src: url("./assets/fonts/josefin-sans-latin.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("./assets/fonts/inter-latin.woff2") format("woff2");
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./assets/fonts/jetbrains-mono-latin.woff2") format("woff2");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --color-panel: #0b0b0d;
+  --font-display: "Josefin Sans", "Futura", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: #000;
+  color: #fff;
+  font-family: var(--font-sans);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+canvas {
+  display: block;
+  outline: none;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Range sliders */
+.slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.22);
+  outline: none;
+  cursor: pointer;
+}
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 8px;
+  height: 14px;
+  background: #fff;
+}
+.slider::-moz-range-thumb {
+  width: 8px;
+  height: 14px;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+}
+
+/* Thin scrollbars for the info panel */
+*::-webkit-scrollbar {
+  width: 4px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Surface POV extras (kept in the original HUD's visual language)    */
+/* ------------------------------------------------------------------ */
+
+/* Compass ribbon ticker */
+.compass-tick {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+  transition: opacity 80ms linear;
+  pointer-events: none;
+}
+.compass-tick[data-cardinal="true"] {
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+/* Legibility scrims over bright terrain */
+.pov-scrim-top {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0.18) 12%, transparent 26%);
+}
+.pov-scrim-bottom {
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.26) 14%, transparent 36%);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.anim-fade {
+  animation: fadeIn 0.4s ease both;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Soft legibility shadow so HUD text never tangles with faint space labels behind it */
+.hud-legible {
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95), 0 0 4px rgba(0, 0, 0, 0.85);
+}
+
+.sol-preferences, .lab-panel { display:grid; gap:.8rem; }
+.sol-preferences button, .sol-tabs button, .lab :is(button,select) {
+  cursor:pointer; color:#dae5f0; border:1px solid #ffffff1c;
+  background:#ffffff08; border-radius:0; padding:.55rem .75rem;
+  font:500 .83rem/1.3 system-ui,sans-serif; transition:background .16s;
+}
+.sol-preferences button:hover,.sol-tabs button:hover,.lab button:hover {background:#ffffff18}
+.sol-preferences [role=switch] {display:flex;align-items:center;justify-content:space-between;font-weight:600}
+.sol-preferences [role=switch] span {background:#ffffff14;padding:.18rem .65rem}
+.sol-preferences [aria-checked=true] span,.lab button.primary {background:#fff;color:#000}
+.sol-preferences p,.lab p,.lab small {font:400 .78rem/1.5 system-ui,sans-serif;color:#abc0d0;margin:0}
+.sol-size,.sol-tabs,.lab-row {display:flex;align-items:center;justify-content:space-between;gap:.28rem;flex-wrap:wrap}
+.sol-size strong {font:500 .8rem system-ui;color:#fff;margin-right:auto}
+.sol-size button {font-size:.72rem;padding:.45rem .3rem}
+.sol-tabs button {flex:1}
+.sol-tabs [aria-pressed=true],.sol-size [aria-pressed=true],.lab button[aria-pressed=true]{background:#fff;border-color:#fff;color:#000}
+.lab {position:relative;height:100dvh;color:#f3f8ff;background:#02050d;font:500 .88rem/1.4 system-ui,sans-serif}
+.lab header,.lab footer,.lab-panel {position:absolute;z-index:5}
+.lab header {top:1rem;left:1rem;right:1rem;display:flex;align-items:center;gap:.5rem}
+.lab header div {margin-right:auto}
+.lab header b {display:block;font-size:1.18rem;letter-spacing:-.03em}
+.lab footer {bottom:max(1rem,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:96%;text-align:center}
+.lab footer p {margin-bottom:.55rem;text-shadow:0 1px 4px black}
+.lab-panel,.lab nav {background:#0b0b0d;border:1px solid #ffffff20}
+.lab nav {display:flex;justify-content:center;gap:.35rem;flex-wrap:wrap;padding:.46rem}
+.lab-panel {top:5rem;right:1rem;width:min(19rem,92vw);padding:1rem;max-height:calc(100dvh - 13rem);overflow:auto}
+.lab input {display:block;width:100%;accent-color:#fff;margin-top:.55rem}
+.lab select {color-scheme:dark}
+.lab option {background:#0b1727}
+.lab button:disabled {opacity:.45;cursor:default}
+.lab button.lab-label {white-space:nowrap;padding:.18rem .5rem;font-size:.72rem;background:#0b0b0d}
+@media(max-width:700px){
+  .lab-panel {top:auto;bottom:7.8rem;right:4vw;max-height:39dvh;gap:.5rem;padding:.75rem}
+  .lab nav :is(button,select){font-size:.74rem;padding:.48rem}
+  .lab header {left:.5rem;right:.5rem}
+}
