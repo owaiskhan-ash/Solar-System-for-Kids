@@ -10,6 +10,36 @@ import type { MarsLayerMode } from "@/data/mars";
 export type Quality = "ultra" | "high" | "balanced";
 export type ViewMode = "orbit" | "pov";
 export type ToggleKey = "showOrbits" | "showLabels" | "showAsteroids" | "showEffects" | "showFlare";
+export type HudCardKey = "title" | "nav" | "time" | "info" | "labs" | "credits";
+export type HudCards = Record<HudCardKey, boolean>;
+
+export const HUD_CARD_DEFAULTS: HudCards = {
+  title: true,
+  nav: true,
+  time: true,
+  info: true,
+  labs: true,
+  credits: true,
+};
+
+function readHudCards(): HudCards {
+  try {
+    const raw = localStorage.getItem("sol.hud");
+    if (!raw) return { ...HUD_CARD_DEFAULTS };
+    const parsed = JSON.parse(raw) as Partial<HudCards>;
+    return { ...HUD_CARD_DEFAULTS, ...parsed };
+  } catch {
+    return { ...HUD_CARD_DEFAULTS };
+  }
+}
+
+function writeHudCards(cards: HudCards) {
+  try {
+    localStorage.setItem("sol.hud", JSON.stringify(cards));
+  } catch {
+    /* session only */
+  }
+}
 
 export const MIN_PLANET_SCALE = 0.25;
 export const MAX_PLANET_SCALE = 6;
@@ -35,6 +65,11 @@ interface SolarState {
   showFlare: boolean;
   /** Curved spacetime "bowling-ball trampoline" grid beneath the ecliptic. */
   toggle: (key: ToggleKey) => void;
+
+  /** Which HUD cards are visible. Settings itself always stays available. */
+  hudCards: HudCards;
+  setHudCard: (key: HudCardKey, value: boolean) => void;
+  setAllHudCards: (value: boolean) => void;
 
   /** Planet size multiplier in visual mode (0.25–6). Locked to 1× in True to scale. */
   planetScale: number;
@@ -186,6 +221,27 @@ export const useStore = create<SolarState>((set, get) => ({
   showEffects: true,
   showFlare: true,
   toggle: (key) => set((s) => ({ [key]: !s[key] }) as Partial<SolarState>),
+
+  hudCards: readHudCards(),
+  setHudCard: (key, value) =>
+    set((s) => {
+      const hudCards = { ...s.hudCards, [key]: value };
+      writeHudCards(hudCards);
+      return { hudCards };
+    }),
+  setAllHudCards: (value) =>
+    set(() => {
+      const hudCards = {
+        title: value,
+        nav: value,
+        time: value,
+        info: value,
+        labs: value,
+        credits: value,
+      };
+      writeHudCards(hudCards);
+      return { hudCards };
+    }),
 
   planetScale: 1,
   setPlanetScale: (v) => set({ planetScale: clampScale(v) }),
