@@ -223,12 +223,12 @@ export const useStore = create<SolarState>((set, get) => ({
 
   sunBand: "photosphere",
   sunGranulation: 1.0,
-  sunSunspots: 0.35,
+  sunSunspots: 1,
   sunCorona: 1.0,
   sunProminences: 1.0,
   sunCompare: false,
   sunAutoOrbit: false,
-  sunLabels: true,
+  sunLabels: false,
   sunGoto: null,
   setSunLab: (patch) => set(patch),
   gotoSunRegion: (lat, lon, zoomR) =>

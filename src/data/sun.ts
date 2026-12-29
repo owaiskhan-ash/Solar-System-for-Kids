@@ -16,7 +16,7 @@
 export type SunSpectralBand = "photosphere" | "chromosphere" | "corona171" | "corona193" | "magnetogram";
 
 export const SUN_BANDS: { id: SunSpectralBand; label: string; wavelength: string; hint: string }[] = [
-  { id: "photosphere", label: "Visible", wavelength: "6173 Å", hint: "True-color boiling photosphere, granulation & sunspots" },
+  { id: "photosphere", label: "Visible", wavelength: "6173 Å", hint: "Illustrative boiling photosphere, granulation & sunspots" },
   { id: "chromosphere", label: "304 Å", wavelength: "He II", hint: "50,000 K chromosphere network, spicules & prominences" },
   { id: "corona171", label: "171 Å", wavelength: "Fe IX", hint: "600,000 K golden coronal loops & magnetic arches" },
   { id: "corona193", label: "193 Å", wavelength: "Fe XII", hint: "1.2M K active corona & dark coronal holes" },
@@ -43,28 +43,27 @@ export interface SunRegion {
   zoomR?: number;
 }
 
-/** Active regions synced directly with shader sunspot centers & 3D prominence arches. */
+// NOAA SWPC solar_regions.json, 2026-12-29. West-positive central meridian distance.
+// Region number, latitude, CMD, area in millionths of a hemisphere, spot count.
+export const regions = [[4600, 6, -30, 90, 1], [4597, -10, 4, 70, 6], [4601, 6, -43, 40, 1], [4599, -5, -10, 10, 1], [4598, 17, 23, 10, 1], [4602, 19, -49, 10, 2]];
+
+// GOES-18 XRS long channel (0.1–0.8 nm), µW/m² at one-minute cadence,
+// 05:07–05:27 UTC. SWPC json/goes/primary/xrays-1-day.json.
+// Full-disk flux gives no location. Crossfade back to baseline between replays.
+const flux = [0.439,0.444,0.457,0.47,0.482,0.499,0.542,0.749,1.293,1.941,2.598,2.934,3.038,3.058,2.979,2.81,2.579,2.354,2.146,1.936,1.752,0.439];
+export function flareLevel(seconds: number) {
+  const t = seconds % 24;
+  const f = Math.min(t,20) + Math.max(0,t-20)/4;
+  const i = Math.floor(f);
+  return (flux[i] + (flux[i+1]-flux[i])*(f-i) - flux[0]) / (3.058-flux[0]);
+}
+
 export const SUN_REGIONS: SunRegion[] = [
-  {
-    id: "ar3664",
-    name: "AR 3664 Sunspot",
-    lat: -18.0,
-    lon: 28.0,
-    kind: "sunspot",
-    sizeKm: 200000,
-    blurb: "Monster bipolar sunspot complex — dark 3,800 K umbra & filamentary penumbra spanning 15 Earths.",
-    zoomR: 1.75,
-  },
-  {
-    id: "ar3697",
-    name: "AR 3697 Active Belt",
-    lat: 16.5,
-    lon: -62.0,
-    kind: "sunspot",
-    sizeKm: 130000,
-    blurb: "Northern active-belt sunspot pair surrounded by bright magnetic faculae and hot plage.",
-    zoomR: 1.85,
-  },
+  ...regions.map(([id,lat,lon,area,count]): SunRegion => ({
+    id: 'ar'+id, name: 'AR '+id+' · '+count+(count===1?' spot':' spots'),
+    lat,lon,kind:'sunspot',zoomR:1.65,
+    blurb: 'NOAA group area '+area+' millionths of a solar hemisphere. Spot shapes enlarged for visibility.',
+  })),
   {
     id: "prominence-east",
     name: "Solar Prominence Arch",
@@ -119,16 +118,18 @@ export interface SunProminenceSpec {
   phase: number;
 }
 
-/** True 3D magnetic prominence & coronal loop arches anchored to active regions. */
+/** Illustrative 3D magnetic prominence & coronal loop arches anchored to active regions. */
 export const SUN_PROMINENCES: SunProminenceSpec[] = [
   // Giant eastern prominence arch (featured landmark)
   { id: "prom-east-main", lat1: 14.0, lon1: 103.0, lat2: 24.5, lon2: 121.0, apexHeight: 0.165, tubeRadius: 0.015, twist: 0.18, phase: 0.0 },
   { id: "prom-east-sub", lat1: 16.0, lon1: 106.0, lat2: 22.0, lon2: 118.0, apexHeight: 0.11, tubeRadius: 0.009, twist: -0.12, phase: 1.7 },
-  // AR 3664 active loops
-  { id: "prom-ar3664-a", lat1: -21.5, lon1: 21.0, lat2: -14.5, lon2: 35.0, apexHeight: 0.105, tubeRadius: 0.011, twist: 0.22, phase: 2.4 },
-  { id: "prom-ar3664-b", lat1: -19.5, lon1: 24.5, lat2: -16.0, lon2: 32.0, apexHeight: 0.068, tubeRadius: 0.007, twist: -0.15, phase: 4.1 },
-  // AR 3697 northern loop
-  { id: "prom-ar3697", lat1: 13.0, lon1: -69.0, lat2: 20.0, lon2: -54.0, apexHeight: 0.12, tubeRadius: 0.011, twist: 0.14, phase: 0.9 },
+  ...regions.flatMap(([id,lat,lon,area],i) =>
+    [1,0.78,0.56].map((scale,j) => {
+      const span = (2 + Math.sqrt(area)*0.55)*scale;
+      return { id:'loop-'+id+'-'+j, lat1:lat-span*0.45,lon1:lon-span,
+        lat2:lat+span*0.45,lon2:lon+span,apexHeight:span*0.016,
+        tubeRadius:0.0025*scale,twist:(j-1)*0.32,phase:i+j*1.8 };
+    })),
   // Western limb dramatic eruptive loop
   { id: "prom-west", lat1: -15.5, lon1: -124.0, lat2: -6.0, lon2: -109.0, apexHeight: 0.145, tubeRadius: 0.013, twist: -0.2, phase: 3.3 },
   // High-latitude filament arch

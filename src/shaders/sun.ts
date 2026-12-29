@@ -1,20 +1,6 @@
 import { SIMPLEX_NOISE_3D } from "./noise";
 
-/**
- * PROPER SUN — visible photosphere
- * --------------------------------
- * Target: a luminous G2V disc (Teff 5772 K), not an empty/brown ball.
- * - Latitude-constant plasma filaments sheared by differential rotation
- *   (the fibrous horizontal streaks of a real boiling photosphere).
- * - Brilliant equatorial belt (hotter, faster-rotating equator).
- * - Domain-warped turbulent swirls at active latitudes.
- * - Zoom-adaptive granulation on the unit sphere (no UV seams, no pixel blocks).
- * - Mild Eddington limb darkening: limb stays gold, never a black hole.
- * - Soft chromosphere rim + wide creamy corona (visible-light glow).
- * - Prominences are limb features, not wires across the face.
- * The disc is procedural first, so it stays filled even if the texture is late.
- */
-
+// Illustrative solar atmosphere and photosphere.
 export const SUN_VERT = /* glsl */ `
 varying vec2 vUv;
 varying vec3 vNormalW;
@@ -38,6 +24,8 @@ uniform float time;
 uniform float brightness;
 uniform float uGranulation;
 uniform float uSunspots;
+uniform vec4 uGroups[12];
+uniform float uFlare;
 uniform float uDiffRot;
 uniform float uBand;
 uniform float uCompare;
@@ -71,10 +59,10 @@ void main() {
 
   float t = time * 0.045;
   float camR = length(cameraPosition - sunCenter) / max(sunRadius, 1e-4);
-  float nearD = smoothstep(7.5, 1.7, camR);
+  float nearD = 1.0-smoothstep(1.7,7.5,camR);
 
   // Southern-hemisphere turbulence like a real active belt (bends the filaments).
-  float south = smoothstep(0.22, -0.42, p.y);
+  float south = 1.0-smoothstep(-0.42,0.22,p.y);
   float north = smoothstep(-0.22, 0.42, p.y);
   vec3 wq = vec3(p.x * 2.6, p.y * 3.4, p.z * 2.6);
   float w1 = snoise(wq + vec3(t * 0.35, 1.7, -t * 0.2));
@@ -100,38 +88,22 @@ void main() {
   float gran = clamp(g1 * 0.65 + g2 * 0.35, 0.0, 1.0);
   float granMul = mix(1.0, 0.86 + 0.28 * gran, clamp(uGranulation, 0.0, 1.6) * (0.45 + 0.55 * nearD));
 
-  // Equatorial jet: wide gold belt + thin white-hot core (the reference's bright band).
-  float belt = exp(-(p.y * p.y) / 0.0169);
-  float jet  = exp(-(p.y * p.y) / 0.001444);
-
-  float heat = filaments * granMul;
-  heat += belt * 0.42 + jet * 0.85;
-  heat += (0.5 + 0.5 * w1) * 0.16 * south;
-
-  // 5772 K gold ramp. Lanes stay luminous amber; jet goes white-hot.
-  vec3 amber = vec3(0.98, 0.50, 0.10);
-  vec3 gold  = vec3(1.00, 0.78, 0.30);
-  vec3 pale  = vec3(1.00, 0.93, 0.64);
-  vec3 hot   = vec3(1.00, 0.98, 0.93);
-  vec3 col = mix(amber, gold, smoothstep(0.28, 0.72, heat));
-  col = mix(col, pale, smoothstep(0.68, 1.05, heat));
-  col = mix(col, hot,  smoothstep(1.02, 1.55, heat));
-
-  // Gentle 4K texture modulation — cannot empty the disc.
-  vec3 tex = texture2D(map, vUv).rgb;
-  float texL = clamp(dot(tex, vec3(0.299, 0.587, 0.114)), 0.0, 1.0);
-  col *= 0.90 + 0.20 * texL;
-
-  // Small pores / sunspots only where the lab asks for them. Quiet-sun default.
-  if (uSunspots > 0.02) {
-    vec3 spots = vec3(0.0);
-    // a few compact active-latitude pores
-    spots += smoothstep(0.055, 0.012, length(p - normalize(vec3(0.55, -0.28, 0.78))));
-    spots += smoothstep(0.042, 0.010, length(p - normalize(vec3(-0.72, 0.22, 0.65))));
-    spots += smoothstep(0.034, 0.008, length(p - normalize(vec3(0.15, 0.30, -0.94))));
-    float spot = clamp(spots * uSunspots, 0.0, 1.0);
-    col = mix(col, col * vec3(0.42, 0.24, 0.10), spot * 0.72);
+  float belt = 0.0;
+  float jet = 0.0;
+  float cells = snoise(p*210.0 + t*2.0);
+  float heat = clamp(0.48 + (gran-0.65)*uGranulation + cells*0.22*uGranulation + w1*0.09,0.0,1.0);
+  vec3 col = mix(vec3(0.74,0.22,0.035),vec3(1.55,1.05,0.46),heat);
+  float spots = 0.0;
+  float activity = 0.0;
+  for(int i=0;i<12;i++){
+    float d = distance(p0,uGroups[i].xyz)/uGroups[i].w;
+    d *= 1.0+0.14*cells;
+    spots = max(spots,0.57*(1.0-smoothstep(0.56,1.1,d))+0.42*(1.0-smoothstep(0.24,0.54,d)));
+    activity += exp(-d*d*0.16);
   }
+  col *= 1.0-clamp(spots*uSunspots,0.0,0.98);
+  float flareDist = distance(p0,uGroups[0].xyz);
+  float flash = uFlare * (exp(-flareDist*flareDist*340.0)+3.0*exp(-flareDist*flareDist*3100.0));
 
   // Mild limb darkening (blue falls off faster → golden limb, still bright).
   float ld = 0.58 + 0.42 * pow(mu, 0.42);
@@ -172,6 +144,10 @@ void main() {
     col = vec3(clamp(pol, 0.0, 1.0)) * (0.65 + 0.35 * mu) * 1.4;
   }
 
+  if(uBand < 3.5 && (uCompare < 0.5 || gl_FragCoord.x >= uResolution.x*0.5)){
+    col += vec3(1.0,0.79,0.46)*flash;
+    if(uBand > 0.5) col += vec3(1.0,0.55,0.18)*activity;
+  }
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -250,14 +226,14 @@ void main() {
   // Real prominences are seen at the limb, not as wires across the disc.
   vec3 radial = normalize(vWorldPos - sunCenter);
   float face = abs(dot(radial, V));
-  float limbGate = smoothstep(0.62, 0.22, face);
+  float limbGate = 1.0-0.48*smoothstep(0.22,0.7,face);
 
   float along = vUv.x;
   float around = vUv.y * 6.2831853;
   float flow = snoise(vec3(along * 8.0 - time * 0.35 + phase, cos(around) * 1.6, sin(around) * 1.6));
   float strand = smoothstep(-0.2, 0.7, flow);
-  float foot = smoothstep(0.0, 0.12, along) * smoothstep(1.0, 0.88, along);
-  float intensity = edge * (0.4 + 0.7 * strand) * foot * limbGate * uStrength;
+  float foot = smoothstep(0.0, 0.12, along) * (1.0-smoothstep(0.88,1.0,along));
+  float intensity = edge * (0.85 + 0.95 * strand) * foot * limbGate * uStrength;
   if (intensity < 0.01) discard;
 
   vec3 col = mix(vec3(1.0, 0.42, 0.1), vec3(1.0, 0.9, 0.55), strand);
@@ -306,7 +282,7 @@ void main() {
   float limb = exp(-rel * 16.0) * 1.35;
   float mid  = exp(-rel * 4.2) * streak * eq * 0.55;
   float halo = exp(-rel * 1.7) * 0.28;
-  float a = (limb + mid + halo) * smoothstep(1.0, 0.55, d);
+  float a = (limb + mid + halo) * (1.0-smoothstep(0.55,1.0,d));
   a *= smoothstep(discR - 0.012, discR + 0.02, d);
 
   vec3 cIn = colorInner;
