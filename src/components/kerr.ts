@@ -5,6 +5,8 @@ import { spin, horizon, isco } from "./kerrPhysics.mjs";
 // This avoids dividing by sin(theta)^2 when crossing the polar axis.
 export const rayShader = `
 uniform vec2 resolution;
+uniform vec3 layers;
+uniform float cinema;
 uniform float elevation, azimuth, scale, time;
 const float a=${spin.toFixed(9)};
 const float horizonRadius=${horizon(spin).toFixed(9)};
@@ -104,6 +106,40 @@ vec3 disk(float r,float phi,float l,float pixel){
  // Compress highlights after computing the bolometric shift.
  return tint*(intensity/(1.+.28*intensity));
 }
+
+// Independent emitting annuli in disk coordinates. Their images are
+// projected by the same Kerr rays as the gas, never painted on the screen.
+float annulus(float r,float center,float width,float footprint){
+ float sigma=length(vec2(width,footprint*.28));
+ float d=(r-center)/sigma;
+ return exp(-.5*d*d)*width/sigma;
+}
+vec3 cinematicDisk(float r,float phi,float l,float pixel,int order){
+ float R=r*sqrt(r);
+ float g=sqrt(1.-3./r+2.*a/R)/(1.+(a-l)/R);
+ float t=mod(time,180.);
+ float f=mix(gas(r,phi,t,pixel),gas(r,phi,t-180.,pixel),smoothstep(0.,180.,t));
+ float knots=tracers(r,phi,pixel);
+ float phase=phi-time/(R+a);
+ vec2 orbit=vec2(cos(phase),sin(phase));
+ float cloud=noise(orbit*4.+r*.72);
+ float streak=noise(vec2(r*4.+cloud,orbit.y*7.+orbit.x*3.));
+ float dust=pow(max(.02,.47*f+.8*cloud+.52*streak-.43),3.);
+ float clumps=noise(orbit*11.+vec2(r*2.,r*.7));
+ dust*=.18+1.68*clumps;
+ float hot=annulus(r,7.0,.52,pixel)+.52*annulus(r,8.25,.28,pixel)
+           +.22*annulus(r,9.45,.48,pixel);
+ float envelope=smoothstep(5.8,7.,r)*(1.-smoothstep(11.,26.,r));
+ float boost=pow(g,4.);
+ vec3 orange=mix(vec3(.58,.13,.033),vec3(1.,.55,.29),clamp(dust,0.,1.));
+ vec3 pearl=vec3(1.,.845,.89);
+ float nearSide=smoothstep(.05,.95,cos(phi-azimuth));
+ vec3 body=orange*(dust+.45*knots)*envelope*pow(9./r,1.7)*layers.x*(.65+nearSide*2.4);
+ vec3 arcs=pearl*hot*(.72+.43*f)*layers.y;
+ // Higher-order equatorial crossings produce the thin, nested images.
+ if(order>0) return layers.z*boost*pearl*(hot*2.7+envelope*(.32+.49*f))*(order==1?1.:.28);
+ return boost*(body+arcs*4.2*(1.-.87*nearSide));
+}
 vec3 trace(vec2 xy,float pixel){
  float m=sin(elevation),c=cos(elevation),l=-xy.x*c;
  float Q=xy.y*xy.y+(xy.x*xy.x-a*a)*m*m;
@@ -111,6 +147,7 @@ vec3 trace(vec2 xy,float pixel){
  float h=.085/max(3.,length(xy));
  vec4 x=vec4(0.,c,0.,m),v=vec4(1.,-xy.y*m,xy.x,xy.y*c);
  float phi=azimuth,through=1.;
+ int order=0;
  vec3 light=vec3(0.);
  for(int i=0;i<480;i++){
    // Fourth-order Runge-Kutta-Nystrom for x''=force(x).
@@ -129,9 +166,16 @@ vec3 trace(vec2 xy,float pixel){
      if(hit.x>1./32. && hit.x<1./innerRadius){
        float r=1./hit.x;
        float angle=phi+w*turn+atan(hit.z,hit.y);
-       light+=through*disk(r,angle,l,pixel*r/max(1.,length(xy)));
-       through*=1.-.84*smoothstep(innerRadius,innerRadius+.35,r)*(1.-smoothstep(18.,32.,r));
+       float footprint=pixel*r/max(1.,length(xy));
+       if(cinema>.5){
+         light+=through*cinematicDisk(r,angle,l,footprint,order);
+         through*=1.-.68*layers.x*smoothstep(5.8,7.,r)*(1.-smoothstep(18.,32.,r));
+       }else{
+         light+=through*disk(r,angle,l,footprint);
+         through*=1.-.84*smoothstep(innerRadius,innerRadius+.35,r)*(1.-smoothstep(18.,32.,r));
+       }
      }
+     order++;
    }
    if(x.x>=1./horizonRadius)break;
    if(x.x<0.){
@@ -139,7 +183,7 @@ vec3 trace(vec2 xy,float pixel){
      vec3 n=normalize(mix(prev.yzw,x.yzw,w));
      float angle=phi+w*turn;
      float ca=cos(angle),sa=sin(angle);
-     light+=through*space(vec3(mat2(ca,sa,-sa,ca)*n.xy,n.z));
+     light+=mix(1.,.055,cinema)*through*space(vec3(mat2(ca,sa,-sa,ca)*n.xy,n.z));
      break;
    }
    phi+=turn;
@@ -148,22 +192,28 @@ vec3 trace(vec2 xy,float pixel){
 }
 void main(){
  float pixel=scale/min(resolution.x,resolution.y);
- vec2 xy=(gl_FragCoord.xy-.5*resolution)*pixel+vec2(1.9,0.);
+ float wide=smoothstep(.85,1.7,resolution.x/resolution.y);
+ float roll=.235*cinema;
+ vec2 center=vec2(.5,.5)+cinema*wide*vec2(.285,.108);
+ vec2 plane=(gl_FragCoord.xy-center*resolution)*pixel;
+ vec2 xy=mat2(cos(roll),-sin(roll),sin(roll),cos(roll))*plane+vec2(1.9,0.);
  vec3 color=trace(xy,pixel);
  // Supersample the narrow critical curves and high-order disk images.
  if(abs(length(xy-vec2(1.9,0.))-4.9)<.94){
-   // Rotated eight-point pattern covers both horizontal and vertical edges.
-   for(int j=0;j<8;j++){
-     vec2 offset=vec2(float(j),mod(3.*float(j),8.))*.125-.4375;
+   // Rotated subpixel pattern covers both horizontal and vertical edges.
+   int samples=cinema>.5 ? 4 : 8;
+   for(int j=0;j<samples;j++){
+     vec2 offset=vec2(float(j),mod(3.*float(j)+1.,float(samples)))/float(samples)-.5+.5/float(samples);
      color+=trace(xy+pixel*offset,pixel);
    }
-   color/=9.;
+   color/=float(samples+1);
  }
  gl_FragColor=vec4(sqrt(clamp(color/6.,0.,1.)),1.);
 }`;
 
 export const finishShader = `
 uniform sampler2D frame;
+uniform float cinema;
 uniform vec2 resolution;
 vec3 sampleLight(vec2 uv,float level){
  vec3 t=textureLod(frame,uv,level).rgb;
@@ -181,6 +231,11 @@ void main(){
    float a=float(i)*1.04719755;
    vec2 d=vec2(cos(a),sin(a))*px;
    color+=.013*sampleLight(uv+d*3.,2.)+.014*sampleLight(uv+d*12.,4.)+.006*sampleLight(uv+d*45.,6.);
+ // Wider, resolution-independent lens scatter for the close-up.
+   float spread=min(resolution.x,resolution.y);
+   float level=max(1.,log2(spread)-4.);
+   color+=cinema*(.033*sampleLight(uv+d*spread*.04,level)
+                  +.028*sampleLight(uv+d*spread*.105,level+1.));
  }
  color*=1.-.58*dot(uv-.5,uv-.5);
  color=1.-exp(-color*1.45);
