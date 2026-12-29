@@ -95,7 +95,8 @@ export function SunLab() {
   const [open, setOpen] = useState(true);
   const [showRegions, setShowRegions] = useState(true);
 
-  if (focus !== "sun") return null;
+  const showLabs = useStore((s) => s.hudCards.labs);
+  if (focus !== "sun" || !showLabs) return null;
 
   return (
     <div className="pointer-events-auto absolute bottom-[150px] left-3 right-3 z-20 sm:right-auto md:bottom-6 md:left-6 md:w-[300px]">

@@ -226,6 +226,9 @@ export function HUD() {
   const setTour = useStore((s) => s.setTour);
   const panelOpen = useStore((s) => s.panelOpen);
   const setPanelOpen = useStore((s) => s.setPanelOpen);
+  const hudCards = useStore((s) => s.hudCards);
+  const setHudCard = useStore((s) => s.setHudCard);
+  const setAllHudCards = useStore((s) => s.setAllHudCards);
 
   // "1:1 True scale" pitch popup. It intentionally has no backdrop, no ✕ and no Esc
   // dismissal — the ONLY way to close it is to press a True-scale button.
@@ -238,7 +241,6 @@ export function HUD() {
     setTrueScaleTip(false);
   };
 
-  const [menuOpen, setMenuOpen] = useState(true);
   const [section,setSection] = useState<"View"|"Graphics">("View");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [openSections, setOpenSections] = useState<Record<NavSectionKey, boolean>>({
@@ -383,7 +385,7 @@ export function HUD() {
 
       if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") || (!inInput && e.key === "/")) {
         e.preventDefault();
-        setMenuOpen(true);
+        setHudCard("nav", true);
         window.requestAnimationFrame(() => {
           searchInputRef.current?.focus();
           searchInputRef.current?.select();
@@ -400,7 +402,10 @@ export function HUD() {
       }
       if (e.key === "o") toggle("showOrbits");
       if (e.key === "l") toggle("showLabels");
-      if (e.key === "h") setMenuOpen((m) => !m);
+      if (e.key === "h") {
+        const cards = useStore.getState().hudCards;
+        setHudCard("nav", !cards.nav);
+      }
       if (e.key === "t" || e.key === "T") {
         const st = useStore.getState();
         if (st.viewMode === "orbit") st.toggleTrueScale();
@@ -408,7 +413,7 @@ export function HUD() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [setPaused, toggle]);
+  }, [setPaused, toggle, setHudCard]);
 
   const povBody = focus && focus !== "sun" ? getPovEnv(focus) : null;
   const orbitingSpacecraft = useMemo(
@@ -437,6 +442,7 @@ export function HUD() {
   return (
     <div className="pointer-events-none fixed inset-0 z-20 select-none text-white">
       {/* ---------- Title ---------- */}
+      {hudCards.title ? (
       <header className="hud-legible pointer-events-none absolute left-3 top-4 flex flex-col gap-2 sm:left-6 sm:top-6 sm:gap-3">
         <div>
           <h1 className="font-display text-[2rem] font-extralight leading-none tracking-[0.38em] sm:text-[2.625rem] sm:tracking-[0.45em]">SOL</h1>
@@ -446,11 +452,11 @@ export function HUD() {
         </div>
         <div className="flex items-center gap-2">
           <ClockReadout />
-          {!menuOpen && (
+          {!hudCards.nav && (
             <button
               type="button"
               onClick={() => {
-                setMenuOpen(true);
+                setHudCard("nav", true);
                 window.requestAnimationFrame(() => searchInputRef.current?.focus());
               }}
               className="pointer-events-auto flex items-center gap-1.5 rounded-none border border-white/15 bg-black/55 px-2.5 py-1 font-mono text-[0.625rem] uppercase tracking-[0.18em] text-white/75 backdrop-blur-md transition hover:border-sky-300/50 hover:text-white"
@@ -462,6 +468,7 @@ export function HUD() {
           )}
         </div>
       </header>
+      ) : null}
 
       {/* ---------- Top-right: standalone Scale switch + collapsible Settings ---------- */}
       <div className="pointer-events-none absolute right-3 top-4 z-30 flex flex-col items-end gap-2 sm:right-6 sm:top-6">
@@ -591,7 +598,22 @@ export function HUD() {
                 <Toggle label="Flare" active={showFlare} onClick={() => toggle("showFlare")} />
                 <Toggle label="ACES" active={aces} onClick={() => toggleAces()} />
               </div>
+            </SettingsGroup>
 
+            <SettingsGroup title="HUD cards">
+              <div className="grid grid-cols-3 gap-1.5">
+                <Toggle label="Title" active={hudCards.title} onClick={() => setHudCard("title", !hudCards.title)} />
+                <Toggle label="Nav" active={hudCards.nav} onClick={() => setHudCard("nav", !hudCards.nav)} />
+                <Toggle label="Time" active={hudCards.time} onClick={() => setHudCard("time", !hudCards.time)} />
+                <Toggle label="Info" active={hudCards.info} onClick={() => setHudCard("info", !hudCards.info)} />
+                <Toggle label="Labs" active={hudCards.labs} onClick={() => setHudCard("labs", !hudCards.labs)} />
+                <Toggle label="Credits" active={hudCards.credits} onClick={() => setHudCard("credits", !hudCards.credits)} />
+              </div>
+              <div className="mt-2 flex gap-1.5">
+                <button type="button" onClick={() => setAllHudCards(true)} className="rounded-none border border-white/10 px-2 py-1 font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-white/55 transition hover:text-white">Show all</button>
+                <button type="button" onClick={() => setAllHudCards(false)} className="rounded-none border border-white/10 px-2 py-1 font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-white/55 transition hover:text-white">Hide all</button>
+              </div>
+              <p className="mt-1.5 text-[0.6875rem] leading-relaxed text-white/40">Scale and Settings stay visible. H hides the navigator.</p>
             </SettingsGroup>
 
             </> : <SettingsGroup title="Quality">
@@ -619,7 +641,7 @@ export function HUD() {
       <nav
         aria-label="Solar System, Telescopes and Probes Navigator"
         className={`pointer-events-auto absolute bottom-[140px] left-3 top-[204px] flex flex-col justify-start transition-all duration-500 sm:left-6 lg:top-[152px] ${
-          menuOpen ? "opacity-100" : "-translate-x-6 opacity-0 pointer-events-none"
+          hudCards.nav ? "opacity-100" : "-translate-x-6 opacity-0 pointer-events-none"
         }`}
       >
         <div className="hud-panel flex max-h-full w-[212px] flex-col rounded-none border border-white/12 bg-black/55 p-2 backdrop-blur-xl sm:w-[250px]">
@@ -838,6 +860,7 @@ export function HUD() {
       </nav>
 
       {/* ---------- Bottom: time controls ---------- */}
+      {hudCards.time ? (
       <div className="hud-panel pointer-events-auto absolute bottom-6 left-1/2 flex w-[min(720px,calc(100vw-48px))] -translate-x-1/2 flex-col gap-2 rounded-none border border-white/10 bg-black/45 px-5 py-3 backdrop-blur-md">
         <div className="flex items-center gap-4">
           <button
@@ -904,13 +927,14 @@ export function HUD() {
             );
           })}
           <span className="ml-auto hidden font-mono text-[0.625rem] text-white/30 md:inline">
-            Drag · orbit &nbsp; Scroll · zoom &nbsp; / · search &nbsp; T · 1:1 scale &nbsp; Click · focus &nbsp; Esc · overview &nbsp; H · hide menu
+            Drag · orbit &nbsp; Scroll · zoom &nbsp; / · search &nbsp; T · 1:1 scale &nbsp; Click · focus &nbsp; Esc · overview &nbsp; H · navigator
           </span>
         </div>
       </div>
+      ) : null}
 
       {/* ---------- Right: info panel (worlds) ---------- */}
-      {focused && !probe && (
+      {hudCards.info && focused && !probe && (
         <aside
           className={`pointer-events-auto absolute bottom-[146px] right-3 top-auto flex w-[min(340px,calc(100vw-24px))] flex-col transition-all duration-500 lg:top-[118px] ${
             panelOpen && !settingsOpen ? "translate-x-0 opacity-100" : "translate-x-[110%] opacity-0"
@@ -1036,7 +1060,7 @@ export function HUD() {
           </div>
         </aside>
       )}
-      {focused && !probe && !panelOpen && (
+      {hudCards.info && focused && !probe && !panelOpen && (
         <button
           type="button"
           onClick={() => setPanelOpen(true)}
@@ -1047,7 +1071,7 @@ export function HUD() {
       )}
 
       {/* ---------- Right: info panel (spacecraft, telescopes & probes) ---------- */}
-      {probe && (
+      {hudCards.info && probe && (
         <aside
           className={`pointer-events-auto absolute bottom-[146px] right-3 top-auto flex w-[min(358px,calc(100vw-24px))] flex-col transition-all duration-500 lg:top-[118px] ${
             panelOpen && !settingsOpen ? "translate-x-0 opacity-100" : "translate-x-[110%] opacity-0"
@@ -1143,7 +1167,7 @@ export function HUD() {
           </div>
         </aside>
       )}
-      {probe && !panelOpen && (
+      {hudCards.info && probe && !panelOpen && (
         <button
           type="button"
           onClick={() => setPanelOpen(true)}
@@ -1159,11 +1183,13 @@ export function HUD() {
       <MarsLab />
 
       {/* ---------- credits ---------- */}
+      {hudCards.credits ? (
       <div className="absolute bottom-6 right-6 hidden text-right font-mono text-[0.5625rem] uppercase leading-relaxed tracking-[0.2em] text-white/25 2xl:block">
         Models &amp; 4K PBR · NASA 3D Resources
         <br />
         Ephemeris · JPL Horizons &amp; NORAD SGP4
       </div>
+      ) : null}
     </div>
   );
 }
