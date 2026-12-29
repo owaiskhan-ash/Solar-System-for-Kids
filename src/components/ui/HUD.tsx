@@ -230,16 +230,12 @@ export function HUD() {
   const setHudCard = useStore((s) => s.setHudCard);
   const setAllHudCards = useStore((s) => s.setAllHudCards);
 
-  // "1:1 True scale" pitch popup. It intentionally has no backdrop, no ✕ and no Esc
-  // dismissal — the ONLY way to close it is to press a True-scale button.
-  const [trueScaleTip, setTrueScaleTip] = useState(true);
+  // Subtle pulse on the "1:1 True scale" button until the user first tries it.
+  // (No popup — nothing overlaps the Settings button or the canvas.)
+  const [trueScaleHint, setTrueScaleHint] = useState(true);
   useEffect(() => {
-    if (trueScale) setTrueScaleTip(false);
+    if (trueScale) setTrueScaleHint(false);
   }, [trueScale]);
-  const activateTrueScale = () => {
-    setTrueScale(true);
-    setTrueScaleTip(false);
-  };
 
   const [section,setSection] = useState<"View"|"Graphics">("View");
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -472,61 +468,40 @@ export function HUD() {
 
       {/* ---------- Top-right: standalone Scale switch + collapsible Settings ---------- */}
       <div className="pointer-events-none absolute right-3 top-4 z-30 flex flex-col items-end gap-2 sm:right-6 sm:top-6">
-        <div className="pointer-events-none relative flex flex-col items-end">
-          <div
-            role="group"
-            aria-label="Scale mode"
-            title={
-              trueScale
-                ? "True to scale: 1000 scene units = 1 AU (149.6M km), exact 1:1 radii & orbits"
-                : "Sightseeing scale: compressed distances and planet sizes so every world is easy to find"
-            }
-            className="hud-panel pointer-events-auto grid grid-cols-2 overflow-hidden rounded-none border border-white/15 bg-black/60 backdrop-blur-md"
+        <div
+          role="group"
+          aria-label="Scale mode"
+          title={
+            trueScale
+              ? "True to scale: 1000 scene units = 1 AU (149.6M km), exact 1:1 radii & orbits"
+              : "Sightseeing scale: compressed distances and planet sizes so every world is easy to find"
+          }
+          className="hud-panel pointer-events-auto grid grid-cols-2 overflow-hidden rounded-none border border-white/15 bg-black/60 backdrop-blur-md"
+        >
+          <button
+            type="button"
+            aria-pressed={!trueScale}
+            onClick={() => setTrueScale(false)}
+            className={`px-3 py-2 font-mono text-[0.5625rem] uppercase tracking-[0.16em] transition sm:text-[0.625rem] ${
+              !trueScale ? "bg-white/15 text-white" : "text-white/50 hover:text-white"
+            }`}
           >
-            <button
-              type="button"
-              aria-pressed={!trueScale}
-              onClick={() => setTrueScale(false)}
-              className={`px-3 py-2 font-mono text-[0.5625rem] uppercase tracking-[0.16em] transition sm:text-[0.625rem] ${
-                !trueScale ? "bg-white/15 text-white" : "text-white/50 hover:text-white"
-              }`}
-            >
-              Sightseeing
-            </button>
-            <button
-              type="button"
-              aria-pressed={trueScale}
-              aria-describedby={trueScaleTip ? "true-scale-tip" : undefined}
-              onClick={activateTrueScale}
-              className={`px-3 py-2 font-mono text-[0.5625rem] uppercase tracking-[0.16em] transition sm:text-[0.625rem] ${
-                trueScale
-                  ? "bg-sky-400/25 text-sky-100 shadow-[0_0_12px_rgba(80,170,255,0.3)]"
-                  : trueScaleTip
-                    ? "tip-true-scale-pulse"
-                    : "text-white/50 hover:text-white"
-              }`}
-            >
-              1:1 True scale
-            </button>
-          </div>
-
-          {/* ---------- Tooltip popup: closes ONLY via a True-scale button ---------- */}
-          {trueScaleTip && !trueScale ? (
-            <div
-              id="true-scale-tip"
-              role="note"
-              aria-live="polite"
-              className="absolute right-0 top-full z-40 mt-2 w-max border border-sky-300/30 bg-slate-950/95"
-            >
-              <button
-                type="button"
-                onClick={activateTrueScale}
-                className="pointer-events-auto whitespace-nowrap px-3 py-2 text-[11px] text-sky-100 hover:bg-sky-400/15"
-              >
-                View sizes and distances at 1:1 scale →
-              </button>
-            </div>
-          ) : null}
+            Sightseeing
+          </button>
+          <button
+            type="button"
+            aria-pressed={trueScale}
+            onClick={() => setTrueScale(true)}
+            className={`px-3 py-2 font-mono text-[0.5625rem] uppercase tracking-[0.16em] transition sm:text-[0.625rem] ${
+              trueScale
+                ? "bg-sky-400/25 text-sky-100 shadow-[0_0_12px_rgba(80,170,255,0.3)]"
+                : trueScaleHint
+                  ? "tip-true-scale-pulse"
+                  : "text-white/50 hover:text-white"
+            }`}
+          >
+            1:1 True scale
+          </button>
         </div>
 
         <button

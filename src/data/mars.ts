@@ -34,8 +34,6 @@ export const MARS_LAYER_INDEX: Record<MarsLayerMode, number> = {
   atmosphere: 6,
 };
 
-export const MARS_DATUM_NORM = 8200 / 29400; // ≈ 0.27891 (0 m areoid inside [-8200 m, +21200 m])
-
 export interface MarsLandmark {
   id: string;
   name: string;

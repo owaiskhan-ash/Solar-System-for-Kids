@@ -5,7 +5,6 @@ import * as THREE from "three";
 import type { BodyData } from "@/data/bodies";
 import { MOON_LANDMARKS, MOON_LAYER_INDEX, moonLatLonToLocal } from "@/data/moon";
 import { getMoonDetailMaps } from "@/lib/moonMaps";
-import { setMoonFlyTo } from "@/lib/moonNav";
 import {
   bodyRadiusUnits,
   easeInOutCubic,
@@ -199,12 +198,6 @@ export function MoonHyperBody({ data, parent }: Props) {
     // NOTE: intentionally leave OrbitControls enabled (same pattern as CameraRig's
     // own fly-to): the 1.7s lerp wins each frame and damping settles naturally.
   };
-
-  useEffect(() => {
-    setMoonFlyTo((lat, lon) => flyToLatLon(lat, lon));
-    return () => setMoonFlyTo(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   useEffect(() => {
     if (moonGoto) flyToLatLon(moonGoto.lat, moonGoto.lon);

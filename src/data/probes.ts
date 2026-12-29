@@ -1083,9 +1083,3 @@ export const PROBES: ProbeData[] = [
 
 export const TELESCOPES = PROBES.filter((p) => p.category === "telescope");
 export const DEEP_SPACE_PROBES = PROBES.filter((p) => p.category === "probe");
-
-export const PROBE_BY_ID = new Map(PROBES.map((p) => [p.id, p]));
-
-export function getProbe(id: ProbeId): ProbeData {
-  return PROBE_BY_ID.get(id) ?? PROBES[0];
-}
