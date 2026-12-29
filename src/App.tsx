@@ -19,7 +19,7 @@ export default function App() {
   useLayoutEffect(() => { useAssets.setState({ready:false}); }, [deepSpace]);
   if (deepSpace) return <DeepSpace />;
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-black">
+    <div className="relative h-dvh w-screen overflow-hidden bg-black">
       <Scene />
       {viewMode === "orbit" && !solarFocus ? <LensFlare /> : null}
       {viewMode === "pov" ? <PovHUD /> : <HUD />}

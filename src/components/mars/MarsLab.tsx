@@ -100,7 +100,7 @@ export function MarsLab() {
   if (focus !== "mars" || !showLabs) return null;
 
   return (
-    <div className="pointer-events-auto absolute bottom-[150px] left-3 right-3 z-20 sm:right-auto md:bottom-6 md:left-6 md:w-[300px]">
+    <div className="lab-controls pointer-events-auto absolute bottom-[150px] left-3 right-3 z-20 sm:right-auto md:bottom-6 md:left-6 md:w-[300px]">
       <div className="mx-auto w-full max-w-[300px] md:mx-0 md:max-w-none">
         <div className="hud-panel overflow-hidden rounded-none border border-orange-300/25 bg-black/65 shadow-[0_8px_40px_rgba(0,0,0,0.55)] backdrop-blur-xl">
           <button
