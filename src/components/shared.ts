@@ -103,21 +103,4 @@ export function prepTexture(tex: THREE.Texture, srgb: boolean, anisotropy: numbe
   return tex;
 }
 
-/** Procedural radial glow sprite texture */
-export function makeGlowTexture(size = 256, inner = "rgba(255,240,210,1)", outer = "rgba(255,120,30,0)") {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext("2d")!;
-  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  g.addColorStop(0, inner);
-  g.addColorStop(0.25, "rgba(255,200,120,0.55)");
-  g.addColorStop(0.55, "rgba(255,140,50,0.15)");
-  g.addColorStop(1, outer);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
 export const SUN_COLOR = new THREE.Color(1.0, 0.965, 0.92);

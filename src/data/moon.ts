@@ -43,15 +43,6 @@ export const MOON_LANDMARKS: MoonLandmark[] = [
 
 export type MoonLayerMode = "full" | "albedo" | "height" | "normal" | "roughness" | "ao";
 
-export const MOON_LAYERS: { id: MoonLayerMode; label: string; hint: string }[] = [
-  { id: "full", label: "Full", hint: "Hyper-real composite" },
-  { id: "albedo", label: "Albedo", hint: "Base color map" },
-  { id: "height", label: "Height", hint: "Displacement field" },
-  { id: "normal", label: "Normal", hint: "Surface normals" },
-  { id: "roughness", label: "Rough", hint: "Roughness map" },
-  { id: "ao", label: "AO", hint: "Cavity occlusion" },
-];
-
 export const MOON_LAYER_INDEX: Record<MoonLayerMode, number> = {
   full: 0,
   albedo: 1,

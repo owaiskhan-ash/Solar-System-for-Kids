@@ -719,9 +719,6 @@ export const POV_ENVS: Record<string, PovEnv> = {
   }),
 };
 
-/** Bodies that support a first-person surface / cloud-top view. */
-export const POV_WORLD_IDS = Object.keys(POV_ENVS);
-
 export function getPovEnv(id: string): PovEnv | null {
   return POV_ENVS[id] ?? null;
 }
@@ -797,12 +794,6 @@ export function povHeightAt(env: PovEnv, x: number, z: number): number {
   const ridge = ridgedCpu(x * 0.021 - s * 0.3, z * 0.021 + s * 0.2, env.seed + 3, 3);
   const fine = fbmCpu(x * 0.085 + 3.1, z * 0.085 + 8.4, env.seed + 11, 3);
   return env.amplitude * (big * 1.35 + ridge * 0.55 + fine * 0.22 - 1.05);
-}
-
-/** Final local-space y of the surface at x/z, including planetary curvature. */
-export function povSurfaceY(env: PovEnv, x: number, z: number): number {
-  const d2 = x * x + z * z;
-  return povHeightAt(env, x, z) - d2 / (2 * env.terrainRadius);
 }
 
 export function povGroundAtOrigin(env: PovEnv): number {
