@@ -229,7 +229,7 @@ canvas {
 .lab header b {display:block;font-size:1.18rem;letter-spacing:-.03em}
 .lab footer {bottom:max(1rem,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:96%;text-align:center}
 .lab footer p {margin-bottom:.55rem;text-shadow:0 1px 4px black}
-.lab-panel,.lab nav {background:#08121eed;backdrop-filter:blur(18px);border:1px solid #ffffff20;box-shadow:0 10px 45px #0005;border-radius:1.15rem}
+.lab-panel,.lab nav {background:#08121eed;backdrop-filter:blur(18px);border:1px solid #ffffff20;box-shadow:0 10px 45px #0005;border-radius:0}
 .lab nav {display:flex;justify-content:center;gap:.35rem;flex-wrap:wrap;padding:.46rem}
 .lab-panel {top:5rem;right:1rem;width:min(19rem,92vw);padding:1rem;max-height:calc(100dvh - 13rem);overflow:auto}
 .lab input {display:block;width:100%;accent-color:#94efd7;margin-top:.55rem}

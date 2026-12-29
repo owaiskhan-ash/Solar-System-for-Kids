@@ -217,7 +217,7 @@ export function PovHUD() {
         >
           ACES
         </button>
-        <div className="hidden flex-col items-center gap-1 rounded-2xl border border-white/10 bg-black/40 px-4 py-2 backdrop-blur-md md:flex">
+        <div className="hidden flex-col items-center gap-1 rounded-none border border-white/10 bg-black/40 px-4 py-2 backdrop-blur-md md:flex">
           <CompassRibbon heading={heading} />
           <div className="font-mono text-[0.625rem] uppercase tracking-[0.2em] text-white/55">
             {compass} · {Math.round(heading).toString().padStart(3, "0")}°
@@ -241,7 +241,7 @@ export function PovHUD() {
       </div>
 
       {/* ---------- bottom-right: telemetry ---------- */}
-      <aside className="pointer-events-auto absolute bottom-6 right-6 hidden w-[280px] rounded-2xl border border-white/10 bg-black/55 p-5 backdrop-blur-xl md:block">
+      <aside className="pointer-events-auto absolute bottom-6 right-6 hidden w-[280px] rounded-none border border-white/10 bg-black/55 p-5 backdrop-blur-xl md:block">
         <div className="mb-2 flex items-center justify-between">
           <span className="font-mono text-[0.625rem] uppercase tracking-[0.3em] text-white/40">In-situ telemetry</span>
           <button
@@ -312,7 +312,7 @@ export function PovHUD() {
 
       {/* ---------- mobile bottom sheet ---------- */}
       <div className="pointer-events-auto absolute bottom-4 left-4 right-4 md:hidden">
-        <div className="rounded-2xl border border-white/10 bg-black/55 p-4 backdrop-blur-xl">
+        <div className="rounded-none border border-white/10 bg-black/55 p-4 backdrop-blur-xl">
           <div className="font-mono text-[0.5625rem] uppercase tracking-[0.25em] text-white/40">
             {isCloud ? "Cloud-top POV" : "Surface POV"} · {parent ? `${parent.name} system` : body.name}
           </div>

@@ -100,7 +100,7 @@ export function SunLab() {
   return (
     <div className="pointer-events-auto absolute bottom-[150px] left-3 right-3 z-20 sm:right-auto md:bottom-6 md:left-6 md:w-[300px]">
       <div className="mx-auto w-full max-w-[300px] md:mx-0 md:max-w-none">
-        <div className="overflow-hidden rounded-2xl border border-amber-200/20 bg-black/65 shadow-[0_8px_40px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+        <div className="overflow-hidden rounded-none border border-amber-200/20 bg-black/65 shadow-[0_8px_40px_rgba(0,0,0,0.55)] backdrop-blur-xl">
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
