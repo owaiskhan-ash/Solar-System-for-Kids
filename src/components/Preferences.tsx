@@ -8,7 +8,7 @@ function readSize() {
   return 100;
 }
 
-export const usePreferences = create(() => ({ sandbox: false, size: readSize() }));
+export const usePreferences = create(() => ({ deepSpace: false, sandbox: false, size: readSize() }));
 
 export function Preferences() {
   const { sandbox, size } = usePreferences();
