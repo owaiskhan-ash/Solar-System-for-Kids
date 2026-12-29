@@ -343,7 +343,7 @@ export function DeepSpace() {
           </header>
 
           {/* ───────────── Physics dossier ───────────── */}
-          <aside className="absolute right-4 top-28 hidden w-[264px] border-l border-amber-200/25 bg-black/55 p-3 backdrop-blur-md lg:block">
+          <aside className="hud-panel absolute right-4 top-28 hidden w-[264px] border-l border-amber-200/25 bg-black/55 p-3 backdrop-blur-md lg:block">
             <div className="mb-2 font-mono text-[0.5625rem] uppercase tracking-[0.28em] text-amber-200/80">
               Kerr geometry
             </div>

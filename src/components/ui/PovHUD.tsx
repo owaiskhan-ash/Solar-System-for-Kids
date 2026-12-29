@@ -161,15 +161,15 @@ export function PovHUD() {
         <button
           type="button"
           onClick={() => exitPov()}
-          className="flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-white/70 backdrop-blur-md transition hover:border-white/30 hover:text-white"
+          className="flex items-center gap-2 rounded-none border border-white/10 bg-black/40 px-3 py-1.5 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-white/70 backdrop-blur-md transition hover:border-white/30 hover:text-white"
           title="Back to orbit (Esc)"
         >
           {ArrowLeft}
           <span className="sm:hidden">Orbit</span>
           <span className="hidden sm:inline">Back to orbit</span>
-          <span className="hidden rounded border border-white/15 px-1 py-px text-[0.5rem] text-white/40 md:inline">Esc</span>
+          <span className="hidden rounded-none border border-white/15 px-1 py-px text-[0.5rem] text-white/40 md:inline">Esc</span>
         </button>
-        <div className="relative flex items-center gap-2 rounded-full border border-white/10 bg-black/40 py-1.5 pl-3 pr-2 backdrop-blur-md">
+        <div className="relative flex items-center gap-2 rounded-none border border-white/10 bg-black/40 py-1.5 pl-3 pr-2 backdrop-blur-md">
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: body.color }} />
           <select
             aria-label="Switch POV world"
@@ -209,7 +209,7 @@ export function PovHUD() {
           type="button"
           onClick={() => toggleAces()}
           title={`ACES Filmic tone mapping is ${aces ? "on" : "off"}`}
-          className={`rounded-full border px-3 py-1 font-mono text-[0.625rem] uppercase tracking-[0.2em] transition ${
+          className={`rounded-none border px-3 py-1 font-mono text-[0.625rem] uppercase tracking-[0.2em] transition ${
             aces
               ? "border-sky-300/50 bg-sky-400/15 text-sky-100 shadow-[0_0_14px_rgba(80,170,255,0.25)]"
               : "border-white/10 bg-white/[0.03] text-white/45 hover:border-white/30 hover:text-white/80"
@@ -241,14 +241,14 @@ export function PovHUD() {
       </div>
 
       {/* ---------- bottom-right: telemetry ---------- */}
-      <aside className="pointer-events-auto absolute bottom-6 right-6 hidden w-[280px] rounded-none border border-white/10 bg-black/55 p-5 backdrop-blur-xl md:block">
+      <aside className="hud-panel pointer-events-auto absolute bottom-6 right-6 hidden w-[280px] rounded-none border border-white/10 bg-black/55 p-5 backdrop-blur-xl md:block">
         <div className="mb-2 flex items-center justify-between">
           <span className="font-mono text-[0.625rem] uppercase tracking-[0.3em] text-white/40">In-situ telemetry</span>
           <button
             type="button"
             onClick={() => resetPovLook(povBody)}
             title="Reset camera angle (R)"
-            className="rounded-full border border-white/10 p-1 text-white/45 transition hover:border-white/30 hover:text-white"
+            className="rounded-none border border-white/10 p-1 text-white/45 transition hover:border-white/30 hover:text-white"
           >
             {RotateIcon}
           </button>
@@ -262,7 +262,7 @@ export function PovHUD() {
             type="button"
             onClick={() => setPaused(!paused)}
             title={paused ? "Resume time (Space)" : "Pause time (Space)"}
-            className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-white/15 bg-white/5 text-white transition hover:bg-white/15"
+            className="grid h-6 w-6 shrink-0 place-items-center rounded-none border border-white/15 bg-white/5 text-white transition hover:bg-white/15"
           >
             {paused ? PlaySvg : PauseSvg}
           </button>
@@ -276,7 +276,7 @@ export function PovHUD() {
                   setTimeScale(s.value);
                   setPaused(false);
                 }}
-                className={`rounded-md px-1.5 py-0.5 font-mono text-[0.5625rem] tracking-wider transition ${
+                className={`rounded-none px-1.5 py-0.5 font-mono text-[0.5625rem] tracking-wider transition ${
                   active ? "bg-sky-400/20 text-sky-100" : "text-white/40 hover:bg-white/5 hover:text-white/80"
                 }`}
               >
@@ -288,12 +288,12 @@ export function PovHUD() {
       </aside>
 
       {/* ---------- bottom-center: FOV + hints ---------- */}
-      <div className="pointer-events-auto absolute bottom-6 left-1/2 hidden -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-black/45 px-3 py-1.5 backdrop-blur-md md:flex">
+      <div className="pointer-events-auto absolute bottom-6 left-1/2 hidden -translate-x-1/2 items-center gap-2 rounded-none border border-white/10 bg-black/45 px-3 py-1.5 backdrop-blur-md md:flex">
         <button
           type="button"
           aria-label="Zoom out (wider field of view)"
           onClick={() => bumpFov(4)}
-          className="grid h-6 w-6 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white"
+          className="grid h-6 w-6 place-items-center rounded-none text-white/60 transition hover:bg-white/10 hover:text-white"
         >
           −
         </button>
@@ -302,7 +302,7 @@ export function PovHUD() {
           type="button"
           aria-label="Zoom in (narrower field of view)"
           onClick={() => bumpFov(-4)}
-          className="grid h-6 w-6 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white"
+          className="grid h-6 w-6 place-items-center rounded-none text-white/60 transition hover:bg-white/10 hover:text-white"
         >
           +
         </button>
@@ -312,7 +312,7 @@ export function PovHUD() {
 
       {/* ---------- mobile bottom sheet ---------- */}
       <div className="pointer-events-auto absolute bottom-4 left-4 right-4 md:hidden">
-        <div className="rounded-none border border-white/10 bg-black/55 p-4 backdrop-blur-xl">
+        <div className="hud-panel rounded-none border border-white/10 bg-black/55 p-4 backdrop-blur-xl">
           <div className="font-mono text-[0.5625rem] uppercase tracking-[0.25em] text-white/40">
             {isCloud ? "Cloud-top POV" : "Surface POV"} · {parent ? `${parent.name} system` : body.name}
           </div>
@@ -323,12 +323,12 @@ export function PovHUD() {
               </div>
               <div className="font-display text-base italic text-white/75">{env.label}</div>
             </div>
-            <div className="flex items-center gap-1 rounded-full border border-white/10 bg-black/40 px-1.5 py-1">
-              <button type="button" aria-label="Zoom out" onClick={() => bumpFov(4)} className="grid h-7 w-7 place-items-center rounded-full text-white/65 active:bg-white/10">
+            <div className="flex items-center gap-1 rounded-none border border-white/10 bg-black/40 px-1.5 py-1">
+              <button type="button" aria-label="Zoom out" onClick={() => bumpFov(4)} className="grid h-7 w-7 place-items-center rounded-none text-white/65 active:bg-white/10">
                 −
               </button>
               <span className="w-9 text-center font-mono text-[0.625rem] tabular-nums text-white/70">{fov}°</span>
-              <button type="button" aria-label="Zoom in" onClick={() => bumpFov(-4)} className="grid h-7 w-7 place-items-center rounded-full text-white/65 active:bg-white/10">
+              <button type="button" aria-label="Zoom in" onClick={() => bumpFov(-4)} className="grid h-7 w-7 place-items-center rounded-none text-white/65 active:bg-white/10">
                 +
               </button>
             </div>

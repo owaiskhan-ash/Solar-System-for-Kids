@@ -334,7 +334,7 @@ function ProbeUnit({
             className="pointer-events-auto group flex -translate-y-5 flex-col items-center gap-1"
           >
             <span
-              className={`flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] backdrop-blur-sm transition ${
+              className={`flex items-center gap-1.5 whitespace-nowrap rounded-none border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] backdrop-blur-sm transition ${
                 isHovered
                   ? "border-white/60 bg-black/75 text-white shadow-[0_0_14px_rgba(255,255,255,0.22)]"
                   : "border-white/15 bg-black/55 text-white/85 group-hover:border-white/45 group-hover:text-white"

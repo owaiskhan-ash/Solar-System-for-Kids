@@ -68,3 +68,20 @@ This document records every physics, data, asset, UI and security contradiction 
 | All 55 planet & spacecraft textures moved from `src/assets/` (base64-inlined by `vite-plugin-singlefile`) to **`public/textures/`**, referenced via `${import.meta.env.BASE_URL}textures/…` | Identical pixels, identical visuals — only the delivery changed. `dist/index.html` shrank **28.7 MB → 2.2 MB** (gzip 20.6 MB → 789 KB), removing ~26 MB of base64 strings from the initial parse and cutting the startup memory spike. Textures now load over HTTP exactly like the GLB models already did. |
 | Generator scripts (`upgrade_earth_sun_4k.mjs`, `build_sun_photosphere.mjs`, `build_moon_textures.mjs`, `build_mars_4k.mjs`, `gen_spacecraft_4k.py`) repointed to `public/textures/` | Re-running any texture pipeline writes straight to the served location. |
 | Verified in headless Chromium (`scripts/smoke-balanced.mjs`, `scripts/smoke-balanced2.mjs`) | **0 console/page errors, 0 failed requests**; the orrery, Earth focus and Mars focus all render; the Settings → Graphics tab shows **Balanced** active by default. |
+
+## 7. Square-Corner HUD Design Pass
+
+| Change | Effect |
+| --- | --- |
+| Every HUD card, pill, chip, button, tab, input, badge and 3D object label squared (`rounded-full/xl/lg/md/sm/rounded` → `rounded-none`) across `HUD.tsx`, `PovHUD.tsx`, the four 4K Labs (Earth/Mars/Moon/Sun), `Body.tsx`, `Sun.tsx`, `EarthHyper.tsx`, `MarsHyper.tsx`, `MoonHyper.tsx`, `ProbesInScene.tsx` | **57 lines across 12 components** now share one consistent sharp-cornered design language: Scale switch, Settings stack, navigator, search box, quality/preset tabs, time-flow presets, info cards, spacecraft chips, Lab layer pills, landmark buttons, POV controls, planet labels. |
+| CSS-level chrome squared in `src/index.css` — Preferences buttons/switch (`.7rem`/`99px` → `0`), sandbox `.lab-label` (`99px` → `0`), range-slider **track** and scrollbar thumb (`999px` → `0`) | Settings → Preferences, the Orbit Lab labels and all sliders match the square cards. |
+| **Genuine circles deliberately kept round** — colour/status dots (`h-1`…`h-3` with no padding), range-slider **thumb** knob (`50%`), the splash-screen orbit rings & sun, the DeepSpace blackbody swatch, and the 8 lens-flare ghost discs | These are shapes, not card corners; squaring them would break their meaning. The automated pass protected them via a fixed-size-dot heuristic and a post-audit confirmed only these remain. |
+| Verified in headless Chromium (`scripts/smoke-square.mjs`) — computed `border-radius` audit of every visible element | **0 UI-chrome elements with rounded corners** (the only survivors are the 8 lens-flare light discs); **0 console/page errors**; screenshots of the orrery, Earth focus + Lab, and the Settings stack confirm the square look. `npx tsc --noEmit` and `npm run build` pass. |
+
+## 8. Minimal HUD Card Polish
+
+| Change | Effect |
+| --- | --- |
+| Added one shared `.hud-panel` treatment to 13 major cards: navigator, Settings, scale switch, time-flow bar, world/probe dossiers, POV telemetry/mobile sheet, all four 4K Labs, and the Deep Space dossier | A very subtle diagonal sheen, quiet inset top highlight, softer depth shadow, and slightly richer backdrop saturation. Existing dimensions, padding, typography, accent borders, square corners, and controls are untouched. |
+| Added consistent `:focus-visible` outlines and quieter 4 px scrollbars with a hover state | Better keyboard accessibility and less visually heavy scrolling, without altering interaction or layout. |
+| Verified in headless Chromium | Earth focus and Settings screenshots retain the minimal look; **0 console/page errors**; the square-corner audit remains clean. `npx tsc --noEmit` and `npm run build` pass. |

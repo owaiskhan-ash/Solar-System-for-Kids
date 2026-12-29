@@ -57,7 +57,7 @@ function Pill({
       type="button"
       onClick={onClick}
       title={title}
-      className={`rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] transition ${
+      className={`rounded-none border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] transition ${
         active
           ? "border-amber-200/50 bg-amber-200/15 text-amber-100 shadow-[0_0_12px_rgba(255,220,150,0.25)]"
           : "border-white/10 bg-white/[0.03] text-white/45 hover:border-white/30 hover:text-white/85"
@@ -100,7 +100,7 @@ export function MoonLab() {
   return (
     <div className="pointer-events-auto absolute bottom-[150px] left-3 right-3 z-20 sm:right-auto md:bottom-6 md:left-6 md:w-[288px]">
       <div className="mx-auto w-full max-w-[288px] md:mx-0 md:max-w-none">
-      <div className="overflow-hidden rounded-none border border-amber-100/15 bg-black/60 shadow-[0_8px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+      <div className="hud-panel overflow-hidden rounded-none border border-amber-100/15 bg-black/60 shadow-[0_8px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
         {/* header */}
         <button
           type="button"
@@ -206,7 +206,7 @@ export function MoonLab() {
                       type="button"
                       title={`${lm.blurb} (${Math.abs(lm.lat).toFixed(1)}°${lm.lat >= 0 ? "N" : "S"}, ${Math.abs(lm.lon).toFixed(1)}°${lm.lon >= 0 ? "E" : "W"})`}
                       onClick={() => gotoMoonLandmark(lm.lat, lm.lon)}
-                      className="group flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1.5 text-left transition hover:border-amber-200/40 hover:bg-amber-100/5"
+                      className="group flex items-center gap-2 rounded-none border border-white/10 bg-white/[0.03] px-2 py-1.5 text-left transition hover:border-amber-200/40 hover:bg-amber-100/5"
                     >
                       <span
                         className="h-1.5 w-1.5 shrink-0 rounded-full"
