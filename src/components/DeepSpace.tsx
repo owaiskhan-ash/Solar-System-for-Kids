@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
-import { spin, horizon, isco, period, massSeconds } from "./kerrPhysics.mjs";
+import { shadowCenter, spin, horizon, isco, period, massSeconds } from "./kerrPhysics.mjs";
 import { usePreferences } from "./Preferences";
 
 import {rayShader,finishShader} from "./kerr";
@@ -8,6 +8,7 @@ import {rayShader,finishShader} from "./kerr";
 export function DeepSpace(){
  const host=useRef<HTMLDivElement>(null);
  const camera=useRef({tilt:.102,angle:0,zoom:1,paused:false});
+ const pointers=useRef(new Map<number,T.Vector2>()).current;
  const settings=useRef({cinema:true,layers:new T.Vector3(1,1,1)});
  const [cinema,setCinema]=useState(true);
  const [clean,setClean]=useState(false);
@@ -19,7 +20,7 @@ export function DeepSpace(){
    el.appendChild(renderer.domElement);
    let dirty=true;
    const scene=new T.Scene(), view=new T.Camera();
-   const uniforms={cinema:{value:1},layers:{value:new T.Vector3()},resolution:{value:new T.Vector2()},time:{value:0},
+   const uniforms={shadowX:{value:0},cinema:{value:1},layers:{value:new T.Vector3()},resolution:{value:new T.Vector2()},time:{value:0},
      elevation:{value:0},azimuth:{value:0},scale:{value:0}};
    const mat=new T.ShaderMaterial({uniforms,fragmentShader:rayShader,
      vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}'});
@@ -41,13 +42,19 @@ export function DeepSpace(){
    window.addEventListener('resize',resize);
    window.addEventListener('keydown',key);
    let last=performance.now(), t=0;
-   const intro=matchMedia('(prefers-reduced-motion: reduce)').matches?0:1;
+   // Wheel and pinch change the field of view only, never inclination.
+   function wheel(e:WheelEvent){
+     e.preventDefault();
+     const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
+     zoom(Math.exp(-T.MathUtils.clamp(dy,-180,180)*.0015));
+   }
+   el.addEventListener("wheel",wheel,{passive:false});
    renderer.setAnimationLoop(now=>{
      if(!state.paused)t+=Math.min(.5,Math.max(0,(now-last)/1000));
      last=now;
      const mode=Number(settings.current.cinema);
      const width=mode ? 14.6 : 26;
-     const scale=(width+intro*40*Math.exp(-t*1.25))/state.zoom;
+     const scale=width/state.zoom;
      if(state.paused && uniforms.cinema.value===mode && uniforms.layers.value.equals(settings.current.layers) && !dirty && uniforms.elevation.value===state.tilt &&
        uniforms.azimuth.value===state.angle &&
        uniforms.scale.value===scale)return;
@@ -56,6 +63,7 @@ export function DeepSpace(){
      dirty=false;
      uniforms.time.value=t*12.;
      uniforms.azimuth.value=state.angle;
+     if(uniforms.elevation.value!==state.tilt) uniforms.shadowX.value=shadowCenter(state.tilt);
      uniforms.elevation.value=state.tilt;
      uniforms.scale.value=scale;
      quad.material=mat;
@@ -67,6 +75,7 @@ export function DeepSpace(){
    });
    return ()=>{
      renderer.setAnimationLoop(null);
+     el.removeEventListener("wheel",wheel);
      window.removeEventListener('resize',resize);
      window.removeEventListener('keydown',key);
      frame.dispose();finish.dispose();quad.geometry.dispose();mat.dispose();renderer.dispose();renderer.domElement.remove();
@@ -75,14 +84,28 @@ export function DeepSpace(){
  const zoom=(factor:number)=>camera.current.zoom=T.MathUtils.clamp(camera.current.zoom*factor,.4,2.6);
  return <main className="fixed inset-0 bg-black font-mono text-xs text-white">
    <div ref={host} className="absolute inset-0 touch-none cursor-grab"
-     onWheel={e=>zoom(Math.exp(-e.deltaY*.001))}
-     onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)}
+     onPointerDown={e=>{
+       if(e.button!==0)return;
+       e.currentTarget.setPointerCapture(e.pointerId);
+       pointers.set(e.pointerId,new T.Vector2(e.clientX,e.clientY));
+     }}
+     onLostPointerCapture={e=>pointers.delete(e.pointerId)}
+     onPointerCancel={e=>pointers.delete(e.pointerId)}
+     onPointerUp={e=>pointers.delete(e.pointerId)}
      onPointerMove={e=>{
-       if(!e.currentTarget.hasPointerCapture(e.pointerId))return;
+       const prev=pointers.get(e.pointerId);
+       if(!prev)return;
+       const next=new T.Vector2(e.clientX,e.clientY);
+       pointers.set(e.pointerId,next);
+       if(pointers.size>1){
+         const other=Array.from(pointers.values()).find(p=>p!==next)!;
+         const distance=prev.distanceTo(other);
+         if(distance>5)zoom(next.distanceTo(other)/distance);
+         return;
+       }
        const s=camera.current;
-       s.angle-=e.movementX*.006;
-       s.tilt=T.MathUtils.clamp(s.tilt+e.movementY*.005,-1.48,1.48);
-       if(Math.abs(s.tilt)<.001)s.tilt=.001;
+       s.angle-=(next.x-prev.x)*.006;
+       s.tilt=T.MathUtils.clamp(s.tilt+(next.y-prev.y)*.005,.012,1.48);
      }}/>
    {clean ? <button className="absolute left-4 top-4 opacity-30 hover:opacity-100" onClick={()=>setClean(false)}>Show HUD</button> : <>
    <header className="absolute inset-x-0 top-0 flex justify-between items-start p-4 bg-gradient-to-b from-black/80 to-transparent">

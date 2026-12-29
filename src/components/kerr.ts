@@ -7,6 +7,7 @@ export const rayShader = `
 uniform vec2 resolution;
 uniform vec3 layers;
 uniform float cinema;
+uniform float shadowX;
 uniform float elevation, azimuth, scale, time;
 const float a=${spin.toFixed(9)};
 const float horizonRadius=${horizon(spin).toFixed(9)};
@@ -162,6 +163,9 @@ vec3 trace(vec2 xy,float pixel){
    float turn=-h/6.*(drag(prev.x,l)+4.*drag(mid.x,l)+drag(x.x,l));
    if(prev.w*x.w<0.){
      float w=prev.w/(prev.w-x.w);
+     // Refine the equatorial crossing using the same curvature as the hit.
+     float bend=.5*h*h*fm.w;
+     w=clamp(w-(mix(prev.w,x.w,w)+bend*w*(w-1.))/(x.w-prev.w+bend*(2.*w-1.)),0.,1.);
      vec4 hit=mix(prev,x,w)+.5*h*h*w*(w-1.)*fm;
      if(hit.x>1./32. && hit.x<1./innerRadius){
        float r=1./hit.x;
@@ -192,14 +196,14 @@ vec3 trace(vec2 xy,float pixel){
 }
 void main(){
  float pixel=scale/min(resolution.x,resolution.y);
- float wide=smoothstep(.85,1.7,resolution.x/resolution.y);
+
  float roll=.235*cinema;
- vec2 center=vec2(.5,.5)+cinema*wide*vec2(.285,.108);
+ vec2 center=vec2(.5);
  vec2 plane=(gl_FragCoord.xy-center*resolution)*pixel;
- vec2 xy=mat2(cos(roll),-sin(roll),sin(roll),cos(roll))*plane+vec2(1.9,0.);
+ vec2 xy=mat2(cos(roll),-sin(roll),sin(roll),cos(roll))*plane+vec2(shadowX,0.);
  vec3 color=trace(xy,pixel);
  // Supersample the narrow critical curves and high-order disk images.
- if(abs(length(xy-vec2(1.9,0.))-4.9)<.94){
+ if(abs(length(xy-vec2(shadowX,0.))-4.9)<.94){
    // Rotated subpixel pattern covers both horizontal and vertical edges.
    int samples=cinema>.5 ? 4 : 8;
    for(int j=0;j<samples;j++){
