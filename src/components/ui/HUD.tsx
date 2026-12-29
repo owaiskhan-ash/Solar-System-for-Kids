@@ -1,3 +1,4 @@
+import { useCompact } from "./useCompact";
 import { Preferences, usePreferences } from "@/components/Preferences";
 import { SunLab } from "@/components/sun/SunLab";
 import { EarthLab } from "@/components/earth/EarthLab";
@@ -230,6 +231,11 @@ export function HUD() {
   const setHudCard = useStore((s) => s.setHudCard);
   const setAllHudCards = useStore((s) => s.setAllHudCards);
 
+  function setVisibleCards(value: boolean) {
+    if (!compact) return setAllHudCards(value);
+    for (const key of ["time", "info", "labs"] as const) setHudCard(key, value);
+  }
+
   // Subtle pulse on the "1:1 True scale" button until the user first tries it.
   // (No popup — nothing overlaps the Settings button or the canvas.)
   const [trueScaleHint, setTrueScaleHint] = useState(true);
@@ -238,7 +244,30 @@ export function HUD() {
   }, [trueScale]);
 
   const [section,setSection] = useState<"View"|"Graphics">("View");
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const compact = useCompact();
+  type Sheet = "Explore" | "Time" | "Info" | "Lab" | "Settings";
+  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [desktopSettings, setDesktopSettings] = useState(false);
+  const settingsOpen = compact ? sheet === "Settings" : desktopSettings;
+  const setSettingsOpen = (open: boolean) => compact ? setSheet(open ? "Settings" : null) : setDesktopSettings(open);
+  useEffect(() => { setSheet(null); }, [compact]);
+  useEffect(() => {
+    if (!compact) return;
+    return useStore.subscribe((next, prev) => {
+      if (next.focus !== prev.focus) setSheet(null);
+    });
+  }, [compact]);
+  useEffect(() => {
+    if (!compact || !sheet) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopImmediatePropagation();
+        setSheet(null);
+      }
+    };
+    window.addEventListener("keydown", close, true);
+    return () => window.removeEventListener("keydown", close, true);
+  }, [compact, sheet]);
   const [openSections, setOpenSections] = useState<Record<NavSectionKey, boolean>>({
     sun: true,
     planets: true,
@@ -381,7 +410,8 @@ export function HUD() {
 
       if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") || (!inInput && e.key === "/")) {
         e.preventDefault();
-        setHudCard("nav", true);
+        if (compact) setSheet("Explore");
+        else setHudCard("nav", true);
         window.requestAnimationFrame(() => {
           searchInputRef.current?.focus();
           searchInputRef.current?.select();
@@ -398,7 +428,8 @@ export function HUD() {
       }
       if (e.key === "o") toggle("showOrbits");
       if (e.key === "l") toggle("showLabels");
-      if (e.key === "h") {
+      if (compact && e.key === "h") setSheet(prev => prev === "Explore" ? null : "Explore");
+      else if (e.key === "h") {
         const cards = useStore.getState().hudCards;
         setHudCard("nav", !cards.nav);
       }
@@ -409,7 +440,7 @@ export function HUD() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [setPaused, toggle, setHudCard]);
+  }, [setPaused, toggle, setHudCard, compact]);
 
   const povBody = focus && focus !== "sun" ? getPovEnv(focus) : null;
   const orbitingSpacecraft = useMemo(
@@ -420,12 +451,20 @@ export function HUD() {
   const showHole = !isSearching || "black hole deep space".includes(searchQuery.trim().toLowerCase());
 
   const selectFromSearch = (id: string) => {
+    setSheet(null);
     setFocus(id);
     setHovered(null);
     searchInputRef.current?.blur();
   };
 
   // Active highlight colors for collapsed dropdown indicators
+  const showDetails = (id: string) => {
+    setFocus(id);
+    if (compact) {
+      if (!hudCards.info) setHudCard("info", true);
+      setSheet("Info");
+    }
+  };
   const activeColors: Record<NavSectionKey, string | null> = {
     sun: focus === "sun" ? "#ffb347" : null,
     planets: planets.find((b) => b.id === focus)?.color ?? null,
@@ -436,9 +475,36 @@ export function HUD() {
   };
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 select-none text-white">
+    <div className={`pointer-events-none fixed inset-0 z-20 select-none text-white ${compact ? "mobile-hud" : ""}`}>
+      {compact && <>
+        {sheet && <button className="sheet-dismiss" aria-label="Close panel" onClick={() => setSheet(null)} />}
+        <div className="mobile-head">
+          <button onClick={() => { setSheet(null); setFocus(null); }} aria-label="Solar system overview">
+            {focus ? "← " + (focused?.name ?? probe?.shortName ?? "Overview") : "SOL"}
+          </button>
+          <button onClick={() => setTrueScale(!trueScale)} aria-pressed={trueScale} aria-label="Toggle true scale">
+            {trueScale ? "1:1 True scale" : "Sightseeing"}
+          </button>
+        </div>
+        <div className="mobile-dock" role="group" aria-label="Scene controls">
+          {(["Explore","Time","Info","Lab","Settings"] as Sheet[]).map(name => {
+            if (name === "Info" && (!focus || !hudCards.info)) return null;
+            if (name === "Lab" && (!hudCards.labs || !["sun","earth","mars"].includes(focus ?? ""))) return null;
+            if (name === "Time" && !hudCards.time) return null;
+            const active = name === sheet;
+            return <button key={name} aria-expanded={active} onClick={() => {
+              if (name === "Info") setPanelOpen(true);
+              setSheet(active ? null : name);
+            }}>{active ? Icon.close : name === "Explore" ? Icon.search : name === "Settings" ? Icon.settings :
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                <path d={name === "Lab" ? "M8 3h8M10 3v7L4 21h16l-6-11V3M8 15h8" :
+                  "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0Z" + (name === "Time" ? "M12 5v7l5 3" : "M12 10v7M12 6v2")} />
+              </svg>}{name}</button>;
+          })}
+        </div>
+      </>}
       {/* ---------- Title ---------- */}
-      {hudCards.title ? (
+      {!compact && hudCards.title ? (
       <header className="hud-legible pointer-events-none absolute left-3 top-4 flex flex-col gap-2 sm:left-6 sm:top-6 sm:gap-3">
         <div>
           <h1 className="font-display text-[2rem] font-extralight leading-none tracking-[0.38em] sm:text-[2.625rem] sm:tracking-[0.45em]">SOL</h1>
@@ -467,7 +533,7 @@ export function HUD() {
       ) : null}
 
       {/* ---------- Top-right: standalone Scale switch + collapsible Settings ---------- */}
-      <div className="pointer-events-none absolute right-3 top-4 z-30 flex flex-col items-end gap-2 sm:right-6 sm:top-6">
+      <div className="hud-tools pointer-events-none absolute right-3 top-4 z-30 flex flex-col items-end gap-2 sm:right-6 sm:top-6">
         <div
           role="group"
           aria-label="Scale mode"
@@ -506,7 +572,7 @@ export function HUD() {
 
         <button
           type="button"
-          onClick={() => setSettingsOpen((v) => !v)}
+          onClick={() => setSettingsOpen(!settingsOpen)}
           aria-expanded={settingsOpen}
           aria-controls="settings-panel"
           className={`pointer-events-auto flex items-center gap-2 rounded-none border px-3.5 py-2 font-mono text-[0.625rem] uppercase tracking-[0.2em] backdrop-blur-md transition ${
@@ -577,18 +643,18 @@ export function HUD() {
 
             <SettingsGroup title="HUD cards">
               <div className="grid grid-cols-3 gap-1.5">
-                <Toggle label="Title" active={hudCards.title} onClick={() => setHudCard("title", !hudCards.title)} />
-                <Toggle label="Nav" active={hudCards.nav} onClick={() => setHudCard("nav", !hudCards.nav)} />
+                {!compact && <Toggle label="Title" active={hudCards.title} onClick={() => setHudCard("title", !hudCards.title)} />}
+                {!compact && <Toggle label="Nav" active={hudCards.nav} onClick={() => setHudCard("nav", !hudCards.nav)} />}
                 <Toggle label="Time" active={hudCards.time} onClick={() => setHudCard("time", !hudCards.time)} />
                 <Toggle label="Info" active={hudCards.info} onClick={() => setHudCard("info", !hudCards.info)} />
                 <Toggle label="Labs" active={hudCards.labs} onClick={() => setHudCard("labs", !hudCards.labs)} />
-                <Toggle label="Credits" active={hudCards.credits} onClick={() => setHudCard("credits", !hudCards.credits)} />
+                {!compact && <Toggle label="Credits" active={hudCards.credits} onClick={() => setHudCard("credits", !hudCards.credits)} />}
               </div>
               <div className="mt-2 flex gap-1.5">
-                <button type="button" onClick={() => setAllHudCards(true)} className="rounded-none border border-white/10 px-2 py-1 font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-white/55 transition hover:text-white">Show all</button>
-                <button type="button" onClick={() => setAllHudCards(false)} className="rounded-none border border-white/10 px-2 py-1 font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-white/55 transition hover:text-white">Hide all</button>
+                <button type="button" onClick={() => setVisibleCards(true)} className="rounded-none border border-white/10 px-2 py-1 font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-white/55 transition hover:text-white">Show all</button>
+                <button type="button" onClick={() => setVisibleCards(false)} className="rounded-none border border-white/10 px-2 py-1 font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-white/55 transition hover:text-white">Hide all</button>
               </div>
-              <p className="mt-1.5 text-[0.6875rem] leading-relaxed text-white/40">Scale and Settings stay visible. H hides the navigator.</p>
+              <p className="mt-1.5 text-[0.6875rem] leading-relaxed text-white/40">{compact ? "Explore and Settings stay available." : "Scale and Settings stay visible. H hides the navigator."}</p>
             </SettingsGroup>
 
             </> : <SettingsGroup title="Quality">
@@ -613,10 +679,11 @@ export function HUD() {
       </div>
 
       {/* ---------- Left: Search + 6 Collapsible Category Dropdowns ---------- */}
-      <nav
+      {(!compact || sheet === "Explore") && <nav
+        inert={!compact && !hudCards.nav}
         aria-label="Solar System, Telescopes and Probes Navigator"
         className={`pointer-events-auto absolute bottom-[140px] left-3 top-[204px] flex flex-col justify-start transition-all duration-500 sm:left-6 lg:top-[152px] ${
-          hudCards.nav ? "opacity-100" : "-translate-x-6 opacity-0 pointer-events-none"
+          compact || hudCards.nav ? "opacity-100" : "-translate-x-6 opacity-0 pointer-events-none"
         }`}
       >
         <div className="hud-panel flex max-h-full w-[212px] flex-col rounded-none border border-white/12 bg-black/55 p-2 backdrop-blur-xl sm:w-[250px]">
@@ -686,7 +753,7 @@ export function HUD() {
                     {searchResults.length} {searchResults.length === 1 ? "match" : "matches"} · Enter to fly
                   </div>
                   {searchResults.map((item, idx) => (
-                    <NavButton
+                    <NavButton onInfo={showDetails}
                       key={item.id}
                       id={item.id}
                       name={item.name}
@@ -713,7 +780,7 @@ export function HUD() {
                   activeColor={activeColors.sun}
                   onToggle={() => toggleSection("sun")}
                 >
-                  <NavButton id="sun" name="Sun" badge="G2V" color="#ffb347" active={focus === "sun"} onClick={() => setFocus("sun")} />
+                  <NavButton onInfo={showDetails} id="sun" name="Sun" badge="G2V" color="#ffb347" active={focus === "sun"} onClick={() => { setSheet(null); setFocus("sun"); }} />
                 </NavDropdown>
 
                 <div className="my-0.5 h-px shrink-0 bg-white/[0.08]" />
@@ -727,7 +794,7 @@ export function HUD() {
                   onToggle={() => toggleSection("planets")}
                 >
                   {planets.map((b) => (
-                    <NavButton key={b.id} id={b.id} name={b.name} color={b.color} active={focus === b.id} onClick={() => setFocus(b.id)} />
+                    <NavButton onInfo={showDetails} key={b.id} id={b.id} name={b.name} color={b.color} active={focus === b.id} onClick={() => { setSheet(null); setFocus(b.id); }} />
                   ))}
                 </NavDropdown>
 
@@ -742,14 +809,14 @@ export function HUD() {
                   onToggle={() => toggleSection("moons")}
                 >
                   {moonsWithParent.map(({ moon, parentName }) => (
-                    <NavButton
+                    <NavButton onInfo={showDetails}
                       key={moon.id}
                       id={moon.id}
                       name={moon.name}
                       badge={parentName}
                       color={moon.color}
                       active={focus === moon.id}
-                      onClick={() => setFocus(moon.id)}
+                      onClick={() => { setSheet(null); setFocus(moon.id); }}
                       small
                     />
                   ))}
@@ -766,7 +833,7 @@ export function HUD() {
                   onToggle={() => toggleSection("dwarfs")}
                 >
                   {dwarfs.map((b) => (
-                    <NavButton key={b.id} id={b.id} name={b.name} color={b.color} active={focus === b.id} onClick={() => setFocus(b.id)} small />
+                    <NavButton onInfo={showDetails} key={b.id} id={b.id} name={b.name} color={b.color} active={focus === b.id} onClick={() => { setSheet(null); setFocus(b.id); }} small />
                   ))}
                 </NavDropdown>
 
@@ -781,14 +848,14 @@ export function HUD() {
                   onToggle={() => toggleSection("telescopes")}
                 >
                   {TELESCOPES.map((p) => (
-                    <NavButton
+                    <NavButton onInfo={showDetails}
                       key={p.id}
                       id={p.id}
                       name={p.shortName}
                       badge={p.navBadge}
                       color={p.accent}
                       active={focus === p.id}
-                      onClick={() => setFocus(p.id)}
+                      onClick={() => { setSheet(null); setFocus(p.id); }}
                       small
                     />
                   ))}
@@ -805,14 +872,14 @@ export function HUD() {
                   onToggle={() => toggleSection("probes")}
                 >
                   {DEEP_SPACE_PROBES.map((p) => (
-                    <NavButton
+                    <NavButton onInfo={showDetails}
                       key={p.id}
                       id={p.id}
                       name={p.shortName}
                       badge={p.navBadge}
                       color={p.accent}
                       active={focus === p.id}
-                      onClick={() => setFocus(p.id)}
+                      onClick={() => { setSheet(null); setFocus(p.id); }}
                       small
                     />
                   ))}
@@ -824,7 +891,7 @@ export function HUD() {
           <div className="my-1 h-px shrink-0 bg-white/10" />
           <button
             type="button"
-            onClick={() => setFocus(null)}
+            onClick={() => { setSheet(null); setFocus(null); }}
             className={`shrink-0 rounded-none px-2.5 py-1 text-left font-mono text-[0.625rem] uppercase tracking-[0.2em] transition ${
               focus === null ? "bg-white/10 text-white" : "text-white/45 hover:bg-white/5 hover:text-white"
             }`}
@@ -832,11 +899,11 @@ export function HUD() {
             ◎ Overview
           </button>
         </div>
-      </nav>
+      </nav>}
 
       {/* ---------- Bottom: time controls ---------- */}
-      {hudCards.time ? (
-      <div className="hud-panel pointer-events-auto absolute bottom-6 left-1/2 flex w-[min(720px,calc(100vw-48px))] -translate-x-1/2 flex-col gap-2 rounded-none border border-white/10 bg-black/45 px-5 py-3 backdrop-blur-md">
+      {hudCards.time && (!compact || sheet === "Time") ? (
+      <div className="time-controls hud-panel pointer-events-auto absolute bottom-6 left-1/2 flex w-[min(720px,calc(100vw-48px))] -translate-x-1/2 flex-col gap-2 rounded-none border border-white/10 bg-black/45 px-5 py-3 backdrop-blur-md">
         <div className="flex items-center gap-4">
           <button
             type="button"
@@ -860,7 +927,7 @@ export function HUD() {
               step={0.001}
               value={scaleToSlider(timeScale)}
               onChange={(e) => setTimeScale(sliderToScale(parseFloat(e.target.value)))}
-              className="slider w-full"
+              aria-label="Time speed" className="slider w-full"
             />
           </div>
           <button
@@ -909,7 +976,7 @@ export function HUD() {
       ) : null}
 
       {/* ---------- Right: info panel (worlds) ---------- */}
-      {hudCards.info && focused && !probe && (
+      {(!compact || sheet === "Info") && hudCards.info && focused && !probe && (
         <aside
           className={`pointer-events-auto absolute bottom-[146px] right-3 top-auto flex w-[min(340px,calc(100vw-24px))] flex-col transition-all duration-500 lg:top-[118px] ${
             panelOpen && !settingsOpen ? "translate-x-0 opacity-100" : "translate-x-[110%] opacity-0"
@@ -925,7 +992,7 @@ export function HUD() {
               </div>
               <button
                 type="button"
-                onClick={() => setPanelOpen(false)}
+                onClick={() => compact ? setSheet(null) : setPanelOpen(false)}
                 className="rounded-none border border-white/10 p-1.5 text-white/60 transition hover:border-white/40 hover:text-white"
                 title="Close panel"
               >
@@ -955,7 +1022,7 @@ export function HUD() {
                     <button
                       key={sp.id}
                       type="button"
-                      onClick={() => setFocus(sp.id)}
+                      onClick={() => { setSheet(null); setFocus(sp.id); }}
                       className="flex items-center gap-1.5 rounded-none border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[0.6875rem] text-white/80 transition hover:border-white/45 hover:text-white"
                     >
                       <span className="h-1.5 w-1.5 rounded-full" style={{ background: sp.accent }} />
@@ -1004,7 +1071,7 @@ export function HUD() {
                     <button
                       key={m.id}
                       type="button"
-                      onClick={() => setFocus(m.id)}
+                      onClick={() => { setSheet(null); setFocus(m.id); }}
                       className="rounded-none border border-white/10 px-2.5 py-0.5 text-[0.6875rem] text-white/70 transition hover:border-white/40 hover:text-white"
                     >
                       {m.name}
@@ -1027,7 +1094,7 @@ export function HUD() {
             )}
             <button
               type="button"
-              onClick={() => setFocus(null)}
+              onClick={() => { setSheet(null); setFocus(null); }}
               className="mt-5 w-full rounded-none border border-white/10 py-2 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/60 transition hover:border-white/40 hover:text-white"
             >
               Exit focus · Esc
@@ -1035,7 +1102,7 @@ export function HUD() {
           </div>
         </aside>
       )}
-      {hudCards.info && focused && !probe && !panelOpen && (
+      {(!compact || sheet === "Info") && hudCards.info && focused && !probe && !compact && !panelOpen && (
         <button
           type="button"
           onClick={() => setPanelOpen(true)}
@@ -1046,7 +1113,7 @@ export function HUD() {
       )}
 
       {/* ---------- Right: info panel (spacecraft, telescopes & probes) ---------- */}
-      {hudCards.info && probe && (
+      {(!compact || sheet === "Info") && hudCards.info && probe && (
         <aside
           className={`pointer-events-auto absolute bottom-[146px] right-3 top-auto flex w-[min(358px,calc(100vw-24px))] flex-col transition-all duration-500 lg:top-[118px] ${
             panelOpen && !settingsOpen ? "translate-x-0 opacity-100" : "translate-x-[110%] opacity-0"
@@ -1064,7 +1131,7 @@ export function HUD() {
               </div>
               <button
                 type="button"
-                onClick={() => setPanelOpen(false)}
+                onClick={() => compact ? setSheet(null) : setPanelOpen(false)}
                 className="rounded-none border border-white/10 p-1.5 text-white/60 transition hover:border-white/40 hover:text-white"
                 title="Close panel"
               >
@@ -1125,7 +1192,7 @@ export function HUD() {
             {probe.nearBody && (
               <button
                 type="button"
-                onClick={() => setFocus(probe.nearBody!)}
+                onClick={() => { setSheet(null); setFocus(probe.nearBody!); }}
                 className="mt-4 block font-mono text-[0.625rem] uppercase tracking-[0.2em] text-sky-200/75 transition hover:text-sky-100"
               >
                 ← Visit {BODY_BY_ID.get(probe.nearBody)?.name ?? probe.nearBody}
@@ -1134,7 +1201,7 @@ export function HUD() {
 
             <button
               type="button"
-              onClick={() => setFocus(null)}
+              onClick={() => { setSheet(null); setFocus(null); }}
               className="mt-4 w-full rounded-none border border-white/10 py-2 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/60 transition hover:border-white/40 hover:text-white"
             >
               Exit focus · Esc
@@ -1142,7 +1209,7 @@ export function HUD() {
           </div>
         </aside>
       )}
-      {hudCards.info && probe && !panelOpen && (
+      {(!compact || sheet === "Info") && hudCards.info && probe && !compact && !panelOpen && (
         <button
           type="button"
           onClick={() => setPanelOpen(true)}
@@ -1153,9 +1220,11 @@ export function HUD() {
       )}
 
       {/* ---------- Sun, Earth & Mars 4K Inspection Labs ---------- */}
+      {(!compact || sheet === "Lab") && <>
       <SunLab />
       <EarthLab />
       <MarsLab />
+      </>}
 
       {/* ---------- credits ---------- */}
       {hudCards.credits ? (
@@ -1170,6 +1239,7 @@ export function HUD() {
 }
 
 function NavButton({
+  onInfo,
   id,
   name,
   badge,
@@ -1184,11 +1254,11 @@ function NavButton({
   color: string;
   active: boolean;
   onClick: () => void;
+  onInfo: (id: string) => void;
   small?: boolean;
 }) {
   const hovered = useStore((s) => s.hovered);
   const setHovered = useStore((s) => s.setHovered);
-  const setFocus = useStore((s) => s.setFocus);
   const hot = active || hovered === id;
   return (
     <div
@@ -1229,7 +1299,7 @@ function NavButton({
         aria-label={`Info about ${name}`}
         onClick={(e) => {
           e.stopPropagation();
-          setFocus(id);
+          onInfo(id);
         }}
         className={`ml-1.5 grid h-[17px] w-[17px] shrink-0 place-items-center rounded-none border font-mono text-[0.59375rem] italic leading-none transition ${
           hot ? "border-white/40 text-white/85" : "border-white/15 text-white/35 hover:border-white/40 hover:text-white"

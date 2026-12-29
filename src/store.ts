@@ -216,7 +216,7 @@ export const useStore = create<SolarState>((set, get) => ({
   setPaused: (v) => set({ paused: v }),
 
   showOrbits: true,
-  showLabels: true,
+  showLabels: !globalThis.matchMedia?.("(max-width: 1023px), (max-height: 580px)").matches,
   showAsteroids: true,
   showEffects: true,
   showFlare: true,

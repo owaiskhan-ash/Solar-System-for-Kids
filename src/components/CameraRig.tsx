@@ -468,8 +468,11 @@ export function CameraRig() {
 
     /* Adaptive near/far with hysteresis so depth precision stays high from tiny moons
      * to Neptune, without updating the projection matrix every frame (flicker source). */
-    if (camera.fov !== 42) {
-      camera.fov = 42;
+    // Preserve the 42° field on the shorter axis, including after rotation.
+    const orbitFov = camera.aspect >= 1 ? 42 :
+      THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(21)) / camera.aspect));
+    if (camera.fov !== orbitFov) {
+      camera.fov = orbitFov;
       camera.updateProjectionMatrix();
     }
     const dist = camera.position.distanceTo(ctr.target);

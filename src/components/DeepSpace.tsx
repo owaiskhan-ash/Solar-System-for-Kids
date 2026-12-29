@@ -47,6 +47,7 @@ export function DeepSpace() {
     bloom: 1.0,
     exposure: 0.55,
   });
+  const [controls, setControls] = useState(false);
   const [clean, setClean] = useState(false);
   const [paused, pause] = useState(false);
   const [tempPeak, setTempPeak] = useState(9750);
@@ -131,7 +132,7 @@ export function DeepSpace() {
     scene.add(quad);
     function resize() {
       renderer.setPixelRatio(
-        Math.min(devicePixelRatio, renderer.capabilities.maxTextureSize / Math.max(innerWidth, innerHeight)),
+        Math.min(devicePixelRatio, matchMedia("(pointer: coarse)").matches ? 1.25 : Infinity, renderer.capabilities.maxTextureSize / Math.max(innerWidth, innerHeight)),
       );
       renderer.setSize(innerWidth, innerHeight);
       const size = renderer.getDrawingBufferSize(uniforms.resolution.value);
@@ -286,7 +287,7 @@ export function DeepSpace() {
   );
 
   return (
-    <main className="fixed inset-0 bg-black font-mono text-xs text-white">
+    <main className="deep-space fixed inset-0 bg-black font-mono text-xs text-white">
       <div
         ref={host}
         className="absolute inset-0 touch-none cursor-grab"
@@ -379,7 +380,10 @@ export function DeepSpace() {
           </aside>
 
           {/* ───────────── Controls ───────────── */}
-          <footer className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black via-black/80 to-transparent">
+          <footer data-open={controls} className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black via-black/80 to-transparent">
+            <button className="deep-toggle" aria-expanded={controls} onClick={() => setControls(!controls)}>
+              {controls ? "Close controls" : "Controls"}
+            </button>
             <div className="mx-auto grid max-w-5xl grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3 lg:grid-cols-4">
               <Slider
                 label="Disk peak T"
@@ -466,10 +470,14 @@ export function DeepSpace() {
               </button>
               <button onClick={() => Object.assign(camera.current, { angle: 0, tilt: 0.14, zoom: 1 })}>Reset</button>
               <button
-                onClick={() =>
-                  Object.assign(settings.current, { tempPeak: 9750, jet: 1, beaming: 1.4, diskOuter: 33, bloom: 1, exposure: 0.55 }) ||
-                  (setTempPeak(9750), setJet(1), setBeaming(1.4), setDiskOuter(33), setBloom(1), setExposure(0.55))
-                }
+                onClick={() => {
+                  setTempPeak(9750);
+                  setJet(1);
+                  setBeaming(1.4);
+                  setDiskOuter(33);
+                  setBloom(1);
+                  setExposure(0.55);
+                }}
               >
                 Defaults
               </button>
