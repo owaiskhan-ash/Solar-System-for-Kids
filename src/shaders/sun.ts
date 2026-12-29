@@ -61,38 +61,25 @@ void main() {
   float camR = length(cameraPosition - sunCenter) / max(sunRadius, 1e-4);
   float nearD = 1.0-smoothstep(1.7,7.5,camR);
 
-  // Southern-hemisphere turbulence like a real active belt (bends the filaments).
-  float south = 1.0-smoothstep(-0.42,0.22,p.y);
-  float north = smoothstep(-0.22, 0.42, p.y);
-  vec3 wq = vec3(p.x * 2.6, p.y * 3.4, p.z * 2.6);
-  float w1 = snoise(wq + vec3(t * 0.35, 1.7, -t * 0.2));
-  float w2 = snoise(wq * 1.8 + vec3(4.2, -t * 0.25, 2.1));
-  float latW = p.y + (w1 * 0.085 + w2 * 0.04) * south + w2 * 0.02 * north;
-
-  // Horizontal plasma filaments (constant-latitude ridges, phase-wobbled, seamless).
-  float phase = snoise(vec3(p.x * 1.6, p.y * 2.2, p.z * 1.6) + vec3(t * 0.15, 0.0, -t * 0.1));
-  float fBroad = sin(latW * 46.0 + phase * 2.4);
-  float fMid   = sin(latW * 108.0 + phase * 1.6 + 1.3);
-  float fFine  = sin(latW * 240.0 + snoise(p * 5.0 + t * 0.2) * 1.1);
-  float fHair  = sin(p.y * 520.0 + snoise(p * 9.0) * 0.7);
-
-  float filaments =
-      0.46 * ridge(fBroad)
-    + 0.32 * ridge(fMid)
-    + 0.16 * ridge(fFine) * (0.35 + 0.65 * nearD)
-    + 0.10 * ridge(fHair) * nearD;
-
-  // Boiling granulation — brightness wobble, never a black sponge.
-  float g1 = 1.0 - pow(abs(snoise(p * 22.0 + vec3(t * 1.1, -t * 0.7, t * 0.4))), 1.25);
-  float g2 = 1.0 - pow(abs(snoise(p * 58.0 - vec3(t * 1.6, t * 0.9, -t * 1.2))), 1.35);
-  float gran = clamp(g1 * 0.65 + g2 * 0.35, 0.0, 1.0);
-  float granMul = mix(1.0, 0.86 + 0.28 * gran, clamp(uGranulation, 0.0, 1.6) * (0.45 + 0.55 * nearD));
-
-  float belt = 0.0;
-  float jet = 0.0;
-  float cells = snoise(p*210.0 + t*2.0);
-  float heat = clamp(0.48 + (gran-0.65)*uGranulation + cells*0.22*uGranulation + w1*0.09,0.0,1.0);
-  vec3 col = mix(vec3(0.74,0.22,0.035),vec3(1.55,1.05,0.46),heat);
+  // Warp in object space so the flow stays seamless at the poles.
+  vec3 q = p*5.0;
+  float w1 = snoise(q + t);
+  float w2 = snoise(q.yzx - t*0.77);
+  vec3 flow = p + 0.043*vec3(w1,w2,snoise(q.zxy+1.6*t));
+  float phase = snoise(flow*13.0 - t);
+  vec3 swirl = flow + 0.012*vec3(phase,snoise(flow*19.0+t),w1);
+  float net = snoise(swirl*32.0 + 1.6*t);
+  float cells = snoise(swirl*97.0 - 2.1*t);
+  float fine = snoise(swirl*240.0 + 3.5*t);
+  float filaments = pow(1.0-min(1.0,abs(net)),4.0);
+  float gran = 0.5 + 0.5*cells;
+  float latW = swirl.y;
+  float belt = filaments;
+  float jet = max(phase,0.0);
+  float heat = clamp(0.42+0.15*w1+0.17*phase+0.19*filaments+
+    uGranulation*(0.125*cells+0.065*fine*nearD),0.0,1.0);
+  vec3 col = mix(vec3(0.23,0.009,0.001),vec3(1.32,0.21,0.006),heat);
+  col += vec3(0.95,0.51,0.065)*smoothstep(0.48,0.98,heat);
   float spots = 0.0;
   float activity = 0.0;
   for(int i=0;i<12;i++){
@@ -106,10 +93,10 @@ void main() {
   float flash = uFlare * (exp(-flareDist*flareDist*340.0)+3.0*exp(-flareDist*flareDist*3100.0));
 
   // Mild limb darkening (blue falls off faster → golden limb, still bright).
-  float ld = 0.58 + 0.42 * pow(mu, 0.42);
+  float ld = 0.24 + 0.76 * pow(mu, 0.75);
   col *= vec3(ld, ld * (0.90 + 0.10 * mu), ld * (0.72 + 0.28 * mu));
   // Chromosphere peeking at the edge.
-  col += vec3(1.0, 0.72, 0.28) * pow(1.0 - mu, 3.6) * 0.85;
+  col += vec3(0.68,0.085,0.002)*pow(1.0-mu,6.0);
 
   col *= brightness;
 
@@ -182,7 +169,7 @@ void main() {
   float rim = pow(1.0 - mu, 6.5) * smoothstep(0.0, 0.05, mu);
   float n = 0.75 + 0.25 * snoise(normalize(vWorldPos) * 40.0 + time * 0.2);
   float alpha = clamp(rim * n * 1.1 * uStrength, 0.0, 0.8);
-  vec3 col = vec3(1.0, 0.78, 0.32);
+  vec3 col = vec3(1.0, 0.16, 0.012);
   if (uBand > 0.5 && uBand < 1.5) col = vec3(1.0, 0.35, 0.08);
   else if (uBand > 1.5 && uBand < 2.5) col = vec3(1.0, 0.75, 0.28);
   else if (uBand > 2.5 && uBand < 3.5) col = vec3(1.0, 0.55, 0.22);
@@ -233,15 +220,15 @@ void main() {
   float flow = snoise(vec3(along * 8.0 - time * 0.35 + phase, cos(around) * 1.6, sin(around) * 1.6));
   float strand = smoothstep(-0.2, 0.7, flow);
   float foot = smoothstep(0.0, 0.12, along) * (1.0-smoothstep(0.88,1.0,along));
-  float intensity = edge * (0.85 + 0.95 * strand) * foot * limbGate * uStrength;
+  float intensity = edge * (1.05 + 1.05 * strand) * foot * limbGate * uStrength;
   if (intensity < 0.01) discard;
 
-  vec3 col = mix(vec3(1.0, 0.42, 0.1), vec3(1.0, 0.9, 0.55), strand);
+  vec3 col = mix(vec3(0.9,0.055,0.002), vec3(1.7,0.46,0.03), strand);
   if (uBand > 1.5 && uBand < 2.5) col = mix(vec3(1.0, 0.6, 0.1), vec3(1.0, 0.95, 0.7), strand);
   else if (uBand > 2.5 && uBand < 3.5) col = mix(vec3(0.9, 0.4, 0.12), vec3(1.0, 0.85, 0.6), strand);
   else if (uBand > 3.5) { col = vec3(0.75, 0.82, 0.95); intensity *= 0.25; }
 
-  gl_FragColor = vec4(col * intensity * 1.5, clamp(intensity * 0.75, 0.0, 1.0));
+  gl_FragColor = vec4(col * min(intensity,2.0), clamp(intensity * 0.75, 0.0, 1.0));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
@@ -279,11 +266,12 @@ void main() {
   float eq = 0.75 + 0.35 * pow(abs(dir.x), 1.6);
 
   float rel = max(d - discR, 0.0) / max(1.0 - discR, 1e-3);
-  float limb = exp(-rel * 16.0) * 1.35;
-  float mid  = exp(-rel * 4.2) * streak * eq * 0.55;
-  float halo = exp(-rel * 1.7) * 0.28;
+  float plume = snoise(vec3(dir*46.0 + s1,rel*18.0-time*0.35));
+  float limb = exp(-rel * (37.0+15.0*plume)) * (0.78+0.26*plume);
+  float mid  = exp(-rel * 6.8) * streak * eq * 0.34;
+  float halo = exp(-rel * 2.7) * 0.10;
   float a = (limb + mid + halo) * (1.0-smoothstep(0.55,1.0,d));
-  a *= smoothstep(discR - 0.012, discR + 0.02, d);
+  a *= smoothstep(discR - 0.005, discR + 0.001, d);
 
   vec3 cIn = colorInner;
   vec3 cOut = colorOuter;
@@ -303,7 +291,7 @@ void main() {
   }
 
   vec3 col = mix(cIn, cOut, smoothstep(0.0, 0.6, rel));
-  gl_FragColor = vec4(col * a * strength, a * 0.85);
+  gl_FragColor = vec4(col * strength, min(a,1.0));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }

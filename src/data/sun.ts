@@ -68,7 +68,7 @@ export const SUN_REGIONS: SunRegion[] = [
     id: "prominence-east",
     name: "Solar Prominence Arch",
     lat: 19.0,
-    lon: 112.0,
+    lon: 70.0,
     kind: "prominence",
     sizeKm: 160000,
     blurb: "3D magnetic plasma loop arching 110,000 km above the chromosphere along twisted field lines.",
@@ -121,17 +121,17 @@ export interface SunProminenceSpec {
 /** Illustrative 3D magnetic prominence & coronal loop arches anchored to active regions. */
 export const SUN_PROMINENCES: SunProminenceSpec[] = [
   // Giant eastern prominence arch (featured landmark)
-  { id: "prom-east-main", lat1: 14.0, lon1: 103.0, lat2: 24.5, lon2: 121.0, apexHeight: 0.165, tubeRadius: 0.015, twist: 0.18, phase: 0.0 },
-  { id: "prom-east-sub", lat1: 16.0, lon1: 106.0, lat2: 22.0, lon2: 118.0, apexHeight: 0.11, tubeRadius: 0.009, twist: -0.12, phase: 1.7 },
+  { id: "prom-east-main", lat1: 14.0, lon1: 62.0, lat2: 24.5, lon2: 78.0, apexHeight: 0.165, tubeRadius: 0.015, twist: 0.18, phase: 0.0 },
+  { id: "prom-east-sub", lat1: 16.0, lon1: 65.0, lat2: 22.0, lon2: 75.0, apexHeight: 0.11, tubeRadius: 0.009, twist: -0.12, phase: 1.7 },
   ...regions.flatMap(([id,lat,lon,area],i) =>
     [1,0.78,0.56].map((scale,j) => {
       const span = (2 + Math.sqrt(area)*0.55)*scale;
       return { id:'loop-'+id+'-'+j, lat1:lat-span*0.45,lon1:lon-span,
         lat2:lat+span*0.45,lon2:lon+span,apexHeight:span*0.016,
-        tubeRadius:0.0025*scale,twist:(j-1)*0.32,phase:i+j*1.8 };
+        tubeRadius:0.0055*scale,twist:(j-1)*0.32,phase:i+j*1.8 };
     })),
   // Western limb dramatic eruptive loop
-  { id: "prom-west", lat1: -15.5, lon1: -124.0, lat2: -6.0, lon2: -109.0, apexHeight: 0.145, tubeRadius: 0.013, twist: -0.2, phase: 3.3 },
+  { id: "prom-west", lat1: -15.5, lon1: -78.0, lat2: -6.0, lon2: -58.0, apexHeight: 0.145, tubeRadius: 0.013, twist: -0.2, phase: 3.3 },
   // High-latitude filament arch
   { id: "prom-south", lat1: -34.0, lon1: 154.0, lat2: -24.0, lon2: 171.0, apexHeight: 0.095, tubeRadius: 0.009, twist: 0.16, phase: 5.0 },
 ];

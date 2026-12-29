@@ -121,7 +121,7 @@ export function Sun() {
           },
           transparent: true,
           depthWrite: false,
-          side: THREE.DoubleSide,
+          side: THREE.FrontSide,
           blending: THREE.AdditiveBlending,
         }),
       })),
@@ -187,8 +187,8 @@ export function Sun() {
         uniforms: {
           time: { value: 0 },
           discR: { value: SUN_RADIUS / PLANE_HALF },
-          colorInner: { value: new THREE.Color(1.0, 0.92, 0.62) },
-          colorOuter: { value: new THREE.Color(1.0, 0.62, 0.22) },
+          colorInner: { value: new THREE.Color(1.0, 0.19, 0.012) },
+          colorOuter: { value: new THREE.Color(0.85, 0.055, 0.004) },
           strength: { value: 1.15 },
           uBand: { value: 0 },
         },
@@ -276,7 +276,7 @@ export function Sun() {
     surfaceMat.uniforms.time.value = t;
     surfaceMat.uniforms.uGranulation.value = st.sunGranulation;
     surfaceMat.uniforms.uSunspots.value = st.sunSunspots;
-    surfaceMat.uniforms.uDiffRot.value = t * 1.8 + clock.days * 0.4;
+    surfaceMat.uniforms.uDiffRot.value = 2.0 * Math.sin(t * 0.09);
     surfaceMat.uniforms.uBand.value = bandIdx;
     surfaceMat.uniforms.uCompare.value = st.sunCompare ? 1 : 0;
     surfaceMat.uniforms.sunCenter.value.copy(sceneOrigin).negate();
