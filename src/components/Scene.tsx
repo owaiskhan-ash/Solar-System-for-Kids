@@ -1,3 +1,5 @@
+import { useAssets } from "@/lib/assets";
+import { constrained } from "./textureStream";
 import { Suspense, useRef, type ReactNode } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -55,6 +57,13 @@ function HelioRoot({ children }: { children: ReactNode }) {
   );
 }
 
+function SceneReady() {
+  useFrame(() => {
+    if (!useAssets.getState().ready) useAssets.setState({ ready: true });
+  });
+  return null;
+}
+
 export function Scene() {
   const quality = useStore((s) => s.quality);
   const showAsteroids = useStore((s) => s.showAsteroids);
@@ -66,7 +75,7 @@ export function Scene() {
       dpr={DPR[quality]}
       camera={{ position: [0, 150, 360], fov: 42, near: 0.1, far: 30000 }}
       gl={{
-        antialias: true,
+        antialias: !constrained,
         powerPreference: "high-performance",
         // The EffectComposer owns tone mapping (ACES or linear).
         toneMapping: THREE.NoToneMapping,
@@ -86,6 +95,7 @@ export function Scene() {
         <ambientLight intensity={0.06} />
         <Suspense fallback={null}>
           <Skybox />
+          <SceneReady />
           <HelioRoot>
             <Sun />
             {BODIES.map((b) => (

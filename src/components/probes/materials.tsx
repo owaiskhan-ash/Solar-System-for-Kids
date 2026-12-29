@@ -1,5 +1,5 @@
+import { useMaps } from "@/components/textureStream";
 import { useEffect, useMemo } from "react";
-import { useTexture } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
@@ -81,7 +81,7 @@ export interface MatKit {
  */
 export function useMatKit(): MatKit {
   const gl = useThree((s) => s.gl);
-  const loaded = useTexture(ALL_URLS) as THREE.Texture[];
+  const loaded = useMaps("craft", ALL_URLS) as THREE.Texture[];
 
   const kit = useMemo<MatKit>(() => {
     const maxAniso = Math.min(gl.capabilities.getMaxAnisotropy(), 16);

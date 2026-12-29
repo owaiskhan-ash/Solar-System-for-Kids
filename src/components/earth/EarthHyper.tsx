@@ -1,6 +1,7 @@
+import { useMaps } from "@/components/textureStream";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Html, Line, useTexture } from "@react-three/drei";
+import { Html, Line } from "@react-three/drei";
 import * as THREE from "three";
 import type { BodyData } from "@/data/bodies";
 import { EARTH_LANDMARKS, EARTH_LAYER_INDEX, earthLatLonToLocal } from "@/data/earth";
@@ -121,7 +122,7 @@ export function EarthHyperBody({ data }: Props) {
     ],
     [data],
   );
-  const loaded = useTexture(texList.map((t) => t.url));
+  const loaded = useMaps(data.id, texList.map((t) => t.url));
   const tex = useMemo(() => {
     const o: Record<string, THREE.Texture> = {};
     texList.forEach((t, i) => {

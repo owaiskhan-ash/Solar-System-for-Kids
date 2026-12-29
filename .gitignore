@@ -1,0 +1,6 @@
+node_modules/
+dist/
+public/textures/512/
+public/textures/1024/
+public/textures/2048/
+.smoke/

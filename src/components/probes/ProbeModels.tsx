@@ -1,3 +1,4 @@
+import { download, track, useAssets } from "@/lib/assets";
 import { useEffect, useMemo, useState } from "react";
 import { useThree } from "@react-three/fiber";
 import { GLTFLoader, type GLTF } from "three-stdlib";
@@ -42,15 +43,21 @@ function loadCompressedGltf(id: TelescopeId): Promise<GLTF> {
   const hit = parsedGltfCache.get(id);
   if (hit) return hit;
   const p = (async () => {
-    const gz = new Uint8Array(await (await fetch(MODEL_URLS[id])).arrayBuffer());
+    track(id, "start");
+    const gz = new Uint8Array(await (await download(MODEL_URLS[id])).arrayBuffer());
     const ab = (gz.length > 2 && gz[0] === 0x1f && gz[1] === 0x8b ? gunzipSync(gz) : gz).buffer;
     const loader = new GLTFLoader(spacecraftLoadingManager);
     const parsed = await new Promise<GLTF>((resolve, reject) => {
       loader.parse(ab as ArrayBuffer, "", resolve, reject);
     });
+    track(id, "done");
     resolvedGltfMap.set(id, parsed);
     return parsed;
   })();
+  p.catch(() => {
+    parsedGltfCache.delete(id);
+    track(id, "failed");
+  });
   parsedGltfCache.set(id, p);
   return p;
 }
@@ -58,11 +65,6 @@ function loadCompressedGltf(id: TelescopeId): Promise<GLTF> {
 /** Preload a spacecraft GLB on pointer hover or focus (finishes during camera fly-in). */
 export function preloadSpacecraftGltf(id: string): void {
   if (isTelescopeId(id)) void loadCompressedGltf(id);
-}
-
-// Immediately pre-parse all compact telescope GLBs so focus fly-ins show no pop-in
-if (typeof window !== "undefined") {
-  (["jwst", "hubble", "kepler", "chandra", "spitzer", "roman", "soho", "tess", "wmap"] as TelescopeId[]).forEach((id) => void loadCompressedGltf(id));
 }
 
 interface UpgradedEntry {
@@ -476,6 +478,7 @@ function GlbTelescopeModel({
   envMap: THREE.Texture | null;
 }) {
   const gl = useThree((s) => s.gl);
+  const retry = useAssets(s => s.retry);
   const [gltf, setGltf] = useState<GLTF | null>(() => resolvedGltfMap.get(id) ?? null);
 
   useEffect(() => {
@@ -487,11 +490,11 @@ function GlbTelescopeModel({
     let cancelled = false;
     loadCompressedGltf(id).then((loaded) => {
       if (!cancelled) setGltf(loaded);
-    });
+    }, () => { /* The shared request reports the failure. */ });
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, retry]);
 
   const clonedScene = useMemo(() => {
     if (!gltf) return null;
@@ -521,7 +524,7 @@ function GlbTelescopeModel({
     return root;
   }, [gltf, gl, id, kit, envMap]);
 
-  if (!clonedScene) return null;
+  if (!clonedScene) return <mesh><sphereGeometry args={[0.2, 12, 8]} /><meshBasicMaterial color="#d3e7ff" /></mesh>;
   return <primitive object={clonedScene} />;
 }
 

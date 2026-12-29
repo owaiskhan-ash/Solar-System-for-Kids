@@ -1,6 +1,6 @@
+import { useMaps } from "@/components/textureStream";
 import { useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { milkyWayTex } from "@/data/bodies";
 
@@ -10,7 +10,7 @@ export function Skybox() {
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera);
   const groupRef = useRef<THREE.Group>(null!);
-  const tex = useTexture(milkyWayTex);
+  const tex = useMaps("sky", [milkyWayTex])[0];
   useMemo(() => {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = gl.capabilities.getMaxAnisotropy();
