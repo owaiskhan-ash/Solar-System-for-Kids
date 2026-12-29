@@ -23,3 +23,12 @@ for(const a of [0,.5,.999]){
    console.log({a,critical});
  }
 }
+import {spin,horizon,isco,period} from '../src/components/kerrPhysics.mjs';
+assert.equal(isco(0),6);
+assert.equal(isco(1),1);
+assert.equal(horizon(0),2);
+const r=isco(spin);
+assert.ok(Math.abs(r*r-6*r+8*spin*Math.sqrt(r)-3*spin*spin)<1e-10);
+assert.ok(horizon(spin)<r && r<1.182);
+assert.ok(period(r,spin)<period(6,spin));
+console.log({r,horizon:horizon(spin),period:period(r,spin)});

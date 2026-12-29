@@ -1,3 +1,4 @@
+import { spin, horizon, isco } from "./kerrPhysics.mjs";
 // Backward null rays in Mino time, G=M=c=E=1. Observer at infinity.
 // Gralla & Lupsasca (1910.12881), separated potentials. Integrate the
 // angular unit vector in a frame with the radial frame-drag term removed.
@@ -5,8 +6,9 @@
 export const rayShader = `
 uniform vec2 resolution;
 uniform float elevation, azimuth, scale, time;
-uniform sampler2D sky;
-const float a=.999;
+const float a=${spin.toFixed(9)};
+const float horizonRadius=${horizon(spin).toFixed(9)};
+const float innerRadius=${isco(spin).toFixed(9)};
 const float tau=6.28318530718;
 
 float hash(vec2 p){
@@ -29,6 +31,52 @@ float drag(float u,float l){
  return a*u*(2.-a*l*u)/max(1.-2.*u+a*a*u*u,.00001);
 }
 
+// Sample a stationary 3D population along the outgoing geodesic.
+// Each cubic cell contains a candidate point, confined away from its edges.
+// Angular star profiles vary continuously across the sky without a UV seam.
+vec3 stars(vec3 direction,float depth,float seed){
+ vec3 p=direction*depth+seed;
+ vec3 cell=floor(p);
+ vec2 id=cell.xy+vec2(47.,137.)*cell.z;
+ float mag=hash(id);
+ if(mag<.72)return vec3(0.);
+ vec3 center=.25+.5*vec3(hash(id+11.),hash(id+31.),hash(id+71.));
+ vec3 offset=fract(p)-center;
+ float d2=dot(offset,offset);
+ float power=pow((mag-.72)/.28,5.);
+ vec3 tint=mix(vec3(.47,.66,1.),vec3(1.,.81,.57),hash(id+43.));
+ return tint*(.12+power)*(exp(-d2*230.)+.036*exp(-d2*85.))*(1.-smoothstep(.036,.0625,d2));
+}
+vec3 space(vec3 n){
+ return vec3(.00024,.00045,.0011)+stars(n,60.,12.)+
+        .52*stars(n,104.,6.)+.21*stars(n,158.,23.);
+}
+
+// Visible knots of emitting gas at fixed guiding radii. Track each
+// orbit in coordinate time, independent of the turbulence crossfade.
+float tracers(float r,float phi,float pixel){
+ float sum=0.;
+ // Invert the quadratic spacing and evaluate only nearby annuli.
+ float nearest=floor((sqrt(max(.09,.09+.368*(r-innerRadius-.24)))-.30)/.184);
+ for(int i=-1;i<=1;i++){
+   float j=nearest+float(i);
+   if(j<0.||j>=14.)continue;
+   float orbit=innerRadius+.24+.30*j+.092*j*j;
+   float width=.019+.005*orbit;
+   float sigma=sqrt(width*width+.18*pixel*pixel);
+   float dr=(r-orbit)/sigma;
+   if(abs(dr)>3.)continue;
+   float phase=phi-time/(orbit*sqrt(orbit)+a);
+   float count=10.+2.*j;
+   float pos=phase*count/tau+j*2.47;
+   float idx=mod(floor(pos),count);
+   float seed=hash(vec2(idx,j));
+   float arc=(fract(pos)-.25-.5*seed)*orbit*tau/count;
+   float along=arc/(sigma*2.4);
+   sum+=exp(-.5*(dr*dr+along*along))*width/sigma*(.4+2.*seed);
+ }
+ return sum;
+}
 // Two finite-lived pattern layers prevent unbounded Keplerian shear.
 float gas(float r,float phi,float t,float footprint){
  float phase=phi-t/(r*sqrt(r)+a);
@@ -46,12 +94,15 @@ vec3 disk(float r,float phi,float l,float pixel){
  float g=sqrt(1.-3./r+2.*a/R)/(1.+(a-l)/R);
  float t=mod(time,180.);
  float f=mix(gas(r,phi,t,pixel),gas(r,phi,t-180.,pixel),smoothstep(0.,180.,t));
- float heat=pow(6./r,.75)*smoothstep(6.,6.6,r)*(1.-smoothstep(18.,32.,r));
- float temp=heat*g*f;
+ float heat=pow(6./r,.75)*pow(max(0.,1.-sqrt(innerRadius/r)),.25)*(1.-smoothstep(18.,32.,r));
+ float knots=tracers(r,phi,pixel);
+ float temp=heat*g*(f+.36*knots);
  vec3 tint=mix(vec3(1.,.16,.025),vec3(1.,.57,.22),smoothstep(.08,.65,temp));
  tint=mix(tint,vec3(1.,.94,.8),smoothstep(.55,1.34,temp));
  // Bolometric intensity transforms as g^4. Emissivity and palette are artistic.
- return tint*pow(g,4.)*heat*heat*f*f*2.2;
+ float intensity=pow(g,4.)*heat*heat*(f*f+knots)*2.45;
+ // Compress highlights after computing the bolometric shift.
+ return tint*(intensity/(1.+.28*intensity));
 }
 vec3 trace(vec2 xy,float pixel){
  float m=sin(elevation),c=cos(elevation),l=-xy.x*c;
@@ -75,20 +126,20 @@ vec3 trace(vec2 xy,float pixel){
    if(prev.w*x.w<0.){
      float w=prev.w/(prev.w-x.w);
      vec4 hit=mix(prev,x,w)+.5*h*h*w*(w-1.)*fm;
-     if(hit.x>1./32. && hit.x<1./6.){
+     if(hit.x>1./32. && hit.x<1./innerRadius){
        float r=1./hit.x;
        float angle=phi+w*turn+atan(hit.z,hit.y);
        light+=through*disk(r,angle,l,pixel*r/max(1.,length(xy)));
-       through*=1.-.84*smoothstep(6.,6.6,r)*(1.-smoothstep(18.,32.,r));
+       through*=1.-.84*smoothstep(innerRadius,innerRadius+.35,r)*(1.-smoothstep(18.,32.,r));
      }
    }
-   if(x.x>=1./(1.+sqrt(1.-a*a)))break;
+   if(x.x>=1./horizonRadius)break;
    if(x.x<0.){
      float w=prev.x/(prev.x-x.x);
      vec3 n=normalize(mix(prev.yzw,x.yzw,w));
-     vec2 uv=vec2((phi+w*turn+atan(n.y,n.x))/tau,.5+asin(clamp(n.z,-1.,1.))/3.141593);
-     vec3 bg=textureLod(sky,uv,0.).rgb;
-     light+=through*(bg*bg*.32+vec3(.0005,.001,.002));
+     float angle=phi+w*turn;
+     float ca=cos(angle),sa=sin(angle);
+     light+=through*space(vec3(mat2(ca,sa,-sa,ca)*n.xy,n.z));
      break;
    }
    phi+=turn;
@@ -129,7 +180,7 @@ void main(){
  for(int i=0;i<6;i++){
    float a=float(i)*1.04719755;
    vec2 d=vec2(cos(a),sin(a))*px;
-   color+=.013*sampleLight(uv+d*3.,2.)+.014*sampleLight(uv+d*12.,4.)+.012*sampleLight(uv+d*45.,6.);
+   color+=.013*sampleLight(uv+d*3.,2.)+.014*sampleLight(uv+d*12.,4.)+.006*sampleLight(uv+d*45.,6.);
  }
  color*=1.-.58*dot(uv-.5,uv-.5);
  color=1.-exp(-color*1.45);

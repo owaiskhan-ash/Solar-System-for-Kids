@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
-import { milkyWayTex } from "@/data/bodies";
+import { spin, horizon, isco, period, massSeconds } from "./kerrPhysics.mjs";
 import { usePreferences } from "./Preferences";
 
 import {rayShader,finishShader} from "./kerr";
@@ -16,10 +16,8 @@ export function DeepSpace(){
    const renderer=new T.WebGLRenderer();
    el.appendChild(renderer.domElement);
    let dirty=true;
-   const sky=new T.TextureLoader().load(milkyWayTex,()=>{dirty=true});
-   sky.wrapS=T.RepeatWrapping;
    const scene=new T.Scene(), view=new T.Camera();
-   const uniforms={resolution:{value:new T.Vector2()},sky:{value:sky},time:{value:0},
+   const uniforms={resolution:{value:new T.Vector2()},time:{value:0},
      elevation:{value:0},azimuth:{value:0},scale:{value:0}};
    const mat=new T.ShaderMaterial({uniforms,fragmentShader:rayShader,
      vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}'});
@@ -46,11 +44,11 @@ export function DeepSpace(){
      if(!state.paused)t+=Math.min(.5,Math.max(0,(now-last)/1000));
      last=now;
      if(state.paused && !dirty && uniforms.elevation.value===state.tilt &&
-       uniforms.azimuth.value===state.angle+t*.015 &&
+       uniforms.azimuth.value===state.angle &&
        uniforms.scale.value===(26+intro*40*Math.exp(-t*1.25))/state.zoom)return;
      dirty=false;
      uniforms.time.value=t*12.;
-     uniforms.azimuth.value=state.angle+t*.015;
+     uniforms.azimuth.value=state.angle;
      uniforms.elevation.value=state.tilt;
      uniforms.scale.value=(26+intro*40*Math.exp(-t*1.25))/state.zoom;
      quad.material=mat;
@@ -64,7 +62,7 @@ export function DeepSpace(){
      renderer.setAnimationLoop(null);
      window.removeEventListener('resize',resize);
      window.removeEventListener('keydown',key);
-     frame.dispose();finish.dispose();quad.geometry.dispose();sky.dispose();mat.dispose();renderer.dispose();renderer.domElement.remove();
+     frame.dispose();finish.dispose();quad.geometry.dispose();mat.dispose();renderer.dispose();renderer.domElement.remove();
    };
  },[]);
  const zoom=(factor:number)=>camera.current.zoom=T.MathUtils.clamp(camera.current.zoom*factor,.4,2.6);
@@ -86,10 +84,10 @@ export function DeepSpace(){
     <button className="border border-white/30 bg-black/60 p-3" onClick={exit}>← Solar system</button>
    </header>
    <footer className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black to-transparent">
-    <details className="mb-3 max-w-md bg-black/75 p-3 border-l border-amber-200">
+    <details className="mb-3 max-h-[52vh] overflow-y-auto max-w-md bg-black/75 p-3 border-l border-amber-200">
      <summary className="cursor-pointer">100 million solar masses · Spin 0.999</summary>
-     <p className="mt-2 leading-relaxed">The horizon radius is 1.03 AU in Kerr coordinates. Gravity bends light from the far side of the disk above and below the shadow. The approaching gas looks brighter.</p>
-     <p className="mt-2 leading-relaxed">Numerical ray tracing from a distant viewpoint. The illustrative disk is truncated outside the innermost stable orbit and spans 6–32 gravitational radii. Colors, opacity and background are illustrative. Gas motion targets 5,900× speed. Light travel delays are omitted.</p>
+     <p className="mt-2 leading-relaxed">The dark shadow appears larger than the horizon. Its boundary traces bent light. The horizon radius is {(horizon(spin)*.98699).toFixed(2)} AU in Kerr coordinates. Gravity bends light from the far side of the disk above and below the shadow. The approaching gas looks brighter.</p>
+     <p className="mt-2 leading-relaxed">Numerical ray tracing from a distant viewpoint. The disk begins at the innermost stable prograde orbit ({isco(spin).toFixed(3)} gravitational radii). One orbit there takes {(period(isco(spin),spin)*massSeconds/3600).toFixed(2)} hours as measured from afar. Gas tracers and stars are simulated. Gas motion targets 5,900× speed. Light travel delays are omitted.</p>
     </details>
     <div className="flex items-center gap-1 flex-wrap [&_button]:border [&_button]:border-white/30 [&_button]:bg-black/70 [&_button]:p-3">
      <button onClick={()=>{camera.current.paused=!paused;pause(!paused)}}>{paused?'Play':'Pause'}</button>
