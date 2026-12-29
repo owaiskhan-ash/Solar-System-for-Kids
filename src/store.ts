@@ -194,7 +194,7 @@ export const useStore = create<SolarState>((set, get) => ({
   setTrueScale: (v) => set({ trueScale: Boolean(v) }),
   toggleTrueScale: () => set((s) => ({ trueScale: !s.trueScale })),
 
-  quality: "ultra",
+  quality: "balanced",
   setQuality: (q) => set({ quality: q }),
 
   aces: true,

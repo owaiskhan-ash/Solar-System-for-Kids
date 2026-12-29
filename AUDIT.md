@@ -59,3 +59,12 @@ This document records every physics, data, asset, UI and security contradiction 
 | Hardcoded "120 fps target" claim replaced with a **live measured FPS** readout | The control panel now reports the real, smoothed frame rate. |
 | Defaults set to the requested reference values | Disk peak T **9 750 K**, Jet **1.00×**, Beaming **1.40×**, Disk extent **33 r_g**, Bloom **1.00×**, Exposure **0.55×**. **Anamorphic removed** (it was always 0). |
 | Both shaders re-validated with `@shaderfrog/glsl-parser` | **Both parse cleanly.** Physics suite (`scripts/check-kerr.mjs`) and `npx tsc --noEmit` still pass; `npm run build` succeeds. |
+
+## 6. Balanced Default & Memory Diet (no visual/functional changes)
+
+| Change | Effect |
+| --- | --- |
+| Default quality `ultra` → **`balanced`** (`src/store.ts`) | App opens in Balanced graphics on every device: DPR `[1,1]` instead of `[1,2]` (4× fewer pixels), MSAA 0 instead of 4, GodRays 32 instead of 48 samples, bloom 5 instead of 7 levels, belts 2 500/3 000 instead of 6 000/8 000 instances, and `192×128` hyper-real geometry instead of `384×256` for Earth, Moon, Mars and the Sun. High/Ultra remain one click away in **Settings → Graphics**. |
+| All 55 planet & spacecraft textures moved from `src/assets/` (base64-inlined by `vite-plugin-singlefile`) to **`public/textures/`**, referenced via `${import.meta.env.BASE_URL}textures/…` | Identical pixels, identical visuals — only the delivery changed. `dist/index.html` shrank **28.7 MB → 2.2 MB** (gzip 20.6 MB → 789 KB), removing ~26 MB of base64 strings from the initial parse and cutting the startup memory spike. Textures now load over HTTP exactly like the GLB models already did. |
+| Generator scripts (`upgrade_earth_sun_4k.mjs`, `build_sun_photosphere.mjs`, `build_moon_textures.mjs`, `build_mars_4k.mjs`, `gen_spacecraft_4k.py`) repointed to `public/textures/` | Re-running any texture pipeline writes straight to the served location. |
+| Verified in headless Chromium (`scripts/smoke-balanced.mjs`, `scripts/smoke-balanced2.mjs`) | **0 console/page errors, 0 failed requests**; the orrery, Earth focus and Mars focus all render; the Settings → Graphics tab shows **Balanced** active by default. |

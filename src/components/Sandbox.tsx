@@ -2,10 +2,11 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Billboard, Html, Line, OrbitControls, Stars, useTexture } from "@react-three/drei";
 import { SRGBColorSpace, type Mesh } from "three";
-import Earth from "@/assets/textures/earth_day.webp";
-import Sun from "@/assets/textures/sun.webp";
-import Mars from "@/assets/textures/mars.webp";
-import Jupiter from "@/assets/textures/jupiter.webp";
+const publicTex = (file: string) => `${import.meta.env.BASE_URL}textures/${file}`;
+const Earth = publicTex("earth_day.webp");
+const Sun = publicTex("sun.webp");
+const Mars = publicTex("mars.webp");
+const Jupiter = publicTex("jupiter.webp");
 import { advance, initial, planet, predict, radius, STEP, SUN, type Body } from "@/lib/sandbox";
 import { Preferences, usePreferences } from "./Preferences";
 

@@ -2,7 +2,7 @@
  * Build scientifically accurate, seamless equirectangular 2K moon textures & normal maps
  * from NASA / USGS / JPL / New Horizons / Cassini / Voyager public-domain mosaics.
  *
- * Outputs into src/assets/textures/:
+ * Outputs into public/textures/:
  *   phobos.webp, phobos_normal.webp
  *   deimos.webp, deimos_normal.webp
  *   io.webp, io_normal.webp, io_night.webp
@@ -19,7 +19,7 @@ import path from "node:path";
 import sharp from "sharp";
 
 const IN_DIR = ".moon_research";
-const OUT_DIR = "src/assets/textures";
+const OUT_DIR = "public/textures";
 
 /* ------------------------------------------------------------------ */
 /*  Deterministic periodic noise & helpers                            */

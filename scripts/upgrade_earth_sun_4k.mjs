@@ -2,7 +2,7 @@
  * Upgrade Sun & Earth textures to crisp, non-pixelating 4K (4096x2048) PBR maps.
  * Preserves 100% real-world NASA Blue Marble / Solar photosphere geography.
  *
- * Outputs into src/assets/textures/:
+ * Outputs into public/textures/:
  *   - earth_specular.webp (4096x2048 RGB):
  *       R = crisp 4K coastline-guided water mask
  *       G = 4K coastal shelf / shallow bathymetry factor (for realistic turquoise shallows)
@@ -19,7 +19,7 @@ import sharp from "sharp";
 const W = 4096;
 const H = 2048;
 const N = W * H;
-const TEX_DIR = "src/assets/textures";
+const TEX_DIR = "public/textures";
 
 function clamp01(v) {
   return v < 0 ? 0 : v > 1 ? 1 : v;

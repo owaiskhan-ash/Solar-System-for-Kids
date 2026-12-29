@@ -61,5 +61,5 @@ for (let y = 0; y < H; y++) {
 
 await sharp(out, { raw: { width: W, height: H, channels: 3 } })
   .webp({ quality: 90, effort: 4 })
-  .toFile("src/assets/textures/sun.webp");
+  .toFile("public/textures/sun.webp");
 console.log("wrote 4K photosphere sun.webp");

@@ -12,11 +12,11 @@ An interactive 3D solar system built on top of [owaiskhan-ash/Solar-System-for-K
 
 ## Running from the downloaded zip
 
-Everything needed is inside the zip — planet textures, 4K spacecraft PBR textures (`src/assets/spacecraft/` + full 4K masters in `assets_4k_master/`), NASA GLB models (`src/assets/models/`), local fonts & licenses, source code, generator scripts, `package-lock.json`, and a ready-to-open `dist/index.html`.
+Everything needed is inside the zip — planet textures and 4K spacecraft PBR textures in `public/textures/` (full 4K masters in `assets_4k_master/`), NASA GLB models in `public/models/`, local fonts & licenses, source code, generator scripts, `package-lock.json`, and a ready-to-open `dist/index.html`.
 
 ### Option 1 — Instant view (no install, no internet)
 
-Open **`dist/index.html`** directly in a modern desktop browser (Chrome, Edge, Firefox, Safari). Produced by `vite-plugin-singlefile`, all models, textures, ephemerides, and fonts are embedded inside it.
+Serve the **`dist/`** folder over HTTP (e.g. `npx vite preview` or any static server) and open it in a modern desktop browser (Chrome, Edge, Firefox, Safari). The app shell (`dist/index.html`, ~2.2 MB) is a single self-contained file; the 4K textures (`dist/textures/`) and NASA GLB models (`dist/models/`) are served as separate files — the same pattern the spacecraft models already used — so the page parses and starts with far less memory on any device.
 
 ### Option 2 — Develop from source
 
@@ -25,7 +25,7 @@ Requires **Node.js 20+** and npm:
 ```bash
 npm ci          # installs locked versions from package-lock.json
 npm run dev     # starts Vite dev server
-npm run build   # writes self-contained dist/index.html
+npm run build   # writes dist/index.html + dist/textures/ + dist/models/
 npx tsc --noEmit
 ```
 
@@ -111,3 +111,18 @@ real astrophysics instead of an artistic colour ramp.
 Offline verification: `node scripts/check-kerr.mjs` (physics assertions) and
 `node scripts/render-kerr-preview.mjs out.png [model|cinematic|redshift|deflection] [jet] [W] [H]`
 (CPU port of the shader that renders a PNG for inspection).
+
+---
+
+## Performance: Balanced graphics by default
+
+The app now **opens in Balanced graphics** (`quality: "balanced"` in `src/store.ts`) so it runs
+smoothly on every device. Balanced uses DPR `[1, 1]`, no MSAA, 32-sample GodRays, 5-level bloom,
+2 500/3 000 asteroid-belt instances, and `192×128` hyper-real sphere geometry (Earth, Moon, Mars, Sun).
+Users can still switch to High or Ultra in **Settings → Graphics** at any time.
+
+To keep memory low **without changing any visuals or features**, all 55 planet/spacecraft textures
+(~24 MB) are served from `public/textures/` instead of being base64-inlined into the JS bundle by
+`vite-plugin-singlefile` (the same delivery pattern the GLB models already used). Result:
+`dist/index.html` shrank from **28.7 MB → 2.2 MB** (gzip 20.6 MB → 789 KB), which cuts the initial
+HTML parse memory and the startup spike dramatically on phones and low-RAM devices.
