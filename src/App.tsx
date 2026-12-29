@@ -10,6 +10,7 @@ import { useStore } from "@/store";
 
 export default function App() {
   const viewMode = useStore((s) => s.viewMode);
+  const solarFocus = useStore((s) => s.focus === "sun");
   const {sandbox, size} = usePreferences();
   useLayoutEffect(() => {
     document.documentElement.style.fontSize = size + "%";
@@ -18,7 +19,7 @@ export default function App() {
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-black">
       <Scene />
-      {viewMode === "orbit" ? <LensFlare /> : null}
+      {viewMode === "orbit" && !solarFocus ? <LensFlare /> : null}
       {viewMode === "pov" ? <PovHUD /> : <HUD />}
       <Loader />
     </div>
