@@ -1,6 +1,6 @@
 /**
  * Deeper smoke test: verify the 3D scene actually renders (non-black pixels)
- * and that the default quality is "balanced" in the Settings panel.
+ * and that the device graphics preset appears in the Settings panel.
  */
 import { chromium } from "playwright";
 

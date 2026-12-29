@@ -114,12 +114,14 @@ Offline verification: `node scripts/check-kerr.mjs` (physics assertions) and
 
 ---
 
-## Performance: Balanced graphics by default
+## Graphics on startup
 
-The app now **opens in Balanced graphics** (`quality: "balanced"` in `src/store.ts`) so it runs
-smoothly on every device. Balanced uses DPR `[1, 1]`, no MSAA, 32-sample GodRays, 5-level bloom,
+Desktop browsers with a mouse or trackpad start in **Ultra** on each page load, even in narrow windows.
+Phones, tablets and touch-only devices start in **Balanced**. You can change quality for the current
+session in **Settings → Graphics**. The reduced-graphics recovery button still selects Balanced.
+
+Balanced uses DPR `[1, 1]`, no MSAA, 32-sample GodRays, 5-level bloom,
 2 500/3 000 asteroid-belt instances, and `192×128` hyper-real sphere geometry (Earth, Moon, Mars, Sun).
-Users can still switch to High or Ultra in **Settings → Graphics** at any time.
 
 To keep memory low **without changing any visuals or features**, all 55 planet/spacecraft textures
 (~24 MB) are served from `public/textures/` instead of being base64-inlined into the JS bundle by

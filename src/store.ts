@@ -198,6 +198,15 @@ interface SolarState {
 const clampScale = (v: number) =>
   Math.min(MAX_PLANET_SCALE, Math.max(MIN_PLANET_SCALE, Number.isFinite(v) ? v : 1));
 
+// Choose once per page load. A narrow window or touchscreen on a laptop
+// should not override a desktop pointer or reset a manual quality choice.
+function initialQuality(): Quality {
+  const device = globalThis.navigator;
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(device?.userAgent ?? "") ||
+      (device?.platform === "MacIntel" && device.maxTouchPoints > 1)) return "balanced";
+  return globalThis.matchMedia?.("(any-pointer: fine)").matches ? "ultra" : "balanced";
+}
+
 export const useStore = create<SolarState>((set, get) => ({
   focus: null,
   setFocus: (id) => {
@@ -250,7 +259,7 @@ export const useStore = create<SolarState>((set, get) => ({
   setTrueScale: (v) => set({ trueScale: Boolean(v) }),
   toggleTrueScale: () => set((s) => ({ trueScale: !s.trueScale })),
 
-  quality: "balanced",
+  quality: initialQuality(),
   setQuality: (q) => set({ quality: q }),
 
   aces: true,
