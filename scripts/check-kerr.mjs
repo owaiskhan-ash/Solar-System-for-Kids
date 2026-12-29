@@ -32,3 +32,11 @@ assert.ok(Math.abs(r*r-6*r+8*spin*Math.sqrt(r)-3*spin*spin)<1e-10);
 assert.ok(horizon(spin)<r && r<1.182);
 assert.ok(period(r,spin)<period(6,spin));
 console.log({r,horizon:horizon(spin),period:period(r,spin)});
+import {shadowCenter} from '../src/components/kerrPhysics.mjs';
+const impact=sign=>spin+sign*(2*(1+Math.cos(2*Math.acos(-sign*spin)/3)))**1.5;
+assert.ok(Math.abs(shadowCenter(0)+(impact(-1)+impact(1))/2)<1e-8);
+for(let i=0;i<=148;i++){
+ const angle=i/100;
+ assert.ok(shadowCenter(angle)>0 && shadowCenter(angle)<2.47);
+ assert.equal(shadowCenter(angle),shadowCenter(-angle));
+}
