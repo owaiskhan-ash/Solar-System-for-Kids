@@ -182,10 +182,12 @@ function SharedSpacecraftRig() {
 }
 
 function ProbeUnit({
+  nearEarth,
   probe,
   kit,
   envMap,
 }: {
+  nearEarth: boolean;
   probe: ProbeData;
   kit: MatKit;
   envMap: THREE.Texture;
@@ -267,7 +269,7 @@ function ProbeUnit({
       setShowHighDetail(wantDetail);
     }
 
-    if (cfg.nearBody) {
+    if (probe.category !== "telescope" && cfg.nearBody) {
       const enterD = st.trueScale ? 45 : 130;
       const exitD = st.trueScale ? 70 : 195;
       const want = nearRef.current ? d < exitD : d < enterD;
@@ -301,12 +303,11 @@ function ProbeUnit({
       (cfg.nearBody === "earth" && focus === "moon") ||
       focusCfg?.nearBody === cfg.nearBody);
 
-  // Interstellar/heliocentric craft & L1/L2 flagships stay labeled in overview;
-  // planet-orbiting spacecraft show labels when hovered, near their parent, or focusing that planet's system.
-  const labelWanted =
-    cfg.nearBody === null || cfg.kind === "l1" || cfg.kind === "l2"
-      ? true
-      : Boolean(isHovered || nearParent || sameParentFocused);
+  // The ISS and telescope group includes SOHO and the L2 observatories.
+  // Neither hover nor a selected destination should reveal them mid-flight.
+  const labelWanted = probe.category === "telescope"
+    ? nearEarth
+    : !cfg.nearBody || isHovered || nearParent || sameParentFocused;
 
   return (
     <group ref={outer}>
@@ -354,7 +355,24 @@ function ProbeUnit({
   );
 }
 
+// Distances in rendered Earth radii work in both scale modes. Separate
+// thresholds prevent flickering as the orbit camera settles near the cutoff.
+export function nearEarthForLabels(distance: number, radius: number, visible: boolean) {
+  return radius > 0 && distance < radius * (visible ? 15 : 12);
+}
+
 export function ProbesInScene() {
+  const [nearEarth, setNearEarth] = useState(false);
+  const earthPosition = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ camera }) => {
+    const earth = registry.get("earth");
+    const near = !!earth && nearEarthForLabels(
+      camera.position.distanceTo(earth.getPosition(earthPosition)),
+      earth.getRadius(),
+      nearEarth,
+    );
+    if (near !== nearEarth) setNearEarth(near);
+  });
   const gl = useThree((s) => s.gl);
   const kit = useMatKit();
   const envMap = useMemo(() => createStudioEnv(gl), [gl]);
@@ -368,7 +386,7 @@ export function ProbesInScene() {
         <ProbeOrbitLine key={`orbit-${p.id}`} probe={p} />
       ))}
       {PROBES.map((p) => (
-        <ProbeUnit key={p.id} probe={p} kit={kit} envMap={envMap} />
+        <ProbeUnit nearEarth={nearEarth} key={p.id} probe={p} kit={kit} envMap={envMap} />
       ))}
     </>
   );
