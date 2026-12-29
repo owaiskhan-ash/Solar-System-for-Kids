@@ -2,9 +2,9 @@
  * Build crisp 4K (4096x2048) NASA MGS MOLA PBR texture suite for Mars:
  *   - Input 1: /tmp/mola/megt90n000eb.img (Official NASA PDS MGS MOLA 16 ppd MEGDR, 5760x2880,
  *              signed 16-bit big-endian metres above GMM3 areoid, 0..360°E)
- *   - Input 2: src/assets/textures/mars.webp (4096x2048 NASA Viking/MRO global color mosaic, -180..+180°E)
+ *   - Input 2: public/textures/mars.webp (4096x2048 NASA Viking/MRO global color mosaic, -180..+180°E)
  *
- * Outputs into src/assets/textures/:
+ * Outputs into public/textures/:
  *   1. mars_normal.webp (4096x2048 RGBA):
  *        RGB = Ultra-crisp 4K tangent-space topographic normal map computed directly from 16-bit
  *              MOLA laser altimetry (latitude-corrected, periodic wrap across ±180°, subtle micro-albedo
@@ -23,7 +23,7 @@ import fs from "node:fs";
 import sharp from "sharp";
 
 const MOLA_PATH = "/tmp/mola/megt90n000eb.img";
-const TEX_DIR = "src/assets/textures";
+const TEX_DIR = "public/textures";
 const OUT_DIR = "public/textures";
 
 const MW = 5760;

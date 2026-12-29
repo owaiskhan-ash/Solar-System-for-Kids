@@ -3,21 +3,20 @@ import { useTexture } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
-import solarAlbedo from "@/assets/spacecraft/solar4k_albedo.webp";
-import solarNormal from "@/assets/spacecraft/solar4k_normal.webp";
-import solarOrm from "@/assets/spacecraft/solar4k_orm.webp";
-
-import kaptonAlbedo from "@/assets/spacecraft/kapton4k_albedo.webp";
-import kaptonNormal from "@/assets/spacecraft/kapton4k_normal.webp";
-import kaptonOrm from "@/assets/spacecraft/kapton4k_orm.webp";
-
-import foilAlbedo from "@/assets/spacecraft/foil4k_albedo.webp";
-import foilNormal from "@/assets/spacecraft/foil4k_normal.webp";
-import foilOrm from "@/assets/spacecraft/foil4k_orm.webp";
-
-import mliAlbedo from "@/assets/spacecraft/mli4k_albedo.webp";
-import mliNormal from "@/assets/spacecraft/mli4k_normal.webp";
-import mliOrm from "@/assets/spacecraft/mli4k_orm.webp";
+// 4K spacecraft PBR maps served from public/textures/ (not base64-inlined) to keep the app light.
+const publicTex = (file: string) => `${import.meta.env.BASE_URL}textures/${file}`;
+const solarAlbedo = publicTex("solar4k_albedo.webp");
+const solarNormal = publicTex("solar4k_normal.webp");
+const solarOrm = publicTex("solar4k_orm.webp");
+const kaptonAlbedo = publicTex("kapton4k_albedo.webp");
+const kaptonNormal = publicTex("kapton4k_normal.webp");
+const kaptonOrm = publicTex("kapton4k_orm.webp");
+const foilAlbedo = publicTex("foil4k_albedo.webp");
+const foilNormal = publicTex("foil4k_normal.webp");
+const foilOrm = publicTex("foil4k_orm.webp");
+const mliAlbedo = publicTex("mli4k_albedo.webp");
+const mliNormal = publicTex("mli4k_normal.webp");
+const mliOrm = publicTex("mli4k_orm.webp");
 
 export type MatSet = "solar" | "kapton" | "foil" | "mli";
 export type LegacyMatSet = "gold" | "blanket" | "solar" | "metal";

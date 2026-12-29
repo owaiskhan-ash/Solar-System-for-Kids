@@ -1,51 +1,52 @@
 import { AU_MILLION_KM, bodyRadius, type MoonOrbit, type Orbit } from "@/lib/orbit";
 
-// 4K textures (NASA imagery, Solar System Scope, CC-BY 4.0) – inlined into the bundle at build time
-import sunTex from "@/assets/textures/sun.webp";
-import mercuryTex from "@/assets/textures/mercury.webp";
-import venusSurfaceTex from "@/assets/textures/venus_surface.webp";
-import venusAtmoTex from "@/assets/textures/venus_atmosphere.webp";
-import earthDayTex from "@/assets/textures/earth_day.webp";
-import earthNightTex from "@/assets/textures/earth_night.webp";
-import earthCloudsTex from "@/assets/textures/earth_clouds.webp";
-import earthNormalTex from "@/assets/textures/earth_normal.webp";
-import earthSpecTex from "@/assets/textures/earth_specular.webp";
-import moonTex from "@/assets/textures/moon.webp";
-import marsTex from "@/assets/textures/mars.webp";
-import phobosTex from "@/assets/textures/phobos.webp";
-
+// 4K textures (NASA imagery, Solar System Scope, CC-BY 4.0).
+// Served from public/textures/ (like the GLB models) instead of being base64-inlined
+// into the JS bundle, so the app starts lighter and uses less memory on any device.
 const publicTex = (file: string) => `${import.meta.env.BASE_URL}textures/${file}`;
+const sunTex = publicTex("sun.webp");
+const mercuryTex = publicTex("mercury.webp");
+const venusSurfaceTex = publicTex("venus_surface.webp");
+const venusAtmoTex = publicTex("venus_atmosphere.webp");
+const earthDayTex = publicTex("earth_day.webp");
+const earthNightTex = publicTex("earth_night.webp");
+const earthCloudsTex = publicTex("earth_clouds.webp");
+const earthNormalTex = publicTex("earth_normal.webp");
+const earthSpecTex = publicTex("earth_specular.webp");
+const moonTex = publicTex("moon.webp");
+const marsTex = publicTex("mars.webp");
 const marsNormalTex = publicTex("mars_normal.webp");
 const marsSurfaceTex = publicTex("mars_surface.webp");
-import phobosNormalTex from "@/assets/textures/phobos_normal.webp";
-import deimosTex from "@/assets/textures/deimos.webp";
-import deimosNormalTex from "@/assets/textures/deimos_normal.webp";
-import jupiterTex from "@/assets/textures/jupiter.webp";
-import ioTex from "@/assets/textures/io.webp";
-import ioNormalTex from "@/assets/textures/io_normal.webp";
-import ioNightTex from "@/assets/textures/io_night.webp";
-import europaTex from "@/assets/textures/europa.webp";
-import europaNormalTex from "@/assets/textures/europa_normal.webp";
-import ganymedeTex from "@/assets/textures/ganymede.webp";
-import ganymedeNormalTex from "@/assets/textures/ganymede_normal.webp";
-import callistoTex from "@/assets/textures/callisto.webp";
-import callistoNormalTex from "@/assets/textures/callisto_normal.webp";
-import saturnTex from "@/assets/textures/saturn.webp";
-import saturnRingTex from "@/assets/textures/saturn_ring.webp";
-import titanTex from "@/assets/textures/titan.webp";
-import titanHazeTex from "@/assets/textures/titan_haze.webp";
-import uranusTex from "@/assets/textures/uranus.webp";
-import neptuneTex from "@/assets/textures/neptune.webp";
-import tritonTex from "@/assets/textures/triton.webp";
-import tritonNormalTex from "@/assets/textures/triton_normal.webp";
-import plutoTex from "@/assets/textures/pluto.webp";
-import charonTex from "@/assets/textures/charon.webp";
-import charonNormalTex from "@/assets/textures/charon_normal.webp";
-import ceresTex from "@/assets/textures/ceres.webp";
-import erisTex from "@/assets/textures/eris.webp";
-import haumeaTex from "@/assets/textures/haumea.webp";
-import makemakeTex from "@/assets/textures/makemake.webp";
-import milkyWayTex from "@/assets/textures/milky_way.webp";
+const phobosTex = publicTex("phobos.webp");
+const phobosNormalTex = publicTex("phobos_normal.webp");
+const deimosTex = publicTex("deimos.webp");
+const deimosNormalTex = publicTex("deimos_normal.webp");
+const jupiterTex = publicTex("jupiter.webp");
+const ioTex = publicTex("io.webp");
+const ioNormalTex = publicTex("io_normal.webp");
+const ioNightTex = publicTex("io_night.webp");
+const europaTex = publicTex("europa.webp");
+const europaNormalTex = publicTex("europa_normal.webp");
+const ganymedeTex = publicTex("ganymede.webp");
+const ganymedeNormalTex = publicTex("ganymede_normal.webp");
+const callistoTex = publicTex("callisto.webp");
+const callistoNormalTex = publicTex("callisto_normal.webp");
+const saturnTex = publicTex("saturn.webp");
+const saturnRingTex = publicTex("saturn_ring.webp");
+const titanTex = publicTex("titan.webp");
+const titanHazeTex = publicTex("titan_haze.webp");
+const uranusTex = publicTex("uranus.webp");
+const neptuneTex = publicTex("neptune.webp");
+const tritonTex = publicTex("triton.webp");
+const tritonNormalTex = publicTex("triton_normal.webp");
+const plutoTex = publicTex("pluto.webp");
+const charonTex = publicTex("charon.webp");
+const charonNormalTex = publicTex("charon_normal.webp");
+const ceresTex = publicTex("ceres.webp");
+const erisTex = publicTex("eris.webp");
+const haumeaTex = publicTex("haumea.webp");
+const makemakeTex = publicTex("makemake.webp");
+const milkyWayTex = publicTex("milky_way.webp");
 
 export { sunTex, milkyWayTex };
 

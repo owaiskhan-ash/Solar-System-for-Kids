@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Memory-safe (<500 MB peak) 4096x4096 PBR generator for ISS, Hubble, JWST, Kepler.
 
-Runtime maps go into src/assets/spacecraft/ (bundled into offline dist/index.html).
+Runtime maps go into public/textures/ (bundled into offline dist/index.html).
 Full-resolution 4096^2 albedo, 4096^2 tangent normals and 4096^2 ORM (R=AO,G=rough,B=metal)
 masters also go into assets_4k_master/<set>/ so the downloadable ZIP includes every 4K layer.
 """
