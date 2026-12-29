@@ -1,5 +1,5 @@
 /**
- * Smoke test: verify the app boots with Balanced graphics by default and that
+ * Smoke test: verify the app boots with the device graphics preset and that
  * all textures/models load over HTTP (public/) with zero console/page errors.
  *
  *   node scripts/smoke-balanced.mjs
@@ -32,7 +32,7 @@ await page.waitForTimeout(12000);
 const canvas = await page.$("canvas");
 if (!canvas) throw new Error("No <canvas> found — app did not boot");
 
-// 2. Quality default is Balanced (check the HUD quality buttons)
+// 2. Inspect available quality presets (check the HUD quality buttons)
 const qualityState = await page.evaluate(() => {
   const btns = [...document.querySelectorAll("button")];
   const q = btns.find((b) => ["balanced", "high", "ultra"].includes(b.textContent.trim().toLowerCase()));
