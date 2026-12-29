@@ -113,6 +113,7 @@ export function CameraRig() {
         toDir.y = Math.max(toDir.y, 0.32);
         toDir.normalize();
       }
+      if (id === "sun") toDir.set(0,0,1);
       toDist =
         id === "sun"
           ? radius * 4.6

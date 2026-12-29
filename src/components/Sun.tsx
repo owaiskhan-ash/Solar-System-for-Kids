@@ -3,7 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Billboard, Html, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { sunTex } from "@/data/bodies";
-import { SUN_BAND_INDEX, SUN_PROMINENCES, SUN_REGIONS, sunLatLonToLocal, type SunProminenceSpec } from "@/data/sun";
+import { regions, flareLevel, SUN_BAND_INDEX, SUN_PROMINENCES, SUN_REGIONS, sunLatLonToLocal, type SunProminenceSpec } from "@/data/sun";
 import { clock } from "@/lib/clock";
 import { easeInOutCubic, sceneOrigin, spinAngle, SUN_RADIUS, sunRadiusUnits } from "@/lib/orbit";
 import { registry, useStore } from "@/store";
@@ -136,7 +136,17 @@ export function Sun() {
         uniforms: {
           map: { value: texture },
           time: { value: 0 },
-          brightness: { value: 1.42 },
+          brightness: { value: 1.05 },
+          uFlare: { value: 0 },
+          // Equivalent circular group radius, enlarged 2.5x.
+          uGroups: { value: regions.flatMap(([,lat,lon,area,count]) =>
+            Array.from({length:count},(_,i) => {
+              // SWPC gives group totals. Model equal areas around the group centroid.
+              const angle = i * 2 * Math.PI / count;
+              const spread = count === 1 ? 0 : 0.26*Math.sqrt(area);
+              return new THREE.Vector4(...sunLatLonToLocal(lat+spread*Math.sin(angle),
+                lon+spread*Math.cos(angle)), 2.5*Math.sqrt(2*area/count/1e6));
+            })) },
           uGranulation: { value: 1.0 },
           uSunspots: { value: 1.0 },
           uDiffRot: { value: 0 },
@@ -146,8 +156,8 @@ export function Sun() {
           sunCenter: { value: new THREE.Vector3() },
           sunRadius: { value: SUN_RADIUS },
         },
-        transparent: true, // required by GodRays (must not write depth)
-        depthWrite: false,
+        transparent: true,
+        depthWrite: true,
       }),
     [texture],
   );
@@ -258,8 +268,11 @@ export function Sun() {
     const t = state.clock.elapsedTime;
     const bandIdx = SUN_BAND_INDEX[st.sunBand];
     const r = sunRadiusUnits(st.trueScale);
-    const spin = spinAngle(SUN_ROTATION_HOURS, clock.days) % (Math.PI * 2);
+    const spin = st.focus === "sun" ? -Math.PI/2 : spinAngle(SUN_ROTATION_HOURS, clock.days) % (Math.PI * 2);
 
+    const flare = flareLevel(t);
+    surfaceMat.uniforms.uFlare.value = flare;
+    surfaceMat.depthWrite = st.focus === "sun";
     surfaceMat.uniforms.time.value = t;
     surfaceMat.uniforms.uGranulation.value = st.sunGranulation;
     surfaceMat.uniforms.uSunspots.value = st.sunSunspots;
@@ -281,7 +294,8 @@ export function Sun() {
       const pu = prominences[i].mat.uniforms;
       pu.time.value = t;
       pu.uBand.value = bandIdx;
-      pu.uStrength.value = st.sunProminences;
+      pu.uStrength.value = st.sunProminences *
+        (prominences[i].spec.id.startsWith("loop-"+regions[0][0]+"-") ? 1 + flare*2 : 1);
       pu.sunCenter.value.copy(surfaceMat.uniforms.sunCenter.value);
     }
 
@@ -385,7 +399,7 @@ export function Sun() {
       {/* Multi-layered K-Corona + Polar Plumes + Helmet Streamers */}
       <Billboard follow>
         <group ref={coronaScaleRef} scale={sunRadiusUnits(trueScale) / SUN_RADIUS}>
-          <mesh material={coronaMat} position={[0, 0, SUN_RADIUS * 1.04]} renderOrder={13}>
+          <mesh material={coronaMat} position={[0, 0, 0]} renderOrder={13}>
             <planeGeometry args={[PLANE_HALF * 2, PLANE_HALF * 2]} />
           </mesh>
         </group>

@@ -21,7 +21,8 @@ export function Effects() {
   const ultra = quality === "ultra";
   const multisampling = quality === "balanced" ? 0 : quality === "high" ? 2 : 4;
   const fx = showEffects;
-  const useGodRays = fx && aces && viewMode === "orbit" && Boolean(sunMesh);
+  const inspectingSun = useStore((s) => s.focus === "sun");
+  const useGodRays = !inspectingSun && fx && aces && viewMode === "orbit" && Boolean(sunMesh);
 
   return (
     <EffectComposer
@@ -49,7 +50,7 @@ export function Effects() {
       {fx ? (
         <Bloom
           mipmapBlur
-          intensity={viewMode === "pov" ? (aces ? 0.45 : 0.15) : aces ? 0.72 : 0.32}
+          intensity={inspectingSun ? 0.24 : viewMode === "pov" ? (aces ? 0.45 : 0.15) : aces ? 0.72 : 0.32}
           luminanceThreshold={viewMode === "pov" ? (aces ? 1.15 : 2.1) : aces ? 0.85 : 1.7}
           luminanceSmoothing={0.3}
           radius={0.62}

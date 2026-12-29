@@ -111,7 +111,7 @@ export function SunLab() {
                 ☀ Sun · Photosphere Lab
               </span>
               <span className="mt-0.5 block font-mono text-[8px] uppercase tracking-[0.14em] text-white/40">
-                Gold photosphere · filaments · equatorial jet · soft corona
+                29 Dec 2026 · NOAA activity replay
               </span>
             </span>
             <span className="font-mono text-sm text-white/50">{open ? "–" : "+"}</span>
@@ -119,10 +119,14 @@ export function SunLab() {
 
           {open ? (
             <div className="max-h-[48vh] space-y-3.5 overflow-y-auto px-4 pb-4">
-              {/* SDO Multi-Spectral Bands */}
+              <div className="text-[11px] leading-relaxed text-amber-50/85">
+                <a className="underline" href="https://services.swpc.noaa.gov/json/solar_regions.json" target="_blank" rel="noreferrer">NOAA</a> · 6 groups, 12 spots. Spot radii enlarged 2.5×. Positions within groups are modeled.
+                <br/><a className="underline" href="https://services.swpc.noaa.gov/json/goes/primary/xray-flares-7-day.json" target="_blank" rel="noreferrer">GOES-18</a> · C3.0 flare, 05:07–05:27 UTC at 60×. Full-disk flux drives the flash. Flare location, loops and colors are simulated.
+                <button className="block mt-2 text-amber-300" onClick={() => gotoSunRegion(SUN_REGIONS[0].lat,SUN_REGIONS[0].lon,2.1)}>View flare close up →</button>
+              </div>
               <div>
                 <div className="mb-1.5 font-mono text-[9px] uppercase tracking-[0.25em] text-white/40">
-                  SDO Spectral Band
+                  Simulated SDO bands
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {SUN_BANDS.map((b) => (
@@ -214,7 +218,7 @@ export function SunLab() {
                     setSunLab({
                       sunBand: "photosphere",
                       sunGranulation: 1.0,
-                      sunSunspots: 0.35,
+                      sunSunspots: 1,
                       sunCorona: 1.0,
                       sunProminences: 1.0,
                       sunCompare: false,
