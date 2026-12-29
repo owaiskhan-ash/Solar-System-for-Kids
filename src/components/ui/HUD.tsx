@@ -507,45 +507,15 @@ export function HUD() {
               id="true-scale-tip"
               role="note"
               aria-live="polite"
-              className="anim-tip-float pointer-events-none absolute right-0 top-full z-40 mt-3 w-[292px] rounded-2xl border border-sky-300/30 bg-gradient-to-b from-sky-950/90 via-slate-950/90 to-black/85 p-4 shadow-[0_18px_60px_rgba(2,132,199,0.35)] backdrop-blur-xl sm:w-[320px]"
+              className="absolute right-0 top-full z-40 mt-2 w-max border border-sky-300/30 bg-slate-950/95"
             >
-              {/* caret */}
-              <span
-                aria-hidden="true"
-                className="anim-tip-caret absolute -top-[9px] right-10 h-4 w-4 rotate-45 border-l border-t border-sky-300/40 bg-sky-950/90"
-              />
-              <div className="flex items-center gap-2">
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-sky-400/20 text-sky-200">
-                  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 stroke-current" fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
-                    <circle cx="12" cy="12" r="3.2" />
-                  </svg>
-                </span>
-                <span className="font-mono text-[0.5625rem] uppercase tracking-[0.3em] text-sky-200/80">
-                  Reality check
-                </span>
-              </div>
-              <h3 className="font-display mt-2 text-lg font-light leading-snug tracking-[0.08em] text-sky-50">
-                The Solar System,<br />at its <span className="text-sky-300">real size</span>
-              </h3>
-              <p className="mt-1.5 text-[0.71875rem] leading-relaxed text-sky-100/75">
-                Sightseeing shrinks the 4-light-minute gap between worlds. <strong className="text-sky-200">1:1 True scale</strong> restores
-                reality — 1,000 units = 1 AU, exact radii &amp; orbits: the Sun yawns 109× wider than Earth,
-                Mercury skims 58M km away, and every moon orbit becomes mathematically honest.
-              </p>
-              {/* pointer-events-auto CTA — the only clickable dismissal (acts as the True-scale switch) */}
               <button
                 type="button"
                 onClick={activateTrueScale}
-                className="pointer-events-auto mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-sky-300/40 bg-sky-400/15 py-2 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-sky-100 transition hover:border-sky-300/70 hover:bg-sky-400/25 hover:shadow-[0_0_24px_rgba(56,189,248,0.35)]"
+                className="pointer-events-auto whitespace-nowrap px-3 py-2 text-[11px] text-sky-100 hover:bg-sky-400/15"
               >
-                1:1 True scale
-                <span aria-hidden="true">→</span>
+                View sizes and distances at 1:1 scale →
               </button>
-              <p className="mt-2 flex items-center justify-center gap-1.5 text-center font-mono text-[0.5rem] uppercase tracking-[0.18em] text-white/35">
-                <span className="inline-block h-1 w-1 animate-ping rounded-full bg-sky-300/80" />
-                Locked open — closes only via True&nbsp;scale
-              </p>
             </div>
           ) : null}
         </div>
@@ -569,7 +539,7 @@ export function HUD() {
         {settingsOpen && (
           <div
             id="settings-panel"
-            className="pointer-events-auto flex max-h-[calc(100dvh-155px)] w-[min(352px,calc(100vw-24px))] flex-col gap-4 overflow-y-auto rounded-2xl border border-white/12 bg-black/80 p-4 backdrop-blur-xl"
+            className="pointer-events-auto flex max-h-[calc(100dvh-155px)] w-[min(352px,calc(100vw-24px))] flex-col gap-4 overflow-y-auto rounded-none border border-white/12 bg-black/80 p-4 backdrop-blur-xl"
           >
             <Preferences />
             <div className="sol-tabs">
@@ -650,7 +620,7 @@ export function HUD() {
           menuOpen ? "opacity-100" : "-translate-x-6 opacity-0 pointer-events-none"
         }`}
       >
-        <div className="flex max-h-full w-[212px] flex-col rounded-2xl border border-white/12 bg-black/55 p-2 backdrop-blur-xl sm:w-[250px]">
+        <div className="flex max-h-full w-[212px] flex-col rounded-none border border-white/12 bg-black/55 p-2 backdrop-blur-xl sm:w-[250px]">
           {/* Search input */}
           <div className="relative mb-1.5 shrink-0">
             <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-white/40">
@@ -865,7 +835,7 @@ export function HUD() {
       </nav>
 
       {/* ---------- Bottom: time controls ---------- */}
-      <div className="pointer-events-auto absolute bottom-6 left-1/2 flex w-[min(720px,calc(100vw-48px))] -translate-x-1/2 flex-col gap-2 rounded-2xl border border-white/10 bg-black/45 px-5 py-3 backdrop-blur-md">
+      <div className="pointer-events-auto absolute bottom-6 left-1/2 flex w-[min(720px,calc(100vw-48px))] -translate-x-1/2 flex-col gap-2 rounded-none border border-white/10 bg-black/45 px-5 py-3 backdrop-blur-md">
         <div className="flex items-center gap-4">
           <button
             type="button"
@@ -943,7 +913,7 @@ export function HUD() {
             panelOpen && !settingsOpen ? "translate-x-0 opacity-100" : "translate-x-[110%] opacity-0"
           }`}
         >
-          <div ref={infoScrollRef} className="max-h-[44vh] overflow-y-auto rounded-2xl border border-white/10 bg-black/55 p-4 backdrop-blur-xl sm:p-5 lg:max-h-full">
+          <div ref={infoScrollRef} className="max-h-[44vh] overflow-y-auto rounded-none border border-white/10 bg-black/55 p-4 backdrop-blur-xl sm:p-5 lg:max-h-full">
             <div className="mb-3 flex items-start justify-between">
               <div>
                 <div className="font-mono text-[0.625rem] uppercase tracking-[0.3em] text-white/40">{focused.info.type}</div>
@@ -1080,7 +1050,7 @@ export function HUD() {
             panelOpen && !settingsOpen ? "translate-x-0 opacity-100" : "translate-x-[110%] opacity-0"
           }`}
         >
-          <div ref={infoScrollRef} className="max-h-[46vh] overflow-y-auto rounded-2xl border border-white/12 bg-black/60 p-4 backdrop-blur-xl sm:p-5 lg:max-h-full">
+          <div ref={infoScrollRef} className="max-h-[46vh] overflow-y-auto rounded-none border border-white/12 bg-black/60 p-4 backdrop-blur-xl sm:p-5 lg:max-h-full">
             <div className="mb-3 flex items-start justify-between">
               <div>
                 <div className="font-mono text-[0.625rem] uppercase tracking-[0.28em] text-white/45">
@@ -1290,7 +1260,7 @@ function SpacecraftLiveRows({ probe }: { probe: ProbeData }) {
   }, [probe.id]);
   const tel = getSpacecraftLiveTelemetry(probe.id, clock.days);
   return (
-    <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
+    <div className="mt-4 rounded-none border border-white/10 bg-white/[0.03] px-3 py-2">
       <div className="mb-1 flex items-center justify-between font-mono text-[0.5625rem] uppercase tracking-[0.22em] text-sky-200/70">
         <span>Live orbital telemetry</span>
         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
@@ -1322,7 +1292,7 @@ function SpacecraftScaleComparison({
   const maxSpan = group[0]?.spanMeters ?? 109.0;
 
   return (
-    <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.025] p-3">
+    <div className="mt-4 rounded-none border border-white/10 bg-white/[0.025] p-3">
       <div className="mb-2 flex items-baseline justify-between font-mono text-[0.5625rem] uppercase tracking-[0.22em] text-white/45">
         <span>1:1 Span ({activeProbe.category === "probe" ? "Probes" : "Telescopes & ISS"})</span>
         <span className="text-white/30">Metres</span>

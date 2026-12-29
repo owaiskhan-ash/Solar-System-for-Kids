@@ -100,7 +100,7 @@ export function MoonLab() {
   return (
     <div className="pointer-events-auto absolute bottom-[150px] left-3 right-3 z-20 sm:right-auto md:bottom-6 md:left-6 md:w-[288px]">
       <div className="mx-auto w-full max-w-[288px] md:mx-0 md:max-w-none">
-      <div className="overflow-hidden rounded-2xl border border-amber-100/15 bg-black/60 shadow-[0_8px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+      <div className="overflow-hidden rounded-none border border-amber-100/15 bg-black/60 shadow-[0_8px_40px_rgba(0,0,0,0.5)] backdrop-blur-xl">
         {/* header */}
         <button
           type="button"
