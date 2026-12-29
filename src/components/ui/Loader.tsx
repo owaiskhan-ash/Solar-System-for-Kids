@@ -1,3 +1,4 @@
+import { Eclipse } from "./Eclipse";
 import { useEffect, useState } from "react";
 import { useAssets } from "@/lib/assets";
 
@@ -19,19 +20,10 @@ export function Loader() {
     const active = Array.from(pending).slice(0, 3);
     return (
       <div className="sol-boot">
+        <Eclipse />
         <div className="boot-core">
-          <svg viewBox="-80 -80 160 160" aria-hidden="true" className="boot-orbits">
-            <circle r="16" fill="#ffdc9f" className="boot-star" />
-            {[34, 51, 71].map((r, i) => (
-              <g key={r} style={{ animationDuration: [5, 9, 15][i] + "s" }}>
-                <circle r={r} stroke="#ffdfaa" strokeOpacity=".23" strokeWidth=".7" fill="none" />
-                <circle cx={r} r={i === 1 ? 3 : 2} transform={`rotate(${[42, 194, 290][i]})`} fill={i === 1 ? "#abd9ff" : "#ffdfaa"} />
-              </g>
-            ))}
-          </svg>
-          <h1>SOL</h1>
           <div className="boot-meter">
-            <span>{pending.size ? "Loading assets" : "Preparing scene"}</span>
+            <span>{pending.size ? "Loading" : "Preparing scene"}</span>
             <span>{percent}%</span>
           </div>
           <div role="progressbar" aria-label="Scene preparation" aria-valuenow={percent} className="boot-track">
