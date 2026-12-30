@@ -74,6 +74,8 @@ export function Scene() {
   const showGravity = useStore(s => s.showGravity);
   const viewMode = useStore((s) => s.viewMode);
   const trueScale = useStore((s) => s.trueScale);
+  const mainBeltCount = quality === "balanced" ? 2000 : quality === "high" ? 3500 : 6000;
+  const kuiperBeltCount = quality === "balanced" ? 2500 : quality === "high" ? 4500 : 8000;
 
   return (
     <Canvas
@@ -115,7 +117,7 @@ export function Scene() {
                 <>
                   {/* Main asteroid belt: 2.1–3.3 AU */}
                   <Belt
-                    count={quality === "balanced" ? 2500 : 6000}
+                    count={mainBeltCount}
                     inner={auToUnits(2.1, true)}
                     outer={auToUnits(3.3, true)}
                     thickness={90}
@@ -127,7 +129,7 @@ export function Scene() {
                   />
                   {/* Kuiper belt: 30–50 AU */}
                   <Belt
-                    count={quality === "balanced" ? 3000 : 8000}
+                    count={kuiperBeltCount}
                     inner={auToUnits(30, true)}
                     outer={auToUnits(50, true)}
                     thickness={360}
@@ -143,7 +145,7 @@ export function Scene() {
               ) : (
                 <>
                   <Belt
-                    count={quality === "balanced" ? 2500 : 6000}
+                    count={mainBeltCount}
                     inner={auToUnits(2.1, false)}
                     outer={auToUnits(3.3, false)}
                     thickness={5}
@@ -154,7 +156,7 @@ export function Scene() {
                     trueScale={false}
                   />
                   <Belt
-                    count={quality === "balanced" ? 3000 : 8000}
+                    count={kuiperBeltCount}
                     inner={auToUnits(32, false)}
                     outer={auToUnits(50, false)}
                     thickness={22}

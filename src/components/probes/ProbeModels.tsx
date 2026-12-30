@@ -1,7 +1,7 @@
 import { download, track, useAssets } from "@/lib/assets";
 import { useEffect, useMemo, useState } from "react";
 import { useThree } from "@react-three/fiber";
-import { GLTFLoader, type GLTF } from "three-stdlib";
+import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { gunzipSync } from "fflate";
 import * as THREE from "three";
 
