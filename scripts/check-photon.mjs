@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import { createServer } from "vite";
+const vite = await createServer({server:{middlewareMode:true,hmr:false},appType:"custom"});
+try {
+  const {usePhoton, advancePhoton, route, C_KM_S} = await vite.ssrLoadModule("/src/lib/photon.ts");
+  const {useStore} = await vite.ssrLoadModule("/src/store.ts");
+  const {clock} = await vite.ssrLoadModule("/src/lib/clock.ts");
+  const {AU_KM,SUN_RADIUS_KM} = await vite.ssrLoadModule("/src/lib/orbit.ts");
+  assert(Math.abs(AU_KM / C_KM_S - 499.004784) < .00001);
+  const times = Array.from({length:366},(_,day)=>route(day).earthTime);
+  assert(Math.min(...times) > 488 && Math.max(...times) < 506);
+  assert(Math.max(...times)-Math.min(...times)>16);
+  const epoch = clock.days;
+  useStore.setState({trueScale:true, focus:"mars", planetScale:3});
+  const flight = usePhoton.getState;
+  flight().start();
+  assert.equal(flight().distance,12);
+  advancePhoton(.5);
+  assert.equal(flight().elapsed,10);
+  flight().togglePause();
+  advancePhoton(1);
+  assert.equal(flight().elapsed,10);
+  flight().seek(flight().earthTime);
+  assert(Math.abs(clock.days-epoch-flight().earthTime/86400)<1e-9);
+  flight().setSpeed(600);
+  flight().togglePause();
+  advancePhoton(10);
+  assert.equal(flight().duration,(5.2*AU_KM-SUN_RADIUS_KM)/C_KM_S);
+  assert.equal(flight().elapsed,flight().duration);
+  assert(flight().paused);
+  flight().exit();
+  assert.equal(clock.days,epoch);
+  assert.equal(useStore.getState().focus,"mars");
+  assert.equal(useStore.getState().planetScale,3);
+  assert(useStore.getState().trueScale);
+  console.log("Photon checks passed. Earth passage range (s)", Math.min(...times), Math.max(...times));
+} finally { await vite.close(); }

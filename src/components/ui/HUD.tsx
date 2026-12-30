@@ -1,3 +1,4 @@
+import { usePhoton } from "@/lib/photon";
 import { useCompact } from "./useCompact";
 import { Preferences, usePreferences } from "@/components/Preferences";
 import { SunLab } from "@/components/sun/SunLab";
@@ -450,6 +451,7 @@ export function HUD() {
     [focus],
   );
   const isSearching = searchQuery.trim().length > 0;
+  const showLight = !isSearching || "light travel photon sun earth simulator".includes(searchQuery.trim().toLowerCase());
   const showHole = !isSearching || "black hole deep space".includes(searchQuery.trim().toLowerCase());
 
   const selectFromSearch = (id: string) => {
@@ -751,9 +753,10 @@ export function HUD() {
 
           {/* Search results OR the 6 collapsible dropdowns */}
           <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pr-0.5">
+            {showLight && <button type="button" className="flex w-full shrink-0 items-center justify-between border-y border-sky-300/25 py-2 text-left font-mono text-xs text-sky-100 hover:bg-sky-400/10" onClick={() => usePhoton.getState().start()}><span>☀ Light travel</span><span className="text-sky-200/70">Sun → Earth ↗</span></button>}
             {showHole && <button className="w-full border-y border-amber-300/25 py-2 text-left font-mono text-xs text-amber-200 hover:bg-amber-300/10" onClick={() => usePreferences.setState({deepSpace:true})}>◎ Black hole · Deep space</button>}
             {isSearching ? (
-              searchResults.length > 0 || showHole ? (
+              searchResults.length > 0 || showHole || showLight ? (
                 <>
                   <div className="shrink-0 px-2.5 pb-1 pt-0.5 font-mono text-[0.5rem] uppercase tracking-[0.22em] text-sky-200/55">
                     {searchResults.length} {searchResults.length === 1 ? "match" : "matches"} · Enter to fly
