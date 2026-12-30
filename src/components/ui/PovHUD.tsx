@@ -12,6 +12,28 @@ import {
   yawToHeading,
 } from "@/lib/pov";
 import { useStore } from "@/store";
+import { Vector3 } from "three";
+import { HALLEY_PRESETS, halleyHelioPosition } from "@/data/halley";
+import { clock, resetClockToNow } from "@/lib/clock";
+import { ensurePovSite, observerWorldPos, worldDirToStage } from "@/lib/pov";
+
+const _hObs = new Vector3();
+const _hPos = new Vector3();
+const _hDirW = new Vector3();
+const _hDirS = new Vector3();
+
+function aimAtHalley(observerId: string) {
+  const site = ensurePovSite(observerId);
+  if (!site) return;
+  const days = clock.days;
+  observerWorldPos(observerId, site, days, _hObs);
+  halleyHelioPosition(days, _hPos, true);
+  _hDirW.copy(_hPos).sub(_hObs).normalize();
+  worldDirToStage(_hDirW, observerId, site, days, _hDirS);
+  povLook.targetYaw = Math.atan2(-_hDirS.x, -_hDirS.z);
+  povLook.targetPitch = Math.max(-0.25, Math.min(1.42, Math.asin(Math.max(-1, Math.min(1, _hDirS.y)))));
+  clampPovLook();
+}
 
 const PLANET_OPTS = BODIES.filter((b) => b.kind === "planet" && getPovEnv(b.id));
 const DWARF_OPTS = BODIES.filter((b) => b.kind === "dwarf" && getPovEnv(b.id));
@@ -284,6 +306,45 @@ export function PovHUD() {
               </button>
             );
           })}
+        </div>
+        <div className="mt-2.5 border-t border-white/[0.06] pt-2.5">
+          <div className="mb-1.5 font-mono text-[0.5rem] uppercase tracking-[0.22em] text-sky-200/60">1P/Halley sky</div>
+          <div className="grid grid-cols-3 gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                clock.days = HALLEY_PRESETS[0].days;
+                aimAtHalley(povBody);
+              }}
+              className="rounded-none border border-sky-300/30 bg-sky-400/10 py-1 font-mono text-[0.5625rem] uppercase tracking-[0.12em] text-sky-100 transition hover:bg-sky-400/20"
+            >
+              1986
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                clock.days = HALLEY_PRESETS[2].days;
+                aimAtHalley(povBody);
+              }}
+              className="rounded-none border border-sky-300/30 bg-sky-400/10 py-1 font-mono text-[0.5625rem] uppercase tracking-[0.12em] text-sky-100 transition hover:bg-sky-400/20"
+            >
+              2061
+            </button>
+            <button
+              type="button"
+              onClick={() => resetClockToNow()}
+              className="rounded-none border border-white/15 bg-white/5 py-1 font-mono text-[0.5625rem] uppercase tracking-[0.12em] text-white/70 transition hover:bg-white/15"
+            >
+              Now
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => aimAtHalley(povBody)}
+            className="mt-1.5 w-full rounded-none border border-sky-300/25 bg-sky-400/10 py-1 font-mono text-[0.5625rem] uppercase tracking-[0.16em] text-sky-100 transition hover:bg-sky-400/20"
+          >
+            Look at Halley
+          </button>
         </div>
       </aside>
 

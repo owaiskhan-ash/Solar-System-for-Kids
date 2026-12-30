@@ -23,6 +23,13 @@ import { POV_SKY_FRAG, POV_SKY_VERT, POV_TERRAIN_FRAG, POV_TERRAIN_VERT } from "
 import { RING_FRAG, RING_VERT } from "@/shaders/ring";
 import { createRingGeometry, prepTexture, SPHERE_LOW, SUN_COLOR } from "@/components/shared";
 import { useStore } from "@/store";
+import {
+  halleyActivity,
+  halleyHelioPosition,
+  halleyHelioVelocityKmS,
+  halleyIonTailDir,
+  halleyTailLengthsAu,
+} from "@/data/halley";
 
 const GALACTIC_TILT = (60.2 * Math.PI) / 180;
 const DEG = Math.PI / 180;
@@ -394,6 +401,239 @@ function PovMilkyWay({ observerId, strength }: { observerId: string; strength: n
   );
 }
 
+/** 1P/Halley rendered across the observer's sky dome with perspective-projected dual tails. */
+const POV_COMET_RADIUS = 2600;
+const _cPos = new THREE.Vector3();
+const _cVel = new THREE.Vector3();
+const _cIonDir = new THREE.Vector3();
+const _cDustDir = new THREE.Vector3();
+const _cEndWorld = new THREE.Vector3();
+const _cEndStage = new THREE.Vector3();
+const _cTailVec = new THREE.Vector3();
+const _cUp = new THREE.Vector3(0, 1, 0);
+
+const POV_COMA_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+const POV_COMA_FRAG = /* glsl */ `
+precision highp float;
+uniform float uAlpha;
+varying vec2 vUv;
+void main() {
+  float d = length(vUv - 0.5) * 2.0;
+  float core = exp(-d * d * 18.0);
+  float halo = exp(-d * d * 3.8);
+  vec3 col = mix(vec3(0.45, 0.90, 0.88), vec3(1.0, 0.96, 0.84), smoothstep(0.0, 1.0, core));
+  float a = (core * 1.25 + halo * 0.45) * uAlpha;
+  gl_FragColor = vec4(col * a, a);
+}
+`;
+
+const POV_TAIL_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+const POV_TAIL_FRAG = /* glsl */ `
+precision highp float;
+uniform float uAlpha;
+uniform vec3 uColorRoot;
+uniform vec3 uColorTip;
+varying vec2 vUv;
+void main() {
+  float dist = vUv.y;
+  float across = abs(vUv.x - 0.5) * 2.0;
+  float widthMask = exp(-across * across * mix(5.0, 2.1, dist));
+  float lenMask = smoothstep(0.0, 0.06, dist) * pow(1.0 - dist, 1.7);
+  vec3 col = mix(uColorRoot, uColorTip, smoothstep(0.0, 0.85, dist));
+  float a = widthMask * lenMask * uAlpha;
+  gl_FragColor = vec4(col * a, a);
+}
+`;
+
+function buildPovTailRibbon(widthRoot: number, widthTip: number): THREE.BufferGeometry {
+  const geo = new THREE.PlaneGeometry(1, 1, 1, 12);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i) + 0.5;
+    const w = widthRoot + (widthTip - widthRoot) * Math.pow(y, 0.78);
+    pos.setXYZ(i, x * w, y, 0);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function PovComet({ observerId }: { observerId: string }) {
+  const rootRef = useRef<THREE.Group>(null!);
+  const comaRef = useRef<THREE.Mesh>(null!);
+  const ionRef = useRef<THREE.Mesh>(null!);
+  const dustRef = useRef<THREE.Mesh>(null!);
+
+  const comaMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: POV_COMA_VERT,
+        fragmentShader: POV_COMA_FRAG,
+        transparent: true,
+        depthWrite: false,
+        depthTest: true,
+        blending: THREE.AdditiveBlending,
+        uniforms: { uAlpha: { value: 0 } },
+      }),
+    [],
+  );
+
+  const ionGeo = useMemo(() => buildPovTailRibbon(0.06, 0.22), []);
+  const ionMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: POV_TAIL_VERT,
+        fragmentShader: POV_TAIL_FRAG,
+        transparent: true,
+        depthWrite: false,
+        depthTest: true,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uAlpha: { value: 0 },
+          uColorRoot: { value: new THREE.Color("#a8e8ff") },
+          uColorTip: { value: new THREE.Color("#3b8cff") },
+        },
+      }),
+    [],
+  );
+
+  const dustGeo = useMemo(() => buildPovTailRibbon(0.08, 0.34), []);
+  const dustMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: POV_TAIL_VERT,
+        fragmentShader: POV_TAIL_FRAG,
+        transparent: true,
+        depthWrite: false,
+        depthTest: true,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uAlpha: { value: 0 },
+          uColorRoot: { value: new THREE.Color("#fff4dc") },
+          uColorTip: { value: new THREE.Color("#c9a875") },
+        },
+      }),
+    [],
+  );
+
+  useEffect(
+    () => () => {
+      comaMat.dispose();
+      ionGeo.dispose();
+      ionMat.dispose();
+      dustGeo.dispose();
+      dustMat.dispose();
+    },
+    [comaMat, ionGeo, ionMat, dustGeo, dustMat],
+  );
+
+  useFrame(({ camera }) => {
+    const g = rootRef.current;
+    const site = ensurePovSite(observerId);
+    if (!g || !site) return;
+
+    const days = clock.days;
+    halleyHelioPosition(days, _cPos, true);
+    const rAu = _cPos.length() / 1000;
+    const act = halleyActivity(rAu);
+
+    // Hide cleanly when dormant far past 6 AU
+    if (rAu > 6.5 || act < 0.01) {
+      g.visible = false;
+      return;
+    }
+
+    observerWorldPos(observerId, site, days, _obsPos);
+    _dirW.copy(_cPos).sub(_obsPos);
+    const distAu = _dirW.length() / 1000;
+    if (distAu < 1e-4) {
+      g.visible = false;
+      return;
+    }
+    _dirW.normalize();
+    worldDirToStage(_dirW, observerId, site, days, _dirS);
+
+    // Horizon extinction (smooth fade below horizon)
+    const horizonFade = THREE.MathUtils.smoothstep(_dirS.y, -0.02, 0.14);
+    const dayFade = 1 - povTelemetry.day * 0.92;
+    const closeBoost = Math.min(1.4, Math.pow(0.85 / Math.max(distAu, 0.35), 0.75));
+    const totalVis = Math.min(1, act * closeBoost * horizonFade * dayFade * 1.15);
+
+    if (totalVis < 0.01) {
+      g.visible = false;
+      return;
+    }
+    g.visible = true;
+
+    // Position coma on the sky dome
+    g.position.copy(_dirS).multiplyScalar(POV_COMET_RADIUS);
+
+    // Coma billboard faces camera
+    const comaSize = THREE.MathUtils.clamp(90 / Math.max(distAu, 0.3), 48, 220) * (0.55 + 0.55 * act);
+    if (comaRef.current) {
+      comaRef.current.scale.setScalar(comaSize);
+      comaRef.current.quaternion.copy(camera.quaternion);
+      comaMat.uniforms.uAlpha.value = totalVis;
+    }
+
+    // Perspective-projected tail endpoints in stage ENU frame
+    const { ionAu, dustAu } = halleyTailLengthsAu(rAu);
+
+    // Type I Ion tail
+    halleyIonTailDir(days, _cPos, _cIonDir);
+    _cEndWorld.copy(_cPos).addScaledVector(_cIonDir, ionAu * 1000).sub(_obsPos).normalize();
+    worldDirToStage(_cEndWorld, observerId, site, days, _cEndStage);
+    _cTailVec.copy(_cEndStage).sub(_dirS).multiplyScalar(POV_COMET_RADIUS);
+    const ionSkyLen = Math.min(Math.max(_cTailVec.length(), comaSize * 1.4), 1600);
+    if (ionRef.current && _cTailVec.lengthSq() > 1e-4) {
+      _cTailVec.normalize();
+      ionRef.current.quaternion.setFromUnitVectors(_cUp, _cTailVec);
+      ionRef.current.scale.set(ionSkyLen * 0.55, ionSkyLen, 1);
+      ionMat.uniforms.uAlpha.value = totalVis * 0.78;
+    }
+
+    // Type II Dust tail (curved slightly toward -vHat)
+    halleyHelioVelocityKmS(days, _cVel);
+    if (_cVel.lengthSq() > 1e-6) _cVel.normalize().negate();
+    else _cVel.set(0, 0, -1);
+    _cDustDir.copy(_cPos).normalize().lerp(_cVel, 0.36).normalize();
+    _cEndWorld.copy(_cPos).addScaledVector(_cDustDir, dustAu * 1000 * 1.45).sub(_obsPos).normalize();
+    worldDirToStage(_cEndWorld, observerId, site, days, _cEndStage);
+    _cTailVec.copy(_cEndStage).sub(_dirS).multiplyScalar(POV_COMET_RADIUS);
+    const dustSkyLen = Math.min(Math.max(_cTailVec.length(), comaSize * 1.1), 1100);
+    if (dustRef.current && _cTailVec.lengthSq() > 1e-4) {
+      _cTailVec.normalize();
+      dustRef.current.quaternion.setFromUnitVectors(_cUp, _cTailVec);
+      dustRef.current.scale.set(dustSkyLen * 0.65, dustSkyLen, 1);
+      dustMat.uniforms.uAlpha.value = totalVis * 0.55;
+    }
+  }, -11);
+
+  return (
+    <group ref={rootRef} visible={false}>
+      <mesh ref={comaRef} material={comaMat} renderOrder={2} frustumCulled={false}>
+        <planeGeometry args={[1, 1]} />
+      </mesh>
+      <mesh ref={ionRef} geometry={ionGeo} material={ionMat} renderOrder={2} frustumCulled={false} />
+      <mesh ref={dustRef} geometry={dustGeo} material={dustMat} renderOrder={2} frustumCulled={false} />
+    </group>
+  );
+}
+
 function PovStageInner({ env, bodyId }: { env: PovEnv; bodyId: string }) {
   const body = BODY_BY_ID.get(bodyId)!;
   const geometry = useMemo(() => buildTerrainGeometry(env), [env]);
@@ -523,6 +763,7 @@ function PovStageInner({ env, bodyId }: { env: PovEnv; bodyId: string }) {
       <PovMilkyWay observerId={bodyId} strength={env.stars} />
       <mesh geometry={geometry} material={materials.terrain} renderOrder={0} frustumCulled={false} />
       {body.ring ? <OwnSkyRings body={body} observerId={bodyId} haze={haze} /> : null}
+      <PovComet observerId={bodyId} />
       {skyTargets.map((t) => (
         <SkyBody key={t.id} target={t} observerId={bodyId} haze={haze} daySkyColor={daySkyColor} />
       ))}
