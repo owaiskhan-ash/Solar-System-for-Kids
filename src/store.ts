@@ -9,7 +9,7 @@ import type { MarsLayerMode } from "@/data/mars";
 
 export type Quality = "ultra" | "high" | "balanced";
 export type ViewMode = "orbit" | "pov";
-export type ToggleKey = "showOrbits" | "showLabels" | "showAsteroids" | "showEffects" | "showFlare";
+export type ToggleKey = "showGravity" | "showOrbits" | "showLabels" | "showAsteroids" | "showEffects" | "showFlare";
 export type HudCardKey = "title" | "nav" | "time" | "info" | "labs" | "credits";
 export type HudCards = Record<HudCardKey, boolean>;
 
@@ -59,6 +59,7 @@ interface SolarState {
   setPaused: (v: boolean) => void;
 
   showOrbits: boolean;
+  showGravity: boolean;
   showLabels: boolean;
   showAsteroids: boolean;
   showEffects: boolean;
@@ -225,6 +226,7 @@ export const useStore = create<SolarState>((set, get) => ({
   setPaused: (v) => set({ paused: v }),
 
   showOrbits: true,
+  showGravity: false,
   showLabels: !globalThis.matchMedia?.("(max-width: 1023px), (max-height: 580px)").matches,
   showAsteroids: true,
   showEffects: true,

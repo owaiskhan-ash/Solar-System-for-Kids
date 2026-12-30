@@ -1,3 +1,4 @@
+import { GravityGrid } from "./GravityGrid";
 import { useAssets } from "@/lib/assets";
 import { constrained } from "./textureStream";
 import { Suspense, useRef, type ReactNode } from "react";
@@ -67,6 +68,7 @@ function SceneReady() {
 export function Scene() {
   const quality = useStore((s) => s.quality);
   const showAsteroids = useStore((s) => s.showAsteroids);
+  const showGravity = useStore(s => s.showGravity);
   const viewMode = useStore((s) => s.viewMode);
   const trueScale = useStore((s) => s.trueScale);
 
@@ -95,6 +97,7 @@ export function Scene() {
         <ambientLight intensity={0.06} />
         <Suspense fallback={null}>
           <Skybox />
+          {showGravity && viewMode === "orbit" && <GravityGrid />}
           <SceneReady />
           <HelioRoot>
             <Sun />

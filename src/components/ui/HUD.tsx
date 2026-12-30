@@ -209,6 +209,7 @@ export function HUD() {
   const paused = useStore((s) => s.paused);
   const setPaused = useStore((s) => s.setPaused);
   const showOrbits = useStore((s) => s.showOrbits);
+  const showGravity = useStore(s => s.showGravity);
   const showLabels = useStore((s) => s.showLabels);
   const showAsteroids = useStore((s) => s.showAsteroids);
   const showEffects = useStore((s) => s.showEffects);
@@ -427,6 +428,7 @@ export function HUD() {
         setPaused(!useStore.getState().paused);
       }
       if (e.key === "o") toggle("showOrbits");
+      if (!e.repeat && e.key.toLowerCase() === "g") toggle("showGravity");
       if (e.key === "l") toggle("showLabels");
       if (compact && e.key === "h") setSheet(prev => prev === "Explore" ? null : "Explore");
       else if (e.key === "h") {
@@ -631,6 +633,10 @@ export function HUD() {
             </SettingsGroup>
 
             <SettingsGroup title="Display">
+              <button type="button" aria-pressed={showGravity} onClick={() => toggle("showGravity")} className="mb-2 flex min-h-10 w-full items-center justify-between border border-sky-300/25 px-3 font-mono text-xs text-sky-100 aria-pressed:bg-sky-400/20">
+                <span>Spacetime gravity grid</span><span>{showGravity ? "ON" : "OFF"} {compact ? "" : "· G"}</span>
+              </button>
+              {showGravity && <p className="mb-3 text-xs leading-relaxed text-slate-300">Deeper dips show stronger gravitational potential. Depth is exaggerated. Zoom in on the Sun, a planet or the Moon to see its own well.</p>}
               <div className="grid grid-cols-3 gap-1.5">
                 <Toggle label="Orbits" active={showOrbits} onClick={() => toggle("showOrbits")} />
                 <Toggle label="Labels" active={showLabels} onClick={() => toggle("showLabels")} />
