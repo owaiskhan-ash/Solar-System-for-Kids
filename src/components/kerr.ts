@@ -1,14 +1,7 @@
 import {
-  spin,
-  horizon,
-  isco,
-  diskFluxMax,
   BLACKBODY_LUT_MIN,
   BLACKBODY_LUT_MAX,
 } from "./kerrPhysics.mjs";
-
-const R_IN = isco(spin);
-const FLUX_MAX = diskFluxMax(R_IN);
 const LUT_LOG_MIN = Math.log2(BLACKBODY_LUT_MIN);
 const LUT_LOG_SPAN = Math.log2(BLACKBODY_LUT_MAX) - Math.log2(BLACKBODY_LUT_MIN);
 
@@ -39,10 +32,10 @@ uniform float uJet;           // Blandford-Znajek jet strength
 uniform float uBeaming;       // relativistic beaming exponent
 uniform float uDiskOuter;     // outer disk radius (r_g)
 
-const float a=${spin.toFixed(9)};
-const float horizonRadius=${horizon(spin).toFixed(9)};
-const float innerRadius=${R_IN.toFixed(9)};
-const float fluxMax=${FLUX_MAX.toExponential(12)};
+uniform float a;              // live dimensionless Kerr spin a* in [0, 0.999]
+uniform float horizonRadius;  // 1 + sqrt(1 - a^2)
+uniform float innerRadius;    // prograde ISCO radius r_in(a)
+uniform float fluxMax;        // Novikov-Thorne peak flux normalisation
 const float lutLogMin=${LUT_LOG_MIN.toFixed(9)};
 const float lutLogSpan=${LUT_LOG_SPAN.toFixed(9)};
 const float TAU=6.28318530718;

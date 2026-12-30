@@ -16,8 +16,9 @@ export const rgAu = 0.98699;
 // Midpoint of the horizontal intercepts of the Kerr critical curve.
 // Spherical photon orbits satisfy R=R'=0 (Gralla & Lupsasca, 1910.12881).
 // Solve beta²=0 on either side of the polar spherical orbit.
-export function shadowCenter(elevation) {
-  const a = spin, c = Math.cos(elevation), m = Math.sin(elevation);
+export function shadowCenter(elevation, a = spin) {
+  if (Math.abs(a) < 1e-4) return 0;
+  const c = Math.cos(elevation), m = Math.sin(elevation);
   const lambda = r => (r * r * (3 - r) - a * a * (r + 1)) / (a * (r - 1));
   function beta2(r) {
     const q = r ** 3 * (4 * a * a - r * (r - 3) ** 2) / (a * a * (r - 1) ** 2);
