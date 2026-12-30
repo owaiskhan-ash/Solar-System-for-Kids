@@ -13,19 +13,21 @@ import { useStore } from "@/store";
 
 export default function App() {
   const viewMode = useStore((s) => s.viewMode);
-  const flight = usePhoton(s => s.active);
+  const flight = usePhoton((s) => s.active);
+  const follow = usePhoton((s) => s.follow);
   const solarFocus = useStore((s) => s.focus === "sun");
   const { size, deepSpace } = usePreferences();
   useLayoutEffect(() => {
     document.documentElement.style.fontSize = size + "%";
   }, [size]);
-  useLayoutEffect(() => { useAssets.setState({ready:false}); }, [deepSpace]);
+  useLayoutEffect(() => { useAssets.setState({ ready: false }); }, [deepSpace]);
   if (deepSpace) return <DeepSpace />;
   return (
     <div className="relative h-dvh w-screen overflow-hidden bg-black">
       <Scene />
-      {!flight && viewMode === "orbit" && !solarFocus ? <LensFlare /> : null}
-      {flight ? <PhotonHUD /> : viewMode === "pov" ? <PovHUD /> : <HUD />}
+      {!(flight && follow) && viewMode === "orbit" && !solarFocus ? <LensFlare /> : null}
+      {viewMode === "pov" ? <PovHUD /> : <HUD />}
+      {flight && viewMode === "orbit" ? <PhotonHUD /> : null}
       <Loader />
     </div>
   );
