@@ -19,7 +19,7 @@ export function Effects() {
   const viewMode = useStore((s) => s.viewMode);
 
   const ultra = quality === "ultra";
-  const multisampling = quality === "balanced" ? 0 : quality === "high" ? 2 : 4;
+  const multisampling = quality === "ultra" ? 2 : 0;
   const fx = showEffects;
   const inspectingSun = useStore((s) => s.focus === "sun");
   const useGodRays = !inspectingSun && fx && aces && viewMode === "orbit" && Boolean(sunMesh);
@@ -35,7 +35,7 @@ export function Effects() {
         <GodRays
           sun={sunMesh}
           blendFunction={BlendFunction.SCREEN}
-          samples={ultra ? 48 : 32}
+          samples={ultra ? 32 : 24}
           density={0.94}
           decay={0.9}
           weight={0.16}
@@ -54,7 +54,7 @@ export function Effects() {
           luminanceThreshold={viewMode === "pov" ? (aces ? 1.15 : 2.1) : aces ? 0.85 : 1.7}
           luminanceSmoothing={0.3}
           radius={0.62}
-          levels={ultra ? 7 : 5}
+          levels={ultra ? 6 : 5}
         />
       ) : (
         <></>
