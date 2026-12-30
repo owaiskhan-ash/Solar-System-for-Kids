@@ -134,3 +134,15 @@ HTML parse memory and the startup spike dramatically on phones and low-RAM devic
 Use `npm run dev` or `npm run build` so Sharp generates 512, 1024 and 2048 pixel WebP variants before Vite starts. Deploy the whole dist directory. The original maps are used for close views in High and Ultra. Balanced limits focused planets to 2K. Devices reporting 4 GB of memory or less use up to 1K and disable canvas multisampling.
 
 Run `node scripts/check-stream.mjs` after building (Node 22.18+). It verifies the generated images and simulates interrupted requests. To test recovery in a browser, block a focused planet's high-resolution map, confirm its preview remains, unblock and select Retry. Use WEBGL_lose_context on the canvas to check the reduced-graphics restart.
+
+### Spacetime gravity grid
+
+Press **G** in orbit or open **Settings → View → Spacetime gravity grid**. Orbit motion is unchanged.
+The overview projects the Sun and eight planets onto the ecliptic. Zooming to within 32 displayed radii
+of a selected planet, Sun or Moon switches to an isolated, normalized well. This is a teaching analogy.
+The mesh uses softened inverse-distance profiles with logarithmically compressed gravitational parameters,
+exaggerated depth and display-dependent widths. It is not a general-relativistic metric or a quantitative
+potential map. In particular, compare shapes rather than absolute depths between close-ups.
+
+- [NASA Space Place — gravity illustration](https://spaceplace.nasa.gov/what-is-gravity/en/)
+- [JPL — approximate planetary gravitational parameters](https://ssd.jpl.nasa.gov/astro_par.html)
