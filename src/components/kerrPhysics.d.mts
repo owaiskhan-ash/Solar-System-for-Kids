@@ -5,7 +5,7 @@ export const rgAu: number;
 export function horizon(a: number): number;
 export function isco(a: number): number;
 export function period(r: number, a: number): number;
-export function shadowCenter(elevation: number): number;
+export function shadowCenter(elevation: number, a?: number): number;
 export function photonOrbit(a: number, prograde: boolean): number;
 export function criticalImpact(a: number, prograde: boolean): number;
 export function shadowAxes(a?: number): {

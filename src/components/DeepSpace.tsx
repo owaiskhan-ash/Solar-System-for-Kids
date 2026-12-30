@@ -9,13 +9,14 @@ import {
   massSolar,
   rgAu,
   shadowAxes,
+  diskFluxMax,
   diskTemperature,
   diskPeakRadius,
   jetPower,
   jetLuminosity,
   blackbodyRGB,
   blackbodyLUT,
-  spin,
+  spin as defaultSpin,
 } from "./kerrPhysics.mjs";
 import { usePreferences } from "./Preferences";
 
@@ -40,6 +41,7 @@ export function DeepSpace() {
   const camera = useRef({ tilt: 0.14, angle: 0, zoom: 1, paused: false });
   const pointers = useRef(new Map<number, T.Vector2>()).current;
   const settings = useRef({
+    spin: defaultSpin,
     tempPeak: 9750,
     jet: 1.0,
     beaming: 1.4,
@@ -50,6 +52,7 @@ export function DeepSpace() {
   const [controls, setControls] = useState(false);
   const [clean, setClean] = useState(false);
   const [paused, pause] = useState(false);
+  const [spin, setSpin] = useState(defaultSpin);
   const [tempPeak, setTempPeak] = useState(9750);
   const [jet, setJet] = useState(1.0);
   const [beaming, setBeaming] = useState(1.4);
@@ -62,13 +65,14 @@ export function DeepSpace() {
   // Keep the mutable settings object in sync with the React controls.
   useEffect(() => {
     const s = settings.current;
+    s.spin = spin;
     s.tempPeak = tempPeak;
     s.jet = jet;
     s.beaming = beaming;
     s.diskOuter = diskOuter;
     s.bloom = bloom;
     s.exposure = exposure;
-  }, [tempPeak, jet, beaming, diskOuter, bloom, exposure]);
+  }, [spin, tempPeak, jet, beaming, diskOuter, bloom, exposure]);
 
   useEffect(() => {
     const el = host.current!,
@@ -100,6 +104,10 @@ export function DeepSpace() {
       azimuth: { value: 0 },
       scale: { value: 0 },
       uBlackbody: { value: lutTex },
+      a: { value: defaultSpin },
+      horizonRadius: { value: horizon(defaultSpin) },
+      innerRadius: { value: isco(defaultSpin) },
+      fluxMax: { value: diskFluxMax(isco(defaultSpin)) },
       uTempPeak: { value: 9750 },
       uJet: { value: 1 },
       uBeaming: { value: 1.4 },
@@ -177,14 +185,16 @@ export function DeepSpace() {
       last = now;
       const scale = 19.5 / state.zoom;
       const s = settings.current;
+      const effJet = s.jet * Math.pow(Math.max(s.spin, 0) / defaultSpin, 1.35);
       if (
         state.paused &&
         !dirty &&
+        uniforms.a.value === s.spin &&
         uniforms.elevation.value === state.tilt &&
         uniforms.azimuth.value === state.angle &&
         uniforms.scale.value === scale &&
         uniforms.uTempPeak.value === s.tempPeak &&
-        uniforms.uJet.value === s.jet &&
+        uniforms.uJet.value === effJet &&
         uniforms.uBeaming.value === s.beaming &&
         uniforms.uDiskOuter.value === s.diskOuter &&
         (finish.uniforms.uBloom.value as number) === s.bloom &&
@@ -192,15 +202,25 @@ export function DeepSpace() {
       )
         return;
       dirty = false;
+      const spinChanged = uniforms.a.value !== s.spin;
+      if (spinChanged) {
+        const rInLive = isco(s.spin);
+        uniforms.a.value = s.spin;
+        uniforms.horizonRadius.value = horizon(s.spin);
+        uniforms.innerRadius.value = rInLive;
+        uniforms.fluxMax.value = diskFluxMax(rInLive);
+      }
       uniforms.uTempPeak.value = s.tempPeak;
-      uniforms.uJet.value = s.jet;
+      uniforms.uJet.value = effJet;
       uniforms.uBeaming.value = s.beaming;
       uniforms.uDiskOuter.value = s.diskOuter;
       (finish.uniforms.uBloom.value as number) = s.bloom;
       (finish.uniforms.uExposure.value as number) = s.exposure;
       uniforms.time.value = t * 12;
       uniforms.azimuth.value = state.angle;
-      if (uniforms.elevation.value !== state.tilt) uniforms.shadowX.value = shadowCenter(state.tilt);
+      if (uniforms.elevation.value !== state.tilt || spinChanged) {
+        uniforms.shadowX.value = shadowCenter(state.tilt, s.spin);
+      }
       uniforms.elevation.value = state.tilt;
       uniforms.scale.value = scale;
       quad.material = mat;
@@ -230,15 +250,15 @@ export function DeepSpace() {
     (camera.current.zoom = T.MathUtils.clamp(camera.current.zoom * factor, 0.4, 2.6));
 
   /* ---------- live physics dossier ---------- */
-  const axes = useMemo(() => shadowAxes(spin), []);
-  const rIn = useMemo(() => isco(spin), []);
-  const rPeak = useMemo(() => diskPeakRadius(rIn), []);
+  const axes = useMemo(() => shadowAxes(spin), [spin]);
+  const rIn = useMemo(() => isco(spin), [spin]);
+  const rPeak = useMemo(() => diskPeakRadius(rIn), [rIn]);
   const tPeakActual = useMemo(() => diskTemperature(rPeak, rIn, tempPeak), [rPeak, rIn, tempPeak]);
   const tOuter = useMemo(() => diskTemperature(diskOuter, rIn, tempPeak), [diskOuter, rIn, tempPeak]);
   const innerSwatch = useMemo(() => blackbodySwatch(tPeakActual), [tPeakActual]);
   const outerSwatch = useMemo(() => blackbodySwatch(tOuter), [tOuter]);
-  const pBz = useMemo(() => jetPower(spin), []);
-  const lBz = useMemo(() => jetLuminosity(spin), []);
+  const pBz = useMemo(() => jetPower(spin), [spin]);
+  const lBz = useMemo(() => jetLuminosity(spin), [spin]);
   const iscoHours = (period(rIn, spin) * massSeconds) / 3600;
 
   const Row = ({ k, v, accent }: { k: string; v: string; accent?: string }) => (
@@ -386,6 +406,16 @@ export function DeepSpace() {
             </button>
             <div className="mx-auto grid max-w-5xl grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3 lg:grid-cols-4">
               <Slider
+                label="Spin a*"
+                value={spin}
+                min={0}
+                max={0.999}
+                step={0.001}
+                display={spin < 0.005 ? "0.000 (Schwarzschild)" : spin.toFixed(3)}
+                onChange={setSpin}
+                hint="Dimensionless Kerr spin: 0 = circular Schwarzschild shadow, 0.999 = D-shaped extremal Kerr"
+              />
+              <Slider
                 label="Disk peak T"
                 value={tempPeak}
                 min={3000}
@@ -471,6 +501,7 @@ export function DeepSpace() {
               <button onClick={() => Object.assign(camera.current, { angle: 0, tilt: 0.14, zoom: 1 })}>Reset</button>
               <button
                 onClick={() => {
+                  setSpin(defaultSpin);
                   setTempPeak(9750);
                   setJet(1);
                   setBeaming(1.4);
