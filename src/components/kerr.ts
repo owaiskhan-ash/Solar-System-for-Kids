@@ -17,15 +17,18 @@ const LUT_LOG_SPAN = Math.log2(BLACKBODY_LUT_MAX) - Math.log2(BLACKBODY_LUT_MIN)
 // angular unit vector in a frame with the radial frame-drag term removed.
 // This avoids dividing by sin(theta)^2 when crossing the polar axis.
 //
-// PHYSICAL MODE ONLY — tuned for speed and a light GPU footprint:
-//  * One shading path (no cinematic branch, no map modes, no layer masks).
-//  * No supersampling pass: a single trace per pixel. The photon ring is
-//    softened by the bloom pass instead of 8 extra full ray traces.
-//  * Two stellar depth layers instead of three.
-//  * The post pass runs one bloom pyramid and skips the wide lens scatter.
+// Upgraded physical + cinematic renderer:
 //  * True blackbody colour from a 256x1 log-spaced LUT (Planck x CIE 1931),
-//    Shakura-Sunyaev / Novikov-Thorne temperature profile, g^4 beaming, and a
-//    Blandford-Znajek jet accumulated along the same geodesics.
+//    Shakura-Sunyaev / Novikov-Thorne temperature profile, and g^4 beaming.
+//  * Fixed outer disk clip (uses live uDiskOuter instead of hard-coded 32 r_g).
+//  * Flared 3D volumetric plasma slab around the equatorial midplane so
+//    edge-on views show real glowing thickness & translucent layered haze.
+//  * Adaptive 4-tap supersampling exclusively around the critical curve /
+//    photon ring for silky-sharp anti-aliasing with minimal GPU cost.
+//  * Physically asymmetric Blandford-Znajek jet (signed Doppler beaming) with
+//    a blue-white synchrotron spine and warm violet-amber sheath.
+//  * Spiral-sheared disk turbulence, 3-layer lensed starfield, richer
+//    galactic dust lanes, and a subtle horizontal anamorphic glint.
 export const rayShader = `
 uniform vec2 resolution;
 uniform float shadowX;
@@ -55,39 +58,43 @@ float noise(vec2 p){
 }
 
 // Sample a stationary 3D population along the outgoing geodesic.
-// Each cubic cell contains a candidate point, confined away from its edges.
 // Angular star profiles vary continuously across the sky without a UV seam.
 vec3 stars(vec3 direction,float depth,float seed){
   vec3 p=direction*depth+seed;
   vec3 cell=floor(p);
   vec2 id=cell.xy+vec2(47.,137.)*cell.z;
   float mag=hash(id);
-  if(mag<.72)return vec3(0.);
+  if(mag<.70)return vec3(0.);
   vec3 center=.25+.5*vec3(hash(id+11.),hash(id+31.),hash(id+71.));
   vec3 offset=fract(p)-center;
   float d2=dot(offset,offset);
-  float power=pow((mag-.72)/.28,5.);
-  vec3 tint=mix(vec3(.47,.66,1.),vec3(1.,.81,.57),hash(id+43.));
-  return tint*(.12+power)*(exp(-d2*230.)+.036*exp(-d2*85.))*(1.-smoothstep(.036,.0625,d2));
+  float power=pow((mag-.70)/.30,5.);
+  vec3 tint=mix(vec3(.46,.68,1.),vec3(1.,.82,.56),hash(id+43.));
+  return tint*(.12+power)*(exp(-d2*235.)+.038*exp(-d2*85.))*(1.-smoothstep(.036,.0625,d2));
 }
 
-// Faint galactic plane with dark dust lanes, tilted relative to the spin axis.
+// Galactic plane with high-contrast dark dust lanes so Einstein-ring lensing pops.
 vec3 galaxy(vec3 n){
   const vec3 bandN=vec3(0.3053,0.8391,-0.4503);
   float d=dot(n,bandN);
-  float band=exp(-d*d*11.0);
+  float band=exp(-d*d*10.5);
   float ang=atan(n.z,n.x);
-  // Seamless 2-D noise around the great circle (no atan wrap seam).
   float ca=cos(ang), sa=sin(ang);
-  float dust=noise(vec2(ca*4.2+10.,sa*4.2+10.))*.62+noise(vec2(ca*11.+4.,sa*11.+4.))*.38;
-  float lane=smoothstep(.44,.78,dust);
-  vec3 warm=vec3(.062,.049,.035);
-  vec3 cool=vec3(.030,.036,.058);
+  float dust=noise(vec2(ca*4.4+10.,sa*4.4+10.))*.56
+            +noise(vec2(ca*11.5+4.,sa*11.5+4.))*.30
+            +noise(vec2(ca*24.+1.,sa*24.+1.))*.14;
+  float lane=smoothstep(.40,.74,dust);
+  vec3 warm=vec3(.076,.056,.038);
+  vec3 cool=vec3(.032,.042,.072);
   vec3 c=mix(cool,warm,.5+.5*sin(ang*2.3));
-  return c*band*(.55+.95*dust)*(1.-.60*lane);
+  return c*band*(.55+1.10*dust)*(1.-.74*lane);
 }
 vec3 space(vec3 n){
-  return vec3(.00024,.00045,.0011)+stars(n,60.,12.)+.52*stars(n,104.,6.)+galaxy(n);
+  return vec3(.00022,.00042,.00105)
+    +stars(n,58.,12.)
+    +.56*stars(n,102.,6.)
+    +.32*stars(n,162.,29.)
+    +galaxy(n);
 }
 
 // ---------- Blackbody colour from the GPU LUT ----------
@@ -119,17 +126,15 @@ float drag(float u,float l){
   return a*u*(2.-a*l*u)/max(1.-2.*u+a*a*u*u,.00001);
 }
 
-// Visible knots of emitting gas at fixed guiding radii. Track each
-// orbit in coordinate time, independent of the turbulence crossfade.
+// Visible knots of emitting gas at fixed guiding radii.
 float tracers(float r,float phi,float pixel){
   float sum=0.;
-  // Invert the quadratic spacing and evaluate only nearby annuli.
   float nearest=floor((sqrt(max(.09,.09+.368*(r-innerRadius-.24)))-.30)/.184);
   for(int i=-1;i<=1;i++){
     float j=nearest+float(i);
     if(j<0.||j>=14.)continue;
     float orbit=innerRadius+.24+.30*j+.092*j*j;
-    float width=.019+.005*orbit;
+    float width=.018+.005*orbit;
     float sigma=sqrt(width*width+.18*pixel*pixel);
     float dr=(r-orbit)/sigma;
     if(abs(dr)>3.)continue;
@@ -139,69 +144,100 @@ float tracers(float r,float phi,float pixel){
     float idx=mod(floor(pos),count);
     float seed=hash(vec2(idx,j));
     float arc=(fract(pos)-.25-.5*seed)*orbit*TAU/count;
-    float along=arc/(sigma*2.4);
-    sum+=exp(-.5*(dr*dr+along*along))*width/sigma*(.4+2.*seed);
+    float along=arc/(sigma*4.6);
+    sum+=exp(-.5*(dr*dr+along*along))*width/sigma*(.30+1.25*seed);
   }
   return sum;
 }
-// Two finite-lived pattern layers prevent unbounded Keplerian shear.
+
+// Spiral-sheared plasma turbulence with darker dust-lane contrast.
 float gas(float r,float phi,float t,float footprint){
-  float phase=phi-t/(r*sqrt(r)+a);
+  float omega=1./(r*sqrt(r)+a);
+  float phase=phi-t*omega;
   vec2 p=vec2(cos(phase),sin(phase))*r;
-  float eddy=noise(p*1.4)+.48*noise(p*3.1);
-  float x=r+.18*eddy+.07*sin(phase*6.+r*1.2);
-  float bands=noise(vec2(x*3.,eddy))-.5;
-  float threads=noise(vec2(x*14.,eddy*2.))-.5;
-  return .52+.46*eddy+.65*bands*(1.-smoothstep(.05,.4,footprint))
-         +.42*threads*(1.-smoothstep(.012,.09,footprint));
+  float eddy=noise(p*1.45)+.48*noise(p*3.2);
+  // Subtle two-arm logarithmic magneto-rotational spiral wave
+  float spiral=.5+.5*sin(phase*2.+log(max(r,1.1))*5.2+.7*eddy);
+  float x=r+.19*eddy+.07*sin(phase*6.+r*1.25);
+  float bands=noise(vec2(x*3.2,eddy))-.5;
+  float threads=noise(vec2(x*15.,eddy*2.1))-.5;
+  float dustLane=smoothstep(.16,.58,abs(bands));
+  float base=.48+.42*eddy+.24*spiral;
+  base+=.68*bands*(1.-smoothstep(.05,.42,footprint));
+  base+=.44*threads*(1.-smoothstep(.012,.095,footprint));
+  return max(.06,base*(.76+.28*dustLane));
 }
 
-// ---------- Accretion disk: blackbody colour + relativistic beaming ----------
-vec3 disk(float r,float phi,float l,float pixel){
+// ---------- Accretion disk midplane: blackbody colour + relativistic beaming ----------
+vec3 disk(float r,float phi,float l,float pixel,float diskOuter){
   float g=shiftG(r,l);
   float Tem=diskTemp(r);
   float Tobs=max(Tem*g,700.);
   vec3 chroma=blackbody(Tobs);
+  // Slight relativistic cyan-white boost on the approaching limb & deep amber tail on receding
+  chroma=mix(chroma,vec3(.78,.90,1.),smoothstep(1.12,1.65,g)*.32);
+  chroma=mix(chroma,vec3(1.,.44,.16),smoothstep(.76,.38,g)*.22);
   float t=mod(time,180.);
   float f=mix(gas(r,phi,t,pixel),gas(r,phi,t-180.,pixel),smoothstep(0.,180.,t));
   float knots=tracers(r,phi,pixel);
-  float heat=pow(6./r,.75)*pow(max(0.,1.-sqrt(innerRadius/r)),.25)*(1.-smoothstep(18.,uDiskOuter,r));
-  // Bolometric intensity transforms as g^4 (relativistic beaming).
-  float intensity=pow(g,4.*uBeaming)*heat*heat*(f*f+knots)*2.45;
-  // Saturated cores bleach toward white, as a real photosphere does.
-  chroma=mix(chroma,vec3(1.,.97,.93),smoothstep(.9,2.1,intensity)*.55);
-  // Compress highlights after computing the bolometric shift.
-  return chroma*(intensity/(1.+.28*intensity));
+  float fadeStart=max(innerRadius+4.,diskOuter*.56);
+  float heat=pow(6./r,.75)*pow(max(0.,1.-sqrt(innerRadius/r)),.25)*(1.-smoothstep(fadeStart,diskOuter,r));
+  float intensity=pow(g,4.*uBeaming)*heat*heat*(f*f+knots)*2.65;
+  chroma=mix(chroma,vec3(1.,.98,.95),smoothstep(1.0,2.4,intensity)*.52);
+  return chroma*(intensity/(1.+.26*intensity));
 }
 
-// ---------- Blandford-Znajek relativistic jet ----------
-// Magnetically collimated Poynting flux in a funnel about the spin axis.
-// Collimation is parabolic near the horizon and conical further out.
+// ---------- Flared 3D volumetric plasma slab around the equatorial plane ----------
+vec3 diskVolume(float r,float absZ,float phi,float l,float diskOuter){
+  float H=.125*pow(max(r/6.,.2),1.15);
+  float zNorm=absZ/max(H,.02);
+  if(zNorm>2.6)return vec3(0.);
+  float vert=exp(-zNorm*zNorm*2.6);
+  float g=shiftG(r,l);
+  float Tobs=max(diskTemp(r)*g*.88,750.);
+  vec3 chroma=blackbody(Tobs);
+  float omega=1./(r*sqrt(r)+a);
+  float phase=phi-time*omega;
+  vec2 p=vec2(cos(phase),sin(phase))*r*.95;
+  float turb=.48+.52*noise(p*1.6+vec2(0.,absZ*3.5));
+  float fadeStart=max(innerRadius+4.,diskOuter*.56);
+  float radial=pow(6./r,.85)*smoothstep(innerRadius,innerRadius+.6,r)*(1.-smoothstep(fadeStart,diskOuter,r));
+  float density=vert*radial*turb*pow(g,3.2*uBeaming)*.55;
+  return chroma*density;
+}
+
+// ---------- Asymmetric Blandford-Znajek relativistic jet ----------
 float jetCone(float r){
   float t=clamp((r-1.30)/26.0,0.,1.);
-  return mix(.022,.105,pow(t,.60));
+  return mix(.024,.108,pow(t,.58));
 }
-float jetDensity(float r,float m,float phi){
+// Returns vec2(spineDensity, sheathDensity) so spine glows cyan-white & sheath glows amber-violet.
+vec2 jetDensity(float r,float m,float phi,float obsSin){
   float sinT=sqrt(max(0.,1.-m*m));
-  float rho=r*sinT;              // perpendicular distance from the spin axis
-  float Rj=r*jetCone(r);         // funnel radius at this r
-  if(rho>Rj)return 0.;
-  // Soft Gaussian spine with a faint sheath.
+  float rho=r*sinT;
+  float Rj=r*jetCone(r);
+  if(rho>Rj)return vec2(0.);
   float u=rho/Rj;
-  float core=exp(-2.4*u*u)*.92+.16*exp(-.55*u*u);
+  float core=exp(-3.2*u*u)*.96;
+  float sheath=.30*exp(-.68*u*u);
   // Frame dragging winds the poloidal field lines into a tight helix.
-  float twist=.60+.40*sin(phi*2.+log(max(r,1.02))*4.2-time*.30);
-  // Shock knots travelling down the jet.
-  float knot=.66+.34*sin(log(max(r,1.02))*7.5-time*.75);
-  // Relativistic beaming, normalised to the transverse (unboosted) value.
-  float beta=.985;
+  float twist=.58+.42*sin(phi*2.+log(max(r,1.02))*4.4-time*.34);
+  // Moving shock knots travelling outward down the jet.
+  float knot=.64+.36*sin(log(max(r,1.02))*7.8-time*.82);
+  // Signed relativistic Doppler beaming (approaching jet blazes, counter-jet dims naturally).
+  float beta=.94;
   float gamma=1./sqrt(1.-beta*beta);
-  float delta=1./(gamma*(1.-beta*abs(m)));
-  float beam=pow(min(delta*gamma,3.0),2.6)*(.55+1.45*uBeaming);
-  return core*twist*knot*beam*pow(2.2/r,1.65);
+  float cosView=clamp(sign(m)*obsSin,-1.,1.);
+  float delta=1./(gamma*(1.-beta*cosView));
+  float beam=pow(min(delta*gamma,3.2),2.4)*(.48+1.25*uBeaming);
+  float falloff=pow(2.2/r,1.62);
+  return vec2(core,sheath)*twist*knot*beam*falloff;
 }
 
-vec3 trace(vec2 xy,float pixel){
+// Returns vec4(linearRGB, nearRingFlag) for adaptive photon-ring supersampling.
+vec4 trace(vec2 xy,float pixel,float jitter){
+  float diskOuter=max(uDiskOuter,innerRadius+2.0);
+  float minU=1./diskOuter;
   float m=sin(elevation),c=cos(elevation),l=-xy.x*c;
   float Q=xy.y*xy.y+(xy.x*xy.x-a*a)*m*m;
   float K=Q+(l-a)*(l-a),D=Q+l*l;
@@ -209,39 +245,53 @@ vec3 trace(vec2 xy,float pixel){
   vec4 x=vec4(0.,c,0.,m),v=vec4(1.,-xy.y*m,xy.x,xy.y*c);
   float phi=azimuth,through=1.;
   vec3 light=vec3(0.);
-  float jetAcc=0.;
+  vec2 jetAcc=vec2(0.);
+  float maxU=0.;
+  int crossings=0;
+
   for(int i=0;i<480;i++){
-    // Fourth-order Runge-Kutta-Nystrom for x''=force(x).
+    float stepH=(i==0)?h*(.70+.60*jitter):h;
     vec4 prev=x;
     vec4 f0=force(x,D,K,Q);
-    vec4 mid=x+.5*h*v+h*h*.125*f0;
+    vec4 mid=x+.5*stepH*v+stepH*stepH*.125*f0;
     vec4 fm=force(mid,D,K,Q);
-    vec4 end=x+h*v+.5*h*h*fm;
+    vec4 end=x+stepH*v+.5*stepH*stepH*fm;
     vec4 fe=force(end,D,K,Q);
-    x+=h*v+h*h/6.*(f0+2.*fm);
-    v+=h/6.*(f0+4.*fm+fe);
-    float turn=-h/6.*(drag(prev.x,l)+4.*drag(mid.x,l)+drag(x.x,l));
+    x+=stepH*v+stepH*stepH/6.*(f0+2.*fm);
+    v+=stepH/6.*(f0+4.*fm+fe);
+    float turn=-stepH/6.*(drag(prev.x,l)+4.*drag(mid.x,l)+drag(x.x,l));
+    maxU=max(maxU,x.x);
 
-    // Relativistic jet: optically-thin emission accumulated along the geodesic.
-    if(uJet>.001){
-      float rj=1./max(x.x,1e-4);
-      if(rj>1.45&&rj<520.){
-        jetAcc+=jetDensity(rj,x.w,phi)*uJet*h*rj*rj*.0069;
-      }
+    float rCur=1./max(x.x,1e-4);
+
+    // Relativistic asymmetric jet accumulated along the geodesic.
+    if(uJet>.001 && rCur>1.45 && rCur<520.){
+      jetAcc+=jetDensity(rCur,x.w,phi,m)*uJet*stepH*rCur*rCur*.0072;
     }
 
+    // Subtle 3D volumetric flared plasma slab around the midplane.
+    if(x.x>minU && x.x<1./innerRadius && abs(x.w)<0.22){
+      float absZ=abs(x.w)*rCur;
+      float ds=stepH*rCur;
+      vec3 vol=diskVolume(rCur,absZ,phi,l,diskOuter)*min(ds,1.4)*.38;
+      light+=through*vol;
+      through*=exp(-length(vol)*.22);
+    }
+
+    // Razor-sharp equatorial disk crossing (uses live diskOuter, fixing 32 r_g clip!).
     if(prev.w*x.w<0.){
+      crossings+=1;
       float w=prev.w/(prev.w-x.w);
-      // Refine the equatorial crossing using the same curvature as the hit.
-      float bend=.5*h*h*fm.w;
+      float bend=.5*stepH*stepH*fm.w;
       w=clamp(w-(mix(prev.w,x.w,w)+bend*w*(w-1.))/(x.w-prev.w+bend*(2.*w-1.)),0.,1.);
-      vec4 hit=mix(prev,x,w)+.5*h*h*w*(w-1.)*fm;
-      if(hit.x>1./32. && hit.x<1./innerRadius){
+      vec4 hit=mix(prev,x,w)+.5*stepH*stepH*w*(w-1.)*fm;
+      if(hit.x>minU && hit.x<1./innerRadius){
         float r=1./hit.x;
         float angle=phi+w*turn+atan(hit.z,hit.y);
         float footprint=pixel*r/max(1.,length(xy));
-        light+=through*disk(r,angle,l,footprint);
-        through*=1.-.84*smoothstep(innerRadius,innerRadius+.35,r)*(1.-smoothstep(18.,uDiskOuter,r));
+        float fadeStart=max(innerRadius+4.,diskOuter*.56);
+        light+=through*disk(r,angle,l,footprint,diskOuter);
+        through*=1.-.84*smoothstep(innerRadius,innerRadius+.35,r)*(1.-smoothstep(fadeStart,diskOuter,r));
       }
     }
     if(x.x>=1./horizonRadius)break;
@@ -255,14 +305,33 @@ vec3 trace(vec2 xy,float pixel){
     }
     phi+=turn;
   }
-  // Jet emission sits in front of the shadow.
-  light+=vec3(.865,.650,.510)*jetAcc;
-  return light;
+
+  // Dual-tone synchrotron jet: blazing blue-white inner spine + warm violet-amber sheath
+  vec3 jetColor=vec3(.62,.84,1.)*jetAcc.x+vec3(.95,.54,.44)*jetAcc.y;
+  light+=jetColor;
+
+  // Flag rays hugging the critical curve / photon ring (multi-crossing or grazing photon sphere)
+  float nearRing=(crossings>=2 || (maxU>0.28 && maxU<1./horizonRadius)) ? 1. : 0.;
+  return vec4(light,nearRing);
 }
+
 void main(){
   float pixel=scale/min(resolution.x,resolution.y);
-  vec2 plane=(gl_FragCoord.xy-.5*resolution)*pixel;
-  vec3 color=trace(plane+vec2(shadowX,0.),pixel);
+  vec2 center=gl_FragCoord.xy-.5*resolution;
+  vec2 base=center*pixel+vec2(shadowX,0.);
+  float jitter=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+  vec4 primary=trace(base,pixel,jitter);
+  vec3 color=primary.rgb;
+
+  // Adaptive 4-tap rotated-grid supersampling strictly near the razor-thin photon ring
+  if(primary.a>0.5){
+    float o=.28*pixel;
+    vec3 s1=trace(base+vec2( o, o*.5),pixel,fract(jitter+.25)).rgb;
+    vec3 s2=trace(base+vec2(-o, o*.5),pixel,fract(jitter+.50)).rgb;
+    vec3 s3=trace(base+vec2( o*.5,-o),pixel,fract(jitter+.75)).rgb;
+    color=.25*(color+s1+s2+s3);
+  }
+
   gl_FragColor=vec4(sqrt(clamp(color/6.,0.,1.)),1.);
 }`;
 
@@ -289,7 +358,7 @@ void main(){
   vec2 dirc=uv-.5;
   float r2=dot(dirc,dirc);
 
-  // Lateral chromatic aberration grows toward the frame edge (2 extra fetches).
+  // Lateral chromatic aberration grows toward the frame edge.
   float ca=uAberration*r2;
   vec3 color;
   color.r=sampleLight(uv+dirc*ca,0.).r;
@@ -301,18 +370,29 @@ void main(){
   for(int i=0;i<6;i++){
     float a=float(i)*1.04719755;
     vec2 d=vec2(cos(a),sin(a))*px;
-    bloom+=.013*sampleLight(uv+d*3.,2.)+.014*sampleLight(uv+d*12.,4.)+.006*sampleLight(uv+d*45.,6.);
+    bloom+=.013*sampleLight(uv+d*3.,2.)+.015*sampleLight(uv+d*12.,4.)+.007*sampleLight(uv+d*46.,6.);
   }
+
+  // Subtle horizontal anamorphic glint across bright approaching-limb plasma.
+  vec3 streak=vec3(0.);
+  for(int j=1;j<=4;j++){
+    float f=float(j);
+    float w=exp(-f*0.58)*.022;
+    vec2 off=vec2(f*26.*px.x,0.);
+    vec3 hl=max(sampleLight(uv+off,4.)+sampleLight(uv-off,4.)-vec3(1.1),vec3(0.));
+    streak+=hl*w;
+  }
+  bloom+=streak*vec3(.88,.94,1.08);
   color+=bloom*uBloom;
 
   color*=uExposure;
-  color*=1.-.58*r2;
+  color*=1.-.56*r2;
   color=aces(color);
   color=pow(max(color,0.),vec3(.454545));
 
   // Gentle filmic saturation lift.
   float lum=dot(color,vec3(.299,.587,.114));
-  color=clamp(mix(vec3(lum),color,1.07),0.,1.);
+  color=clamp(mix(vec3(lum),color,1.09),0.,1.);
 
   float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
   color+=(grain-.5)*uGrain/255.;
