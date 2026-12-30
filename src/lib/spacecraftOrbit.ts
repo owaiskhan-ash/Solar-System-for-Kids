@@ -65,6 +65,11 @@ const CASSINI_A_KM = 450_000;
 const CASSINI_PERIOD_DAYS = 3.56;
 const SATURN_TILT_RAD = 26.73 * DEG;
 
+// Galileo representative historic Jupiter equatorial tour orbit: a = 1,400,000 km -> exact Kepler T = 10.67 days
+const GALILEO_A_KM = 1_400_000;
+const GALILEO_PERIOD_DAYS = 10.67;
+const JUPITER_TILT_RAD = 3.13 * DEG;
+
 /* ------------------------------------------------------------------ */
 /*  Per-spacecraft orbit configuration                                 */
 /* ------------------------------------------------------------------ */
@@ -128,11 +133,28 @@ export const SPACECRAFT_CFG: Record<ProbeId, SpacecraftConfig> = {
     fallbackHelio: { kind: "helio", a: 1.07, e: 0.06, i: 0.5, node: 100.0, peri: 200.0, L0: 250.0, period: 404.29 },
   },
 
-  // Historic Deep-Space Probes (4)
+  // Historic Deep-Space Probes (6)
   voyager: { id: "voyager", kind: "escape", nearBody: null, baseR: 1.15, trueR: 0.021 },
   cassini: { id: "cassini", kind: "planetOrbit", nearBody: "saturn", ringPeriodDays: CASSINI_PERIOD_DAYS, baseR: 1.25, trueR: 0.022 },
   juno: { id: "juno", kind: "planetOrbit", nearBody: "jupiter", ringPeriodDays: JUNO_PERIOD_DAYS, baseR: 1.48, trueR: 0.028 },
   newhorizons: { id: "newhorizons", kind: "escape", nearBody: null, baseR: 0.72, trueR: 0.011 },
+  parker: {
+    id: "parker",
+    kind: "helio",
+    nearBody: null,
+    baseR: 0.65,
+    trueR: 0.012,
+    // Post-7th Venus flyby (q = 0.0459 AU, Q = 0.727 AU -> a = 0.3865 AU, e = 0.8812, P = 87.77 d)
+    fallbackHelio: { kind: "helio", a: 0.3865, e: 0.8812, i: 3.4, node: 40.0, peri: 155.0, L0: 20.0, period: 87.77 },
+  },
+  galileo: {
+    id: "galileo",
+    kind: "planetOrbit",
+    nearBody: "jupiter",
+    ringPeriodDays: GALILEO_PERIOD_DAYS,
+    baseR: 1.32,
+    trueR: 0.024,
+  },
 };
 
 /* ------------------------------------------------------------------ */
@@ -392,6 +414,14 @@ export function probeHelioPosition(
     }
     const jupiter = BODY_BY_ID.get("jupiter")!;
     if (jupiter.orbit.kind === "helio") helioPosition(jupiter.orbit, days, _parentHelio, trueScale);
+    if (id === "galileo") {
+      const r = trueScale ? kmToTrueUnits(GALILEO_A_KM) : jupiter.radius * ps * 3.1;
+      const a = (((days - EPOCH_DAYS) * 360) / GALILEO_PERIOD_DAYS) * DEG;
+      const cx = Math.cos(a) * r;
+      const cz = -Math.sin(a) * r;
+      _loc.set(cx * Math.cos(JUPITER_TILT_RAD), cx * Math.sin(JUPITER_TILT_RAD), cz);
+      return out.copy(_parentHelio).add(_loc);
+    }
     const r = trueScale ? kmToTrueUnits(JUNO_A_KM) : jupiter.radius * ps * 2.4;
     const a = (((days - EPOCH_DAYS) * 360) / JUNO_PERIOD_DAYS) * DEG;
     _loc.copy(JUNO_U0).multiplyScalar(Math.cos(a)).addScaledVector(JUNO_V0, Math.sin(a)).multiplyScalar(r);
@@ -578,6 +608,18 @@ export function getSpacecraftOrbitPoints(id: ProbeId, days: number, trueScale: b
       const r = trueScale ? kmToTrueUnits(CASSINI_A_KM) : parent.radius * ps * 4.6;
       const cosT = Math.cos(SATURN_TILT_RAD);
       const sinT = Math.sin(SATURN_TILT_RAD);
+      for (let i = 0; i <= steps; i++) {
+        const a = (i / steps) * TWO_PI;
+        const cx = Math.cos(a) * r;
+        const cz = -Math.sin(a) * r;
+        pts.push(pHelio.clone().add(new THREE.Vector3(cx * cosT, cx * sinT, cz)));
+      }
+      return pts;
+    }
+    if (id === "galileo") {
+      const r = trueScale ? kmToTrueUnits(GALILEO_A_KM) : parent.radius * ps * 3.1;
+      const cosT = Math.cos(JUPITER_TILT_RAD);
+      const sinT = Math.sin(JUPITER_TILT_RAD);
       for (let i = 0; i <= steps; i++) {
         const a = (i / steps) * TWO_PI;
         const cx = Math.cos(a) * r;

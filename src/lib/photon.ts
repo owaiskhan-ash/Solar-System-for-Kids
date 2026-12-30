@@ -143,6 +143,7 @@ interface Flight {
   endAu: number;
   endLabel: string;
   milestones: PhotonMilestone[];
+  recentBodyId: string;
   earthTime: number;
   earthDistanceKm: number;
   elapsed: number;
@@ -178,6 +179,7 @@ export const usePhoton = create<Flight>((set, get) => ({
   endAu: DEFAULT_END_AU,
   endLabel: "Voyager 1",
   milestones: [],
+  recentBodyId: "sun",
   earthTime: 0,
   earthDistanceKm: AU_KM,
   elapsed: 0,
@@ -196,7 +198,7 @@ export const usePhoton = create<Flight>((set, get) => ({
     // Photon journey ONLY operates in 1:1 true scale.
     // Keep all Exploration view overlays (labels, orbits, gravity grid, focus) intact.
     useStore.setState({ trueScale: true, paused: true });
-    set({ ...route(epoch), active: true, follow: true, alignPlanets: true, camAngle: "chase", paused: false, speed: 1 });
+    set({ ...route(epoch), active: true, follow: true, alignPlanets: true, camAngle: "chase", paused: false, speed: 1, recentBodyId: "sun" });
     get().seek(0);
   },
   exit(restoreScale = true) {
@@ -208,7 +210,7 @@ export const usePhoton = create<Flight>((set, get) => ({
       );
       hasSnapshot = false;
     }
-    set({ active: false, follow: false, alignPlanets: false });
+    set({ active: false, follow: false, alignPlanets: false, recentBodyId: "sun" });
   },
   setFollow(follow) {
     set({ follow });
@@ -240,7 +242,12 @@ export const usePhoton = create<Flight>((set, get) => ({
     const distanceKm = SUN_RADIUS_KM + elapsed * C_KM_S;
     const distance = kmToTrueUnits(distanceKm);
     get().position.copy(get().direction).multiplyScalar(distance);
-    set({ elapsed, distanceKm, distance, paused: elapsed >= dur || get().paused });
+    let recentBodyId = "sun";
+    for (const m of get().milestones) {
+      if (elapsed >= m.time) recentBodyId = m.id;
+      else break;
+    }
+    set({ elapsed, distanceKm, distance, recentBodyId, paused: elapsed >= dur || get().paused });
   },
 }));
 

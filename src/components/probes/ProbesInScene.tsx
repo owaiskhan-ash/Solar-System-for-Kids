@@ -14,7 +14,7 @@ import {
   probeHelioPosition,
   probeRadiusUnits,
 } from "@/lib/spacecraftOrbit";
-import { alignedProbePosition } from "@/lib/photon";
+import { alignedProbePosition, usePhoton } from "@/lib/photon";
 import { registry, useStore } from "@/store";
 import { SPHERE_LOW } from "../shared";
 import { createStudioEnv, useMatKit, type MatKit } from "./materials";
@@ -199,6 +199,8 @@ function ProbeUnit({
   const setFocus = useStore((s) => s.setFocus);
   const setHovered = useStore((s) => s.setHovered);
   const showLabels = useStore((s) => s.showLabels);
+  const photonActive = usePhoton((s) => s.active);
+  const recentBodyId = usePhoton((s) => s.recentBodyId);
   const viewMode = useStore((s) => s.viewMode);
   const focus = useStore((s) => s.focus);
   const hovered = useStore((s) => s.hovered);
@@ -326,7 +328,7 @@ function ProbeUnit({
         )}
       </group>
 
-      {viewMode === "orbit" && showLabels && !isFocused && labelWanted ? (
+      {viewMode === "orbit" && showLabels && (photonActive ? probe.id === "voyager" && recentBodyId === "outer" : !isFocused && labelWanted) ? (
         <Html center zIndexRange={[6, 0]} style={{ pointerEvents: "none" }} position={[0, radius * 1.45, 0]}>
           <button
             type="button"

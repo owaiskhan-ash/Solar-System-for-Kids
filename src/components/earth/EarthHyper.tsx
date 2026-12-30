@@ -16,6 +16,7 @@ import {
   spinAngle,
 } from "@/lib/orbit";
 import { clock } from "@/lib/clock";
+import { alignedBodyPosition, usePhoton } from "@/lib/photon";
 import { registry, useStore } from "@/store";
 import {
   EARTH_ATMO_FRAG,
@@ -105,6 +106,8 @@ export function EarthHyperBody({ data }: Props) {
   const focus = useStore((s) => s.focus);
   const showOrbits = useStore((s) => s.showOrbits);
   const showLabels = useStore((s) => s.showLabels);
+  const photonActive = usePhoton((s) => s.active);
+  const recentBodyId = usePhoton((s) => s.recentBodyId);
   const viewMode = useStore((s) => s.viewMode);
   const quality = useStore((s) => s.quality);
   const earthLabels = useStore((s) => s.earthLabels);
@@ -259,15 +262,21 @@ export function EarthHyperBody({ data }: Props) {
       object: groupRef.current,
       getRadius: () => bodyRadiusUnits(d, useStore.getState().trueScale, useStore.getState().planetScale),
       getHelioPosition: (out: THREE.Vector3) =>
-        d.orbit.kind === "helio" ? helioPosition(d.orbit, clock.days, out, useStore.getState().trueScale) : out.set(0, 0, 0),
+        d.orbit.kind === "helio"
+          ? alignedBodyPosition(d, clock.days, out) ? out : helioPosition(d.orbit, clock.days, out, useStore.getState().trueScale)
+          : out.set(0, 0, 0),
       getPosition: (out: THREE.Vector3) => {
-        if (d.orbit.kind === "helio") helioPosition(d.orbit, clock.days, out, useStore.getState().trueScale);
+        if (d.orbit.kind === "helio" && !alignedBodyPosition(d, clock.days, out)) {
+          helioPosition(d.orbit, clock.days, out, useStore.getState().trueScale);
+        }
         return out.sub(sceneOrigin);
       },
       data: d,
     });
     if (groupRef.current) {
-      if (d.orbit.kind === "helio") helioPosition(d.orbit, clock.days, groupRef.current.position, useStore.getState().trueScale);
+      if (d.orbit.kind === "helio" && !alignedBodyPosition(d, clock.days, groupRef.current.position)) {
+        helioPosition(d.orbit, clock.days, groupRef.current.position, useStore.getState().trueScale);
+      }
       tiltRef.current.scale.setScalar(initialRadius);
     }
     return () => {
@@ -313,7 +322,7 @@ export function EarthHyperBody({ data }: Props) {
     const t = state.clock.elapsedTime;
     const g = groupRef.current;
 
-    if (data.orbit.kind === "helio") {
+    if (data.orbit.kind === "helio" && !alignedBodyPosition(data, days, g.position)) {
       helioPosition(data.orbit, days, g.position, ts);
     }
 
@@ -396,7 +405,9 @@ export function EarthHyperBody({ data }: Props) {
     document.body.style.cursor = "auto";
   };
 
-  const labelVisible = viewMode === "orbit" && showLabels && focus !== data.id;
+  const labelVisible = photonActive
+    ? viewMode === "orbit" && showLabels && recentBodyId === data.id
+    : viewMode === "orbit" && showLabels && focus !== data.id;
   const showMarkers = viewMode === "orbit" && focus === "earth" && earthLabels;
 
   return (

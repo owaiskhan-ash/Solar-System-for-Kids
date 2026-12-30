@@ -16,6 +16,7 @@ import {
   spinAngle,
 } from "@/lib/orbit";
 import { clock } from "@/lib/clock";
+import { alignedBodyPosition, usePhoton } from "@/lib/photon";
 import { registry, useStore } from "@/store";
 import { MOON_FRAG, MOON_VERT } from "@/shaders/moon";
 import { prepTexture, SUN_COLOR } from "../shared";
@@ -66,6 +67,7 @@ export function MoonHyperBody({ data, parent }: Props) {
   const setHovered = useStore((s) => s.setHovered);
   const focus = useStore((s) => s.focus);
   const showLabels = useStore((s) => s.showLabels);
+  const photonActive = usePhoton((s) => s.active);
   const viewMode = useStore((s) => s.viewMode);
   const quality = useStore((s) => s.quality);
   const moonGoto = useStore((s) => s.moonGoto);
@@ -151,7 +153,7 @@ export function MoonHyperBody({ data, parent }: Props) {
         // replicate Body.bodyInHelioGroup math (Earth plane tilt is 0).
         const st = useStore.getState();
         if (!p || d.orbit.kind !== "moon" || p.orbit.kind !== "helio") return out.set(0, 0, 0);
-        helioPosition(p.orbit, clock.days, out, st.trueScale);
+        if (!alignedBodyPosition(p, clock.days, out)) helioPosition(p.orbit, clock.days, out, st.trueScale);
         const orbitR = moonOrbitRadiusUnits(d.orbit, p.radius, st.trueScale, st.planetScale);
         moonPosition(d.orbit, orbitR, clock.days, _v);
         return out.add(_v);
@@ -159,7 +161,7 @@ export function MoonHyperBody({ data, parent }: Props) {
       getPosition: (out: THREE.Vector3) => {
         const st = useStore.getState();
         if (!p || d.orbit.kind !== "moon" || p.orbit.kind !== "helio") return out.set(0, 0, 0);
-        helioPosition(p.orbit, clock.days, out, st.trueScale);
+        if (!alignedBodyPosition(p, clock.days, out)) helioPosition(p.orbit, clock.days, out, st.trueScale);
         const orbitR = moonOrbitRadiusUnits(d.orbit, p.radius, st.trueScale, st.planetScale);
         moonPosition(d.orbit, orbitR, clock.days, _v);
         out.add(_v);
@@ -279,7 +281,7 @@ export function MoonHyperBody({ data, parent }: Props) {
   };
 
   const labelVisible =
-    viewMode === "orbit" && showLabels && focus !== data.id && (near || focus === "earth");
+    !photonActive && viewMode === "orbit" && showLabels && focus !== data.id && (near || focus === "earth");
   const showMarkers = viewMode === "orbit" && focus === "moon" && moonLabels;
 
   return (

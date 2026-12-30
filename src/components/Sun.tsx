@@ -8,6 +8,7 @@ import { regions, flareLevel, SUN_BAND_INDEX, SUN_PROMINENCES, SUN_REGIONS, sunL
 import { clock } from "@/lib/clock";
 import { easeInOutCubic, sceneOrigin, spinAngle, SUN_RADIUS, sunRadiusUnits } from "@/lib/orbit";
 import { registry, useStore } from "@/store";
+import { usePhoton } from "@/lib/photon";
 import {
   CHROMOSPHERE_FRAG,
   CHROMOSPHERE_VERT,
@@ -84,6 +85,8 @@ export function Sun() {
   const setFocus = useStore((s) => s.setFocus);
   const setHovered = useStore((s) => s.setHovered);
   const showLabels = useStore((s) => s.showLabels);
+  const photonActive = usePhoton((s) => s.active);
+  const recentBodyId = usePhoton((s) => s.recentBodyId);
   const viewMode = useStore((s) => s.viewMode);
   const focus = useStore((s) => s.focus);
   const trueScale = useStore((s) => s.trueScale);
@@ -408,7 +411,7 @@ export function Sun() {
 
       <pointLight intensity={3.6} decay={0} color="#fff3df" />
 
-      {viewMode === "orbit" && showLabels && focus !== "sun" ? (
+      {viewMode === "orbit" && showLabels && (photonActive ? recentBodyId === "sun" : focus !== "sun") ? (
         <Html center zIndexRange={[5, 0]} style={{ pointerEvents: "none" }} position={labelPos}>
           <button
             type="button"
