@@ -18,6 +18,8 @@ import { Effects } from "./Effects";
 import { FlareTracker, SimulationClock, TourDriver } from "./Simulation";
 import { PovStage } from "./pov/PovStage";
 import { ProbesInScene } from "./probes/ProbesInScene";
+import { HalleyComet } from "./HalleyComet";
+import { Oumuamua } from "./Oumuamua";
 
 const DPR: Record<string, [number, number]> = {
   ultra: [1, 2],
@@ -107,6 +109,8 @@ export function Scene() {
           <SceneReady />
           <HelioRoot>
             <Sun />
+            <HalleyComet />
+            <Oumuamua />
             {flight ? <PhotonFlight /> : null}
             {BODIES.map((b) => (
               <Body key={b.id} data={b} />

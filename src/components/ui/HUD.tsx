@@ -8,6 +8,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ALL_BODIES, BODIES, BODY_BY_ID, SUN_INFO, type BodyData, type BodyInfo } from "@/data/bodies";
 import { getPovEnv } from "@/data/pov";
 import { DEEP_SPACE_PROBES, PROBES, TELESCOPES, type ProbeData } from "@/data/probes";
+import { getHalleyLiveStats, HALLEY_COLOR, HALLEY_ID, HALLEY_INFO, HALLEY_PRESETS } from "@/data/halley";
+import { getOumuamuaLiveStats, OUMUAMUA_COLOR, OUMUAMUA_ID, OUMUAMUA_INFO, OUMUAMUA_PRESETS } from "@/data/oumuamua";
 import { clock, resetClockToNow, simDate } from "@/lib/clock";
 import { AU_MILLION_KM, helioDistanceAu, type HelioOrbit } from "@/lib/orbit";
 import { preloadSpacecraftGltf } from "@/components/probes/ProbeModels";
@@ -83,7 +85,7 @@ interface SearchEntry {
   id: string;
   name: string;
   fullName: string;
-  category: "Star" | "Planet" | "Moon" | "Dwarf Planet" | "Telescope / ISS" | "Probe";
+  category: "Star" | "Planet" | "Moon" | "Dwarf Planet" | "Comet" | "Interstellar" | "Telescope / ISS" | "Probe";
   badge: string;
   color: string;
   keywords: string;
@@ -377,6 +379,24 @@ export function HUD() {
         keywords: `${p.shortName} ${p.name} ${p.orbitBadge} ${p.agency} ${p.category} ${p.keywords.join(" ")}`.toLowerCase(),
       });
     }
+    list.push({
+      id: HALLEY_ID,
+      name: "1P/Halley",
+      fullName: "Halley's Comet (1P/Halley)",
+      category: "Comet",
+      badge: "76 yr",
+      color: HALLEY_COLOR,
+      keywords: "halley comet 1p periodic 1986 2061 giotto tail coma ice retrograde",
+    });
+    list.push({
+      id: OUMUAMUA_ID,
+      name: "1I/'Oumuamua",
+      fullName: "1I/'Oumuamua (A/2017 U1)",
+      category: "Interstellar",
+      badge: "ISO",
+      color: OUMUAMUA_COLOR,
+      keywords: "oumuamua 1i 2017 u1 interstellar hyperbolic eso cigar alien comet asteroid",
+    });
     return list;
   }, []);
 
@@ -848,6 +868,31 @@ export function HUD() {
 
                 <div className="my-0.5 h-px shrink-0 bg-white/[0.08]" />
 
+                <div className="shrink-0 py-0.5">
+                  <NavButton
+                    onInfo={showDetails}
+                    id={HALLEY_ID}
+                    name="1P/Halley"
+                    badge="Comet"
+                    color={HALLEY_COLOR}
+                    active={focus === HALLEY_ID}
+                    onClick={() => { setSheet(null); setFocus(HALLEY_ID); }}
+                    small
+                  />
+                  <NavButton
+                    onInfo={showDetails}
+                    id={OUMUAMUA_ID}
+                    name="1I/'Oumuamua"
+                    badge="ISO"
+                    color={OUMUAMUA_COLOR}
+                    active={focus === OUMUAMUA_ID}
+                    onClick={() => { setSheet(null); setFocus(OUMUAMUA_ID); }}
+                    small
+                  />
+                </div>
+
+                <div className="my-0.5 h-px shrink-0 bg-white/[0.08]" />
+
                 <NavDropdown
                   id="telescopes"
                   title="Telescopes & ISS"
@@ -1228,6 +1273,49 @@ export function HUD() {
         </button>
       )}
 
+      {/* ---------- 1P/Halley Comet Dossier Panel ---------- */}
+      {(!compact || sheet === "Info") && hudCards.info && focus === HALLEY_ID && (compact || panelOpen) && (
+        <aside className="hud-panel pointer-events-auto absolute bottom-20 left-3 right-3 top-auto max-h-[60dvh] overflow-y-auto rounded-none border border-white/12 bg-black/65 p-5 backdrop-blur-xl lg:bottom-auto lg:left-auto lg:right-6 lg:top-1/2 lg:max-h-[82vh] lg:w-[320px] lg:-translate-y-1/2">
+          <HalleyInfoPanel
+            onClose={() => { setSheet(null); setPanelOpen(false); }}
+            onExit={() => { setSheet(null); setFocus(null); }}
+            onViewFromEarth={(days) => {
+              clock.days = days;
+              setSheet(null);
+              enterPov("earth");
+            }}
+          />
+        </aside>
+      )}
+      {(!compact || sheet === "Info") && hudCards.info && focus === HALLEY_ID && !compact && !panelOpen && (
+        <button
+          type="button"
+          onClick={() => setPanelOpen(true)}
+          className="pointer-events-auto absolute right-3 top-1/2 -translate-y-1/2 rounded-none border border-white/10 bg-black/50 px-3 py-2 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-sky-200 backdrop-blur-md transition hover:text-white lg:right-6"
+        >
+          ◂ 1P/Halley
+        </button>
+      )}
+
+      {/* ---------- 1I/'Oumuamua Dossier Panel ---------- */}
+      {(!compact || sheet === "Info") && hudCards.info && focus === OUMUAMUA_ID && (compact || panelOpen) && (
+        <aside className="hud-panel pointer-events-auto absolute bottom-20 left-3 right-3 top-auto max-h-[60dvh] overflow-y-auto rounded-none border border-white/12 bg-black/65 p-5 backdrop-blur-xl lg:bottom-auto lg:left-auto lg:right-6 lg:top-1/2 lg:max-h-[82vh] lg:w-[320px] lg:-translate-y-1/2">
+          <OumuamuaInfoPanel
+            onClose={() => { setSheet(null); setPanelOpen(false); }}
+            onExit={() => { setSheet(null); setFocus(null); }}
+          />
+        </aside>
+      )}
+      {(!compact || sheet === "Info") && hudCards.info && focus === OUMUAMUA_ID && !compact && !panelOpen && (
+        <button
+          type="button"
+          onClick={() => setPanelOpen(true)}
+          className="pointer-events-auto absolute right-3 top-1/2 -translate-y-1/2 rounded-none border border-white/10 bg-black/50 px-3 py-2 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-amber-200 backdrop-blur-md transition hover:text-white lg:right-6"
+        >
+          ◂ 1I/&#39;Oumuamua
+        </button>
+      )}
+
       {/* ---------- Sun, Earth & Mars 4K Inspection Labs ---------- */}
       {(!compact || sheet === "Lab") && <>
       <SunLab />
@@ -1414,6 +1502,241 @@ function SpacecraftScaleComparison({
           );
         })}
       </div>
+    </div>
+  );
+}
+
+
+function HalleyInfoPanel({
+  onClose,
+  onExit,
+  onViewFromEarth,
+}: {
+  onClose: () => void;
+  onExit: () => void;
+  onViewFromEarth: (days: number) => void;
+}) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const h = window.setInterval(() => tick((t) => t + 1), 500);
+    return () => window.clearInterval(h);
+  }, []);
+  const stats = getHalleyLiveStats(clock.days);
+
+  return (
+    <div>
+      <div className="mb-3 flex items-start justify-between gap-2">
+        <div>
+          <div className="font-mono text-[0.5625rem] uppercase tracking-[0.25em] text-sky-300/80">
+            {HALLEY_INFO.subtitle}
+          </div>
+          <h2 className="font-display mt-0.5 text-2xl font-light tracking-[0.06em]" style={{ color: HALLEY_COLOR }}>
+            {HALLEY_INFO.title}
+          </h2>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-none p-1 text-white/40 transition hover:text-white"
+          aria-label="Collapse panel"
+        >
+          {Icon.close}
+        </button>
+      </div>
+
+      <p className="text-[0.8125rem] leading-relaxed text-white/80">{HALLEY_INFO.tagline}</p>
+      <p className="mt-2 text-[0.75rem] leading-relaxed text-white/55">{HALLEY_INFO.intro}</p>
+
+      {/* Date jumps to great apparitions */}
+      <div className="mt-3 grid grid-cols-3 gap-1.5">
+        <button
+          type="button"
+          onClick={() => { clock.days = HALLEY_PRESETS[0].days; tick((t) => t + 1); }}
+          className="rounded-none border border-sky-300/35 bg-sky-400/10 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-sky-100 transition hover:bg-sky-400/20"
+        >
+          1986
+        </button>
+        <button
+          type="button"
+          onClick={() => { clock.days = HALLEY_PRESETS[2].days; tick((t) => t + 1); }}
+          className="rounded-none border border-sky-300/35 bg-sky-400/10 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-sky-100 transition hover:bg-sky-400/20"
+        >
+          2061
+        </button>
+        <button
+          type="button"
+          onClick={() => { resetClockToNow(); tick((t) => t + 1); }}
+          className="rounded-none border border-white/15 bg-white/5 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-white/75 transition hover:bg-white/15"
+        >
+          Now
+        </button>
+      </div>
+
+      {/* Earth Sky POV shortcut */}
+      <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          onClick={() => onViewFromEarth(HALLEY_PRESETS[0].days)}
+          className="rounded-none border border-amber-200/30 bg-amber-300/10 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.12em] text-amber-100 transition hover:bg-amber-300/20"
+        >
+          Earth sky · 1986
+        </button>
+        <button
+          type="button"
+          onClick={() => onViewFromEarth(HALLEY_PRESETS[2].days)}
+          className="rounded-none border border-amber-200/30 bg-amber-300/10 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.12em] text-amber-100 transition hover:bg-amber-300/20"
+        >
+          Earth sky · 2061
+        </button>
+      </div>
+
+      {/* Live orbital telemetry */}
+      <div className="mt-4 rounded-none border border-white/10 bg-white/[0.03] px-3 py-2">
+        <div className="mb-1 flex items-center justify-between font-mono text-[0.5625rem] uppercase tracking-[0.22em] text-sky-200/70">
+          <span>Live comet telemetry</span>
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-300" />
+        </div>
+        <Row k="From Sun (r)" v={`${stats.rAu.toFixed(3)} AU`} />
+        <Row k="From Earth (Δ)" v={`${stats.earthAu.toFixed(3)} AU`} />
+        <Row k="Speed" v={`${stats.speedKmS.toFixed(1)} km/s (${stats.status})`} />
+        <Row k="Activity" v={`${Math.round(stats.activity * 100)}%`} />
+        <Row k="Est. magnitude" v={`${stats.estMag >= 0 ? "+" : ""}${stats.estMag.toFixed(1)}`} />
+        <Row k="Earth view" v={stats.visibility} />
+      </div>
+
+      <div className="mt-4">
+        <div className="mb-1 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/40">Orbital &amp; physical</div>
+        {HALLEY_INFO.specs.map((s) => (
+          <Row key={s.label} k={s.label} v={s.value} />
+        ))}
+      </div>
+
+      <div className="mt-4">
+        <div className="mb-1.5 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/40">Apparition log</div>
+        <ul className="space-y-1.5">
+          {HALLEY_INFO.timeline.map((t) => (
+            <li key={t.date} className="flex gap-2 text-[0.75rem] leading-snug text-white/65">
+              <span className="mt-[6px] h-1 w-1 shrink-0 rounded-full" style={{ background: HALLEY_COLOR }} />
+              <span>
+                <span className="font-mono text-[0.625rem] uppercase tracking-[0.15em] text-white/45">{t.date}</span> · {t.text}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <button
+        type="button"
+        onClick={onExit}
+        className="mt-4 w-full rounded-none border border-white/10 py-2 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/60 transition hover:border-white/40 hover:text-white"
+      >
+        Exit focus · Esc
+      </button>
+    </div>
+  );
+}
+
+
+function OumuamuaInfoPanel({
+  onClose,
+  onExit,
+}: {
+  onClose: () => void;
+  onExit: () => void;
+}) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => tick((v) => v + 1), 500);
+    return () => window.clearInterval(t);
+  }, []);
+  const stats = getOumuamuaLiveStats(clock.days);
+
+  return (
+    <div>
+      <div className="mb-3 flex items-start justify-between gap-2">
+        <div>
+          <div className="font-mono text-[0.5625rem] uppercase tracking-[0.25em] text-amber-300/80">
+            {OUMUAMUA_INFO.subtitle}
+          </div>
+          <h2 className="font-display mt-0.5 text-2xl font-light tracking-[0.06em]" style={{ color: OUMUAMUA_COLOR }}>
+            {OUMUAMUA_INFO.title}
+          </h2>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-none p-1 text-white/40 transition hover:text-white"
+          aria-label="Collapse panel"
+        >
+          {Icon.close}
+        </button>
+      </div>
+
+      <p className="text-[0.8125rem] leading-relaxed text-white/80">{OUMUAMUA_INFO.tagline}</p>
+      <p className="mt-2 text-[0.75rem] leading-relaxed text-white/55">{OUMUAMUA_INFO.intro}</p>
+
+      <div className="mt-3 grid grid-cols-3 gap-1.5">
+        <button
+          type="button"
+          onClick={() => { clock.days = OUMUAMUA_PRESETS[0].days; tick((v) => v + 1); }}
+          className="rounded-none border border-amber-300/35 bg-amber-400/10 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.12em] text-amber-100 transition hover:bg-amber-400/20"
+        >
+          2017 Peri
+        </button>
+        <button
+          type="button"
+          onClick={() => { clock.days = OUMUAMUA_PRESETS[1].days; tick((v) => v + 1); }}
+          className="rounded-none border border-amber-300/35 bg-amber-400/10 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.12em] text-amber-100 transition hover:bg-amber-400/20"
+        >
+          2017 Close
+        </button>
+        <button
+          type="button"
+          onClick={() => { resetClockToNow(); tick((v) => v + 1); }}
+          className="rounded-none border border-white/15 bg-white/5 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.12em] text-white/75 transition hover:bg-white/15"
+        >
+          Now
+        </button>
+      </div>
+
+      <div className="mt-4 rounded-none border border-white/10 bg-white/[0.03] px-3 py-2">
+        <div className="mb-1 flex items-center justify-between font-mono text-[0.5625rem] uppercase tracking-[0.22em] text-amber-200/70">
+          <span>Live interstellar telemetry</span>
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-300" />
+        </div>
+        <Row k="From Sun (r)" v={`${stats.rAu.toFixed(3)} AU`} />
+        <Row k="From Earth (Δ)" v={`${stats.earthAu.toFixed(3)} AU`} />
+        <Row k="Speed" v={`${stats.speedKmS.toFixed(1)} km/s (${stats.status})`} />
+      </div>
+
+      <div className="mt-4">
+        <div className="mb-1 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/40">Physical &amp; orbital</div>
+        {OUMUAMUA_INFO.specs.map((s) => (
+          <Row key={s.label} k={s.label} v={s.value} />
+        ))}
+      </div>
+
+      <div className="mt-4">
+        <div className="mb-1.5 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/40">Encounter log</div>
+        <ul className="space-y-1.5">
+          {OUMUAMUA_INFO.timeline.map((t) => (
+            <li key={t.date} className="flex gap-2 text-[0.75rem] leading-snug text-white/65">
+              <span className="mt-[6px] h-1 w-1 shrink-0 rounded-full" style={{ background: OUMUAMUA_COLOR }} />
+              <span>
+                <span className="font-mono text-[0.625rem] uppercase tracking-[0.15em] text-white/45">{t.date}</span> · {t.text}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <button
+        type="button"
+        onClick={onExit}
+        className="mt-4 w-full rounded-none border border-white/10 py-2 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/60 transition hover:border-white/40 hover:text-white"
+      >
+        Exit focus · Esc
+      </button>
     </div>
   );
 }

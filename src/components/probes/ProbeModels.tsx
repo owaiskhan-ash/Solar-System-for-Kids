@@ -54,7 +54,8 @@ function loadCompressedGltf(id: GlbModelId): Promise<GLTF> {
   const p = (async () => {
     track(id, "start");
     const gz = new Uint8Array(await (await download(MODEL_URLS[id])).arrayBuffer());
-    const ab = (gz.length > 2 && gz[0] === 0x1f && gz[1] === 0x8b ? gunzipSync(gz) : gz).buffer;
+    const bytes = gz.length > 2 && gz[0] === 0x1f && gz[1] === 0x8b ? gunzipSync(gz) : gz;
+    const ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
     const loader = new GLTFLoader(spacecraftLoadingManager);
     const parsed = await new Promise<GLTF>((resolve, reject) => {
       loader.parse(ab as ArrayBuffer, "", resolve, reject);
@@ -462,6 +463,81 @@ function buildUpgradedMaterial(
   return { mat, uvRepeat };
 }
 
+/** Generates triplanar box-projected UVs when a legacy GLB has missing or constant UVs (e.g. Galileo). */
+function ensureBoxUVs(geo: THREE.BufferGeometry, repeat: number): THREE.BufferGeometry {
+  const uv = geo.getAttribute("uv");
+  let needsGen = !uv;
+  if (uv && uv.count > 0) {
+    let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+    const step = Math.max(1, Math.floor(uv.count / 64));
+    for (let i = 0; i < uv.count; i += step) {
+      const u = uv.getX(i), v = uv.getY(i);
+      if (u < minU) minU = u;
+      if (u > maxU) maxU = u;
+      if (v < minV) minV = v;
+      if (v > maxV) maxV = v;
+    }
+    if (maxU - minU < 1e-4 && maxV - minV < 1e-4) needsGen = true;
+  }
+  if (!needsGen) return scaleGeometryUVs(geo, repeat);
+
+  const pos = geo.getAttribute("position");
+  const norm = geo.getAttribute("normal");
+  const cloned = geo.clone();
+  const box = new THREE.Box3().setFromBufferAttribute(pos as THREE.BufferAttribute);
+  const size = new THREE.Vector3();
+  box.getSize(size);
+  const invSpan = 1 / Math.max(size.x, size.y, size.z, 1e-5);
+  const out = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    const x = (pos.getX(i) - box.min.x) * invSpan;
+    const y = (pos.getY(i) - box.min.y) * invSpan;
+    const z = (pos.getZ(i) - box.min.z) * invSpan;
+    const nx = norm ? Math.abs(norm.getX(i)) : 0;
+    const ny = norm ? Math.abs(norm.getY(i)) : 1;
+    const nz = norm ? Math.abs(norm.getZ(i)) : 0;
+    if (nx >= ny && nx >= nz) {
+      out[i * 2] = z * repeat;
+      out[i * 2 + 1] = y * repeat;
+    } else if (nz >= ny && nz >= nx) {
+      out[i * 2] = x * repeat;
+      out[i * 2 + 1] = y * repeat;
+    } else {
+      out[i * 2] = x * repeat;
+      out[i * 2 + 1] = z * repeat;
+    }
+  }
+  cloned.setAttribute("uv", new THREE.BufferAttribute(out, 2));
+  return cloned;
+}
+
+function classifyGalileoPart(geo: THREE.BufferGeometry, origName: string): string {
+  const name = origName.trim();
+  if (name !== "bus:black") return name;
+  const pos = geo.getAttribute("position");
+  if (!pos) return name;
+  const box = new THREE.Box3().setFromBufferAttribute(pos as THREE.BufferAttribute);
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(center);
+  const maxSpan = Math.max(size.x, size.y, size.z);
+  const minSpan = Math.min(size.x, size.y, size.z);
+
+  // Giant 3.16 m parabolic umbrella HGA dish
+  if (size.x > 2500 && size.z > 2500 && size.y < 500) return "galileo:hga_dish";
+  // Long 4+ m magnetometer boom
+  if (maxSpan > 2500 && minSpan < 500) return "galileo:boom";
+  // Central antenna feed mast beneath umbrella
+  if (center.y < -1200 && size.y > 900) return "galileo:mast";
+  // Atmospheric entry probe cone on the back
+  if (center.y > 700 && size.x > 900 && size.z > 900) return "galileo:probe_cone";
+  // 6 spherical propellant tanks (roughly cubic ~570 mm or ~300 mm)
+  const triCount = geo.index ? geo.index.count / 3 : 0;
+  if (triCount === 840 && maxSpan / Math.max(minSpan, 1) < 1.15) return "galileo:tanks";
+  return "bus:black";
+}
+
 function scaleGeometryUVs(geo: THREE.BufferGeometry, factor: number): THREE.BufferGeometry {
   if (factor === 1) return geo;
   const cloned = geo.clone();
@@ -595,8 +671,81 @@ function buildNasaProbeMaterial(
         break;
     }
   } else {
-    // Galileo: replace legacy bright-blue bus, alpha ribs, and zero-metalness brown foil with 4K PBR.
+    // Galileo: replace legacy bright-blue bus, alpha ribs, and flat brown foil with per-part 4K PBR.
     switch (name) {
+      case "galileo:hga_dish":
+        uvRepeat = 3;
+        mat = new THREE.MeshPhysicalMaterial({
+          name,
+          color: new THREE.Color("#e6be6c"),
+          map: k.albedo,
+          normalMap: k.normal,
+          roughnessMap: k.orm,
+          metalnessMap: k.orm,
+          aoMap: k.orm,
+          aoMapIntensity: 0.5,
+          metalness: 0.9,
+          roughness: 0.28,
+          clearcoat: 0.25,
+          clearcoatRoughness: 0.2,
+          normalScale: new THREE.Vector2(0.85, 0.85),
+          envMapIntensity: 1.9,
+          side: THREE.DoubleSide,
+        });
+        break;
+      case "galileo:boom":
+        uvRepeat = 4;
+        mat = new THREE.MeshPhysicalMaterial({
+          name,
+          color: new THREE.Color("#d2d8e2"),
+          normalMap: m.normal,
+          metalness: 0.72,
+          roughness: 0.34,
+          normalScale: new THREE.Vector2(0.35, 0.35),
+          envMapIntensity: 1.7,
+          side: THREE.DoubleSide,
+        });
+        break;
+      case "galileo:mast":
+        uvRepeat = 2;
+        mat = new THREE.MeshPhysicalMaterial({
+          name,
+          color: new THREE.Color("#d4dae2"),
+          metalness: 0.85,
+          roughness: 0.26,
+          clearcoat: 0.25,
+          envMapIntensity: 1.85,
+          side: THREE.DoubleSide,
+        });
+        break;
+      case "galileo:tanks":
+        uvRepeat = 2;
+        mat = new THREE.MeshPhysicalMaterial({
+          name,
+          color: new THREE.Color("#cfd7e4"),
+          normalMap: m.normal,
+          metalness: 0.94,
+          roughness: 0.22,
+          clearcoat: 0.35,
+          clearcoatRoughness: 0.14,
+          normalScale: new THREE.Vector2(0.25, 0.25),
+          envMapIntensity: 2.0,
+          side: THREE.DoubleSide,
+        });
+        break;
+      case "galileo:probe_cone":
+        uvRepeat = 2;
+        mat = new THREE.MeshPhysicalMaterial({
+          name,
+          color: new THREE.Color("#d2cbc0"),
+          normalMap: m.normal,
+          metalness: 0.18,
+          roughness: 0.6,
+          normalScale: new THREE.Vector2(0.4, 0.4),
+          envMapIntensity: 1.15,
+          side: THREE.DoubleSide,
+        });
+        break;
       case "rtga_top:gold_fo":
         uvRepeat = 2.5;
         mat = new THREE.MeshPhysicalMaterial({
@@ -650,14 +799,14 @@ function buildNasaProbeMaterial(
         uvRepeat = 3.5;
         mat = new THREE.MeshPhysicalMaterial({
           name,
-          color: new THREE.Color("#1c2028"),
+          color: new THREE.Color("#363c48"),
           normalMap: f.normal,
-          metalness: 0.62,
-          roughness: 0.38,
+          metalness: 0.72,
+          roughness: 0.36,
           clearcoat: 0.25,
-          clearcoatRoughness: 0.24,
-          normalScale: new THREE.Vector2(0.7, 0.7),
-          envMapIntensity: 1.25,
+          clearcoatRoughness: 0.22,
+          normalScale: new THREE.Vector2(0.65, 0.65),
+          envMapIntensity: 1.5,
           side: THREE.DoubleSide,
         });
         break;
@@ -708,16 +857,23 @@ function GlbTelescopeModel({
       const mesh = obj as THREE.Mesh;
       if (!mesh.isMesh) return;
       const orig = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as THREE.MeshStandardMaterial | null;
-      const key = orig?.uuid || orig?.name || "default";
+      const effectiveName = id === "galileo" ? classifyGalileoPart(mesh.geometry, orig?.name || "") : (orig?.name || "default");
+      const key = id === "galileo" ? effectiveName : (orig?.uuid || orig?.name || "default");
       let entry = matCache.get(key);
       if (!entry) {
-        entry =
-          id === "parker" || id === "galileo"
-            ? buildNasaProbeMaterial(id, orig, kit, maxAniso, envMap)
-            : buildUpgradedMaterial(id, orig, kit, maxAniso, envMap);
+        if (id === "parker" || id === "galileo") {
+          const fakeOrig = orig ? ({ name: effectiveName, map: orig.map } as THREE.MeshStandardMaterial) : null;
+          entry = buildNasaProbeMaterial(id, fakeOrig, kit, maxAniso, envMap);
+        } else {
+          entry = buildUpgradedMaterial(id, orig, kit, maxAniso, envMap);
+        }
         matCache.set(key, entry);
       }
-      if (entry.uvRepeat !== 1) {
+      if (id === "galileo") {
+        const uvGeo = ensureBoxUVs(mesh.geometry, entry.uvRepeat);
+        kit.registerGeometry(uvGeo);
+        mesh.geometry = uvGeo;
+      } else if (entry.uvRepeat !== 1) {
         const scaledGeo = scaleGeometryUVs(mesh.geometry, entry.uvRepeat);
         kit.registerGeometry(scaledGeo);
         mesh.geometry = scaledGeo;
