@@ -22,7 +22,7 @@ export const OUMUAMUA_ID = "oumuamua";
 export const OUMUAMUA_COLOR = "#e28a5f";
 
 export const OUMUAMUA_PRESETS = [
-  { id: "peri2017", label: "2017 Perihelion", shortLabel: "2017 Peri", days: 6460.995, detail: "Sep 9, 2017 · r 0.256 AU · 87.7 km/s" },
+  { id: "peri2017", label: "2017 Perihelion", shortLabel: "2017 Peri", days: 6460.995, detail: "Sep 9, 2017 · r 0.256 AU · 87.3 km/s" },
   { id: "close2017", label: "Closest to Earth", shortLabel: "2017 Close", days: 6495.5, detail: "Oct 14, 2017 · Δ 0.162 AU" },
   { id: "disc2017", label: "Discovery", shortLabel: "Disc.", days: 6501.0, detail: "Oct 19, 2017 · Pan-STARRS1" },
 ] as const;
@@ -126,19 +126,19 @@ export const OUMUAMUA_INFO = {
   subtitle: "Interstellar object · ESO 3D model",
   tagline: "The first known object from another star system ever observed passing through our Solar System.",
   intro:
-    "Uses ESO's official artist-impression shape model based on 2017 lightcurve observations: an unusually elongated, reddish, tumbling body (~6:1 to 10:1 aspect ratio) moving on an unbound hyperbolic escape trajectory (e = 1.199).",
+    "Uses ESO's official artist-impression shape model based on 2017 lightcurve observations: an unusually elongated, reddish, tumbling body (~5.8:1 ESO mesh; lightcurve estimates ~5:1 to 10:1) moving on an unbound hyperbolic escape trajectory (e = 1.199).",
   specs: [
     { label: "Dimensions (est.)", value: "~400 × 70 × 70 m" },
     { label: "Orbit type", value: "Hyperbolic (e = 1.1994)" },
     { label: "Inclination", value: "122.7° to ecliptic" },
     { label: "Perihelion", value: "0.256 AU (Sep 9, 2017)" },
-    { label: "Peak speed", value: "87.7 km/s (vs Sun)" },
+    { label: "Peak speed", value: "87.3 km/s (vs Sun)" },
     { label: "Excess speed (v∞)", value: "26.3 km/s interstellar" },
     { label: "Tumble period", value: "~7.3–8.7 hours" },
     { label: "3D Model", value: "ESO / M. Kornmesser (OBJ→GLB)" },
   ],
   timeline: [
-    { date: "2017 Sep 9", text: "Perihelion inside Mercury's orbit at 0.256 AU, 87.7 km/s." },
+    { date: "2017 Sep 9", text: "Perihelion inside Mercury's orbit at 0.256 AU, 87.3 km/s." },
     { date: "2017 Oct 14", text: "Closest Earth pass at 0.162 AU (~63 lunar distances)." },
     { date: "2017 Oct 19", text: "Discovered by Pan-STARRS1 telescope in Hawaiʻi." },
     { date: "2018 Jan", text: "Faded beyond Hubble's detection limit as it departed." },

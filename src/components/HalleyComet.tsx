@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html, Line } from "@react-three/drei";
 import * as THREE from "three";
@@ -329,6 +329,10 @@ const _dustMid = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0);
 const _quat = new THREE.Quaternion();
 const _ventW = new THREE.Vector3();
+const _dustSide = new THREE.Vector3();
+const _dustX = new THREE.Vector3();
+const _dustZ = new THREE.Vector3();
+const _dustBasis = new THREE.Matrix4();
 
 /** Helper: convert physical AU tail length into scene units for compressed vs 1:1 true scale. */
 function tailLengthUnits(auLen: number, trueScale: boolean): number {
@@ -354,11 +358,17 @@ export function HalleyComet() {
   const setFocus = useStore((s) => s.setFocus);
   const setHovered = useStore((s) => s.setHovered);
 
+  // Track active osculating epoch so the orbit ellipse always matches 1986 / J2000 / 2061 jumps
+  const epochForDays = (d: number) => (d < -2557 ? -1 : d > 14610 ? 1 : 0);
+  const [epochKey, setEpochKey] = useState<number>(() => epochForDays(clock.days));
+  const epochRef = useRef<number>(epochKey);
+
   // Orbit line geometry (720 segments for sharp perihelion curvature at e = 0.967)
   const orbitPoints = useMemo(() => {
-    const o = getHalleyOrbit(clock.days);
+    const repDay = epochKey < 0 ? -5000 : epochKey > 0 ? 22500 : 0;
+    const o = getHalleyOrbit(repDay);
     return helioPath(o, 720, trueScale);
-  }, [trueScale]);
+  }, [epochKey, trueScale]);
 
   const nucleusGeo = useMemo(() => buildNucleusGeometry(), []);
   const nucleusMat = useMemo(
@@ -524,6 +534,11 @@ export function HalleyComet() {
     const g = rootRef.current;
     if (!g) return;
     const days = clock.days;
+    const ek = epochForDays(days);
+    if (ek !== epochRef.current) {
+      epochRef.current = ek;
+      setEpochKey(ek);
+    }
     const t = state.clock.elapsedTime;
     const s = useStore.getState();
 
@@ -600,14 +615,14 @@ export function HalleyComet() {
       // Blend direction: starts anti-solar, bends gracefully ~28° toward -vHat
       _dustMid.copy(_antiSun).lerp(_velKmS, 0.28).normalize();
       _dustEnd.copy(_antiSun).lerp(_velKmS, 0.42).normalize();
-      const side = _dustEnd.clone().cross(_antiSun);
-      if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
-      else side.normalize();
+      _dustSide.copy(_dustEnd).cross(_antiSun);
+      if (_dustSide.lengthSq() < 1e-6) _dustSide.set(1, 0, 0);
+      else _dustSide.normalize();
       // Align local +Y along _dustMid and local -Z toward trailing curve side
-      const xAxis = new THREE.Vector3().crossVectors(_dustMid, side).normalize();
-      const zAxis = new THREE.Vector3().crossVectors(xAxis, _dustMid).normalize();
-      const basis = new THREE.Matrix4().makeBasis(xAxis, _dustMid, zAxis);
-      _quat.setFromRotationMatrix(basis);
+      _dustX.crossVectors(_dustMid, _dustSide).normalize();
+      _dustZ.crossVectors(_dustX, _dustMid).normalize();
+      _dustBasis.makeBasis(_dustX, _dustMid, _dustZ);
+      _quat.setFromRotationMatrix(_dustBasis);
       dustTailRef.current.quaternion.copy(_quat);
       const dScale = Math.max(dustLen, 0.1);
       dustTailRef.current.scale.set(dScale * 0.9, dScale, dScale * 0.9);

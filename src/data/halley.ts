@@ -208,8 +208,8 @@ export function getHalleyLiveStats(days: number): HalleyLiveStats {
   const activity = halleyActivity(rAu);
 
   // Standard cometary visual magnitude law: m = H + 5*log10(Δ) + 2.5*n*log10(r)
-  // Using JPL-calibrated Halley parameters (H ≈ 5.5, n ≈ 3.8 post/near-perihelion)
-  const estMag = 5.5 + 5 * Math.log10(Math.max(earthAu, 0.05)) + 2.5 * 3.8 * Math.log10(Math.max(rAu, 0.4));
+  // Calibrated to Halley's observed 1986 peak (+2.2 on Apr 10) & 2061 projection (−0.3 on Jul 29)
+  const estMag = 3.1 + 5 * Math.log10(Math.max(earthAu, 0.05)) + 2.5 * 3.2 * Math.log10(Math.max(rAu, 0.4));
 
   let visibility: string;
   if (rAu > 5.0) visibility = "Deep space (dormant)";
