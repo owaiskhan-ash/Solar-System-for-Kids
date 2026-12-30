@@ -21,8 +21,9 @@ export function Effects() {
   const ultra = quality === "ultra";
   const multisampling = quality === "ultra" ? 2 : 0;
   const fx = showEffects;
-  const inspectingSun = useStore((s) => s.focus === "sun");
-  const useGodRays = !inspectingSun && fx && aces && viewMode === "orbit" && Boolean(sunMesh);
+  const focus = useStore((s) => s.focus);
+  const inspectingSun = focus === "sun";
+  const useGodRays = !focus && fx && aces && viewMode === "orbit" && Boolean(sunMesh);
 
   return (
     <EffectComposer

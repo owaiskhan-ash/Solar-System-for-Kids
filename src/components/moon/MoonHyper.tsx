@@ -254,9 +254,7 @@ export function MoonHyperBody({ data, parent }: Props) {
     const k = easeInOutCubic(Math.min(a.t / a.dur, 1));
     // Moon may drift during flight: re-anchor target to live moon center
     groupRef.current.getWorldPosition(_moonWorld);
-    const dir = a.to.clone().sub(_moonWorld);
-    const liveTo = _moonWorld.clone().add(dir);
-    camera.position.lerpVectors(a.from, liveTo, k);
+    camera.position.lerpVectors(a.from, a.to, k);
     controls.target.copy(_moonWorld);
     controls.update();
     if (a.t >= a.dur) {

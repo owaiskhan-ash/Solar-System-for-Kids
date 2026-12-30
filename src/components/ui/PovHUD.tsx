@@ -408,7 +408,37 @@ export function PovHUD() {
               <div className="mt-1 text-[0.6875rem] text-white/85">{sky}</div>
             </div>
           </div>
-          <div className="mt-3 text-center font-mono text-[0.5rem] uppercase tracking-[0.15em] text-white/30">
+          <div className="mt-3 grid grid-cols-4 gap-1 border-t border-white/[0.06] pt-2.5">
+            <button
+              type="button"
+              onClick={() => { clock.days = HALLEY_PRESETS[0].days; aimAtHalley(povBody); }}
+              className="rounded-none border border-sky-300/30 bg-sky-400/10 py-1 font-mono text-[0.5rem] uppercase tracking-[0.1em] text-sky-100 active:bg-sky-400/25"
+            >
+              1986
+            </button>
+            <button
+              type="button"
+              onClick={() => { clock.days = HALLEY_PRESETS[2].days; aimAtHalley(povBody); }}
+              className="rounded-none border border-sky-300/30 bg-sky-400/10 py-1 font-mono text-[0.5rem] uppercase tracking-[0.1em] text-sky-100 active:bg-sky-400/25"
+            >
+              2061
+            </button>
+            <button
+              type="button"
+              onClick={() => resetClockToNow()}
+              className="rounded-none border border-white/15 bg-white/5 py-1 font-mono text-[0.5rem] uppercase tracking-[0.1em] text-white/75 active:bg-white/20"
+            >
+              Now
+            </button>
+            <button
+              type="button"
+              onClick={() => aimAtHalley(povBody)}
+              className="rounded-none border border-sky-300/25 bg-sky-400/10 py-1 font-mono text-[0.5rem] uppercase tracking-[0.1em] text-sky-100 active:bg-sky-400/25"
+            >
+              Aim
+            </button>
+          </div>
+          <div className="mt-2 text-center font-mono text-[0.5rem] uppercase tracking-[0.15em] text-white/30">
             Drag to look around · Tap Orbit to return
           </div>
         </div>

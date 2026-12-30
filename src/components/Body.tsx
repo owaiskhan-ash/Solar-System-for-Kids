@@ -25,6 +25,10 @@ import { SPHERE, SPHERE_LOW, SUN_COLOR, createAsteroidGeometry, createRingGeomet
 import { MoonHyperBody } from "./moon/MoonHyper";
 import { EarthHyperBody } from "./earth/EarthHyper";
 import { MarsHyperBody } from "./mars/MarsHyper";
+import { JupiterHyperBody } from "./jupiter/JupiterHyper";
+import { SaturnHyperBody } from "./saturn/SaturnHyper";
+import { VenusHyperBody } from "./venus/VenusHyper";
+import { MercuryHyperBody } from "./mercury/MercuryHyper";
 
 const _m = new THREE.Matrix4();
 const _v = new THREE.Vector3();
@@ -99,6 +103,10 @@ export function Body(props: Props) {
   if (props.data.id === "earth") return <EarthHyperBody data={props.data} />;
   // Mars 4K MOLA hyper-real path (NASA MGS MOLA 16ppd 3D relief + dusty CO₂ sky + blue sunsets + aurora).
   if (props.data.id === "mars") return <MarsHyperBody data={props.data} />;
+  if (props.data.id === "jupiter") return <JupiterHyperBody data={props.data} />;
+  if (props.data.id === "saturn") return <SaturnHyperBody data={props.data} />;
+  if (props.data.id === "venus") return <VenusHyperBody data={props.data} />;
+  if (props.data.id === "mercury") return <MercuryHyperBody data={props.data} />;
   // Moon-only hyper-real path (high-density mesh + Hapke lighting + landmarks).
   if (props.data.id === "moon") return <MoonHyperBody {...props} />;
   return <BodyGeneric {...props} />;

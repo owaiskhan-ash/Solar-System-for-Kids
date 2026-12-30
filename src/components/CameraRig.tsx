@@ -117,6 +117,17 @@ export function CameraRig() {
         else if (id === "galileo") toDir.set(0.85, 0.48, 0.86); // gold umbrella antenna + boom
         else toDir.set(0.45, 0.72, 0.52); // ISS zenith 3/4
         toDir.normalize().applyQuaternion(q);
+      } else if (id === "halley") {
+        // Broadside 3/4 view perpendicular to the Sun-comet tail axis so both tails sweep across frame
+        const helio = entry.getHelioPosition ? entry.getHelioPosition(_target) : _target.set(1, 0, 0);
+        const sideX = -helio.z;
+        const sideZ = helio.x;
+        toDir.set(sideX, Math.hypot(sideX, sideZ) * 0.38, sideZ);
+        if (toDir.lengthSq() < 1e-6) toDir.set(0.65, 0.38, 0.65);
+        toDir.normalize();
+      } else if (id === "oumuamua") {
+        // Low 3/4 framing showcasing ESO's elongated 5.8:1 interstellar silhouette
+        toDir.set(0.76, 0.36, 0.54).normalize();
       } else {
         entry.getPosition(_target);
         toDir.copy(camera.position).sub(_target).normalize();
@@ -127,11 +138,15 @@ export function CameraRig() {
       toDist =
         id === "sun"
           ? radius * 4.6
-          : isSpacecraft
-            ? radius * 3.15
-            : st.trueScale
-              ? radius * 4.4
-              : radius * 4.2 + 0.4;
+          : id === "halley"
+            ? radius * 4.8 + 0.6
+            : id === "oumuamua"
+              ? radius * 3.0 + 0.3
+              : isSpacecraft
+                ? radius * 3.15
+                : st.trueScale
+                  ? radius * 4.4
+                  : radius * 4.2 + 0.4;
     } else {
       const home = st.trueScale ? TRUE_OVERVIEW_POS : OVERVIEW_POS;
       toDist = home.length();
@@ -600,8 +615,19 @@ export function CameraRig() {
     let far = state.trueScale
       ? THREE.MathUtils.clamp(Math.max(dist * 60, minFar), minFar, 900_000)
       : THREE.MathUtils.clamp(Math.max(dist * 30, focusR * 200), minFar, 300_000);
+    // Keep the Sun (at -sceneOrigin) inside the far plane when zoomed into planets so it never
+    // vanishes behind them, as long as the depth ratio stays safe against near-plane clipping.
+    const sunDx = camera.position.x + sceneOrigin.x;
+    const sunDy = camera.position.y + sceneOrigin.y;
+    const sunDz = camera.position.z + sceneOrigin.z;
+    const sunDist = Math.sqrt(sunDx * sunDx + sunDy * sunDy + sunDz * sunDz);
+    const sunNeedFar = sunDist * 1.25 + (state.trueScale ? 500 : 120);
+    const maxDepthRatio = 300_000;
+    if (sunNeedFar <= dist * 250_000) {
+      far = Math.max(far, Math.min(sunNeedFar, 2_000_000));
+    }
     const nearRaw = THREE.MathUtils.clamp(dist * 0.0025, focusR * 0.002, state.trueScale ? 30 : 25);
-    const near = Math.max(nearRaw, far / 150_000);
+    const near = Math.max(nearRaw, far / maxDepthRatio);
     far = Math.max(far, near * 150_000);
     far = Math.min(far, 2_000_000);
 

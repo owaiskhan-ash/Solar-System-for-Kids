@@ -160,7 +160,7 @@ export function Sun() {
           sunCenter: { value: new THREE.Vector3() },
           sunRadius: { value: SUN_RADIUS },
         },
-        transparent: true,
+        transparent: false,
         depthWrite: true,
       }),
     [texture],
@@ -276,7 +276,6 @@ export function Sun() {
 
     const flare = flareLevel(t);
     surfaceMat.uniforms.uFlare.value = flare;
-    surfaceMat.depthWrite = st.focus === "sun";
     surfaceMat.uniforms.time.value = t;
     surfaceMat.uniforms.uGranulation.value = st.sunGranulation;
     surfaceMat.uniforms.uSunspots.value = st.sunSunspots;

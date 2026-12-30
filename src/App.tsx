@@ -4,6 +4,7 @@ import { useAssets } from "./lib/assets";
 import { DeepSpace } from "./components/DeepSpace";
 import { useLayoutEffect } from "react";
 import { usePreferences } from "@/components/Preferences";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Scene } from "@/components/Scene";
 import { HUD } from "@/components/ui/HUD";
 import { LensFlare } from "@/components/ui/LensFlare";
@@ -24,7 +25,9 @@ export default function App() {
   if (deepSpace) return <DeepSpace />;
   return (
     <div className="relative h-dvh w-screen overflow-hidden bg-black">
-      <Scene />
+      <ErrorBoundary>
+        <Scene />
+      </ErrorBoundary>
       {!(flight && follow) && viewMode === "orbit" && !solarFocus ? <LensFlare /> : null}
       {viewMode === "pov" ? <PovHUD /> : <HUD />}
       {flight && viewMode === "orbit" ? <PhotonHUD /> : null}
