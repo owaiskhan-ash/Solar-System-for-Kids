@@ -146,3 +146,9 @@ potential map. In particular, compare shapes rather than absolute depths between
 
 - [NASA Space Place — gravity illustration](https://spaceplace.nasa.gov/what-is-gravity/en/)
 - [JPL — approximate planetary gravitational parameters](https://ssd.jpl.nasa.gov/astro_par.html)
+
+### Light travel
+
+In Explore, choose **Light travel**. The camera tracks a marker from the solar photosphere past Earth to 5.2 AU, approximately Jupiter's orbital distance. This does not predict a Jupiter encounter. Scrub, pause, jump to the Earth flyby, or run at 1× to 600×. Exit restores the simulation clock and previous display settings.
+
+The model uses vacuum light speed 299,792.458 km/s ([BIPM SI definition](https://www.bipm.org/en/measurement-units/si-base-units)), 149,597,870.7 km per AU (IAU 2012 B2) and a nominal solar radius of 695,700 km (IAU 2015 B3). It solves for the moving Earth's orbital radius using the app's Keplerian orbit. Flight time is (radius − solar radius) / c. This is a radial light-time estimate without relativistic corrections. The external tracking camera, exaggerated lateral clearance, speed streaks and compressed distances are visual aids. Run `node scripts/check-photon.mjs` to check timing and playback.

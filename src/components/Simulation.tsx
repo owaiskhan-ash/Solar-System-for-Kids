@@ -1,3 +1,4 @@
+import { advancePhoton, usePhoton } from "@/lib/photon";
 import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -14,6 +15,7 @@ const _toBody = new THREE.Vector3();
 /** Advances simulation time (runs before every other frame callback). */
 export function SimulationClock() {
   useFrame((_, dt) => {
+    if (usePhoton.getState().active) { advancePhoton(Math.min(dt, 0.25)); return; }
     const { paused, timeScale } = useStore.getState();
     if (!paused) clock.days += Math.min(dt, 0.1) * timeScale;
   }, -100);

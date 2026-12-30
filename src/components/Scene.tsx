@@ -1,3 +1,5 @@
+import { usePhoton } from "@/lib/photon";
+import { PhotonFlight } from "./PhotonFlight";
 import { GravityGrid } from "./GravityGrid";
 import { useAssets } from "@/lib/assets";
 import { constrained } from "./textureStream";
@@ -68,6 +70,7 @@ function SceneReady() {
 export function Scene() {
   const quality = useStore((s) => s.quality);
   const showAsteroids = useStore((s) => s.showAsteroids);
+  const flight = usePhoton(s => s.active);
   const showGravity = useStore(s => s.showGravity);
   const viewMode = useStore((s) => s.viewMode);
   const trueScale = useStore((s) => s.trueScale);
@@ -178,8 +181,8 @@ export function Scene() {
       <Suspense fallback={null}>
         <PovStage />
       </Suspense>
-      <CameraRig />
-      {viewMode === "orbit" ? <FlareTracker /> : null}
+      {flight ? <PhotonFlight /> : <CameraRig />}
+      {!flight && viewMode === "orbit" ? <FlareTracker /> : null}
       <TourDriver />
     </Canvas>
   );
