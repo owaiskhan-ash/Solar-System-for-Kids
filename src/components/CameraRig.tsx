@@ -14,6 +14,7 @@ import {
 } from "@/lib/orbit";
 import { computeSpacecraftQuaternion } from "@/lib/spacecraftOrbit";
 import { clampPovLook, ensurePovSite, POV_ORIGIN, povLook } from "@/lib/pov";
+import { usePhoton } from "@/lib/photon";
 import { registry, useStore } from "@/store";
 
 export { OVERVIEW_POS };
@@ -46,6 +47,13 @@ export function CameraRig() {
   const anim = useRef<FlyAnim | null>(null);
   const pending = useRef<{ id: string | null; dur: number } | null>(null);
   const wasPov = useRef(false);
+  const wasFollowing = useRef(false);
+  const wasChasing = useRef(false);
+  const chaseIntro = useRef<{ t: number; dur: number; active: boolean }>({ t: 0, dur: 2.6, active: false });
+  const prevPhotonScene = useRef(new THREE.Vector3());
+  const _photonScene = useRef(new THREE.Vector3());
+  const _chaseRight = useRef(new THREE.Vector3());
+  const _chaseOrthoUp = useRef(new THREE.Vector3());
   const savedPose = useRef<{ pos: THREE.Vector3; quat: THREE.Quaternion; target: THREE.Vector3 } | null>(null);
   /** Focus / scale / floating origin as of the last orbital frame. Changes are handled in the
    *  render loop (after the scene has moved), never in React effects, so ordering is fixed. */
@@ -383,6 +391,113 @@ export function CameraRig() {
       return;
     }
 
+    /* ---------------- Photon Follow & free-orbit Chase mode ---------------- */
+    const photon = usePhoton.getState();
+    const isLockedPreset = photon.active && photon.follow && photon.camAngle !== "chase";
+    const isChase = photon.active && photon.follow && photon.camAngle === "chase";
+
+    if (isLockedPreset) {
+      wasFollowing.current = true;
+      wasChasing.current = false;
+      anim.current = null;
+      pending.current = null;
+      ctr.enabled = false;
+      return;
+    }
+
+    if (isChase) {
+      const pScene = _photonScene.current.copy(photon.position).sub(sceneOrigin);
+      if (!wasChasing.current) {
+        wasChasing.current = true;
+        wasFollowing.current = false;
+        anim.current = null;
+        pending.current = null;
+        // Initialize Chase camera right behind the photon, then let the user freely orbit/zoom.
+        const r = _chaseRight.current.crossVectors(photon.direction, camera.up.set(0, 1, 0)).normalize();
+        const oUp = _chaseOrthoUp.current.crossVectors(r, photon.direction).normalize();
+        // Start in front of the photon looking back at the boiling Sun surface,
+        // then smoothly flip around the photon into max zoomed-in Chase mode (0.04 u).
+        const doIntro = photon.elapsed < 5;
+        chaseIntro.current = { t: 0, dur: 3.6, active: doIntro };
+        if (doIntro) {
+          camera.position
+            .copy(pScene)
+            .addScaledVector(photon.direction, 1.45)
+            .addScaledVector(r, -0.35)
+            .addScaledVector(oUp, 0.08);
+        } else {
+          const initDist = 0.04;
+          camera.position
+            .copy(pScene)
+            .addScaledVector(photon.direction, -initDist * 0.45)
+            .addScaledVector(r, initDist * 0.85)
+            .addScaledVector(oUp, initDist * 0.28);
+        }
+        ctr.target.copy(pScene);
+        prevPhotonScene.current.copy(pScene);
+        ctr.minDistance = 0.04;
+        ctr.maxDistance = Infinity;
+        camera.near = 0.004;
+        camera.far = 600000;
+        camera.updateProjectionMatrix();
+        ctr.enabled = true;
+        ctr.enableDamping = false;
+        ctr.update();
+        ctr.enableDamping = true;
+      } else {
+        // Carry both camera and orbit target forward with the photon while preserving user rotation.
+        _delta.copy(pScene).sub(prevPhotonScene.current);
+        prevPhotonScene.current.copy(pScene);
+
+        const intro = chaseIntro.current;
+        if (intro.active) {
+          intro.t = Math.min(intro.dur, intro.t + dt);
+          const k = easeInOutCubic(intro.t / intro.dur);
+          const r = _chaseRight.current.crossVectors(photon.direction, camera.up.set(0, 1, 0)).normalize();
+          const oUp = _chaseOrthoUp.current.crossVectors(r, photon.direction).normalize();
+          // Smoothly arc 180° around the photon (Front looking at Sun -> max zoomed-in Chase).
+          const az = THREE.MathUtils.lerp(-0.24, Math.PI - 1.08, k);
+          const radius = THREE.MathUtils.lerp(1.49, 0.038, k);
+          const upOff = THREE.MathUtils.lerp(0.08, 0.011, k);
+          camera.position
+            .copy(pScene)
+            .addScaledVector(photon.direction, Math.cos(az) * radius)
+            .addScaledVector(r, Math.sin(az) * radius)
+            .addScaledVector(oUp, upOff);
+          ctr.target.copy(pScene);
+          if (intro.t >= intro.dur) intro.active = false;
+        } else {
+          camera.position.add(_delta);
+          ctr.target.add(_delta);
+        }
+
+        if (!ctr.enabled) ctr.enabled = true;
+        ctr.minDistance = 0.04;
+        ctr.maxDistance = Infinity;
+        ctr.update();
+      }
+      return;
+    }
+
+    if (wasChasing.current) {
+      wasChasing.current = false;
+    }
+    if (wasFollowing.current) {
+      wasFollowing.current = false;
+      if (photon.active) {
+        ctr.target.copy(photon.position).sub(sceneOrigin);
+      }
+      ctr.minDistance = 0.04;
+      ctr.maxDistance = Infinity;
+      camera.near = 0.004;
+      camera.far = 600000;
+      camera.updateProjectionMatrix();
+      ctr.enabled = true;
+      ctr.enableDamping = false;
+      ctr.update();
+      ctr.enableDamping = true;
+    }
+
     /* ---------------- Orbital camera ---------------- */
     if (!ctr.enabled) ctr.enabled = true;
     // Lab auto-orbit: slow cinematic turntable while Sun, Earth, Mars, or Moon is focused.
@@ -498,6 +613,7 @@ export function CameraRig() {
   return (
     <OrbitControls
       ref={controlsRef}
+      onStart={() => { chaseIntro.current.active = false; }}
       makeDefault
       enabled={viewMode === "orbit"}
       enableDamping

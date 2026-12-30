@@ -71,6 +71,7 @@ export function Scene() {
   const quality = useStore((s) => s.quality);
   const showAsteroids = useStore((s) => s.showAsteroids);
   const flight = usePhoton(s => s.active);
+  const followPhoton = usePhoton(s => s.follow);
   const showGravity = useStore(s => s.showGravity);
   const viewMode = useStore((s) => s.viewMode);
   const trueScale = useStore((s) => s.trueScale);
@@ -106,6 +107,7 @@ export function Scene() {
           <SceneReady />
           <HelioRoot>
             <Sun />
+            {flight ? <PhotonFlight /> : null}
             {BODIES.map((b) => (
               <Body key={b.id} data={b} />
             ))}
@@ -183,8 +185,8 @@ export function Scene() {
       <Suspense fallback={null}>
         <PovStage />
       </Suspense>
-      {flight ? <PhotonFlight /> : <CameraRig />}
-      {!flight && viewMode === "orbit" ? <FlareTracker /> : null}
+      <CameraRig />
+      {!(flight && followPhoton) && viewMode === "orbit" ? <FlareTracker /> : null}
       <TourDriver />
     </Canvas>
   );

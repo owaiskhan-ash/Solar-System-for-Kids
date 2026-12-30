@@ -16,6 +16,7 @@ import {
   spinAngle,
 } from "@/lib/orbit";
 import { clock } from "@/lib/clock";
+import { alignedBodyPosition } from "@/lib/photon";
 import { registry, useStore } from "@/store";
 import { PLANET_FRAG, PLANET_VERT } from "@/shaders/planet";
 import { ATMOSPHERE_FRAG, ATMOSPHERE_VERT } from "@/shaders/atmosphere";
@@ -50,9 +51,9 @@ export function bodyInHelioGroup(
   out: THREE.Vector3,
 ): THREE.Vector3 {
   if (!parent || data.orbit.kind !== "moon") {
-    return data.orbit.kind === "helio" ? helioPosition(data.orbit, days, out, trueScale) : out.set(0, 0, 0);
+    return data.orbit.kind === "helio" ? (alignedBodyPosition(data, days, out) ? out : helioPosition(data.orbit, days, out, trueScale)) : out.set(0, 0, 0);
   }
-  if (parent.orbit.kind === "helio") helioPosition(parent.orbit, days, out, trueScale);
+  if (parent.orbit.kind === "helio" && !alignedBodyPosition(parent, days, out)) helioPosition(parent.orbit, days, out, trueScale);
   localMoonPos(data, parent, days, trueScale, ps, _local);
   const tilt = moonPlaneTiltRad(parent.tilt, parent.id === "earth");
   _local.applyAxisAngle(_axisZ, tilt);
@@ -280,7 +281,7 @@ function BodyGeneric({ data, parent }: Props) {
     });
     // immediate position sync so fly-tos that happen on mount hit the exact place
     if (groupRef.current) {
-      if (d.orbit.kind === "helio") helioPosition(d.orbit, clock.days, groupRef.current.position, useStore.getState().trueScale);
+      if (d.orbit.kind === "helio" && !alignedBodyPosition(d, clock.days, groupRef.current.position)) helioPosition(d.orbit, clock.days, groupRef.current.position, useStore.getState().trueScale);
       tiltRef.current.scale.setScalar(initialRadius);
     }
     return () => {
@@ -301,7 +302,7 @@ function BodyGeneric({ data, parent }: Props) {
     if (parent && data.orbit.kind === "moon") {
       localMoonPos(data, parent, days, ts, ps, g.position);
     } else if (data.orbit.kind === "helio") {
-      helioPosition(data.orbit, days, g.position, ts);
+      if (!alignedBodyPosition(data, days, g.position)) helioPosition(data.orbit, days, g.position, ts);
     }
 
     const r = bodyRadiusUnits(data, ts, ps);

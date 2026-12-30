@@ -14,6 +14,7 @@ import {
   probeHelioPosition,
   probeRadiusUnits,
 } from "@/lib/spacecraftOrbit";
+import { alignedProbePosition } from "@/lib/photon";
 import { registry, useStore } from "@/store";
 import { SPHERE_LOW } from "../shared";
 import { createStudioEnv, useMatKit, type MatKit } from "./materials";
@@ -129,7 +130,7 @@ function SharedSpacecraftRig() {
     const activeProbe = PROBES.find((p) => p.id === st.focus) ?? PROBES[2];
     const activeCfg = SPACECRAFT_CFG[activeProbe.id];
 
-    probeHelioPosition(activeProbe.id, days, st.trueScale, st.planetScale, _helioPos);
+    if (!alignedProbePosition(activeProbe.id, _helioPos)) probeHelioPosition(activeProbe.id, days, st.trueScale, st.planetScale, _helioPos);
     _sunDir.copy(_helioPos).negate();
     if (_sunDir.lengthSq() < 1e-12) _sunDir.set(-1, 0.25, 0.2);
     else _sunDir.normalize();
@@ -228,16 +229,16 @@ function ProbeUnit({
       object: outer.current,
       getRadius: () => probeRadiusUnits(probe.id, useStore.getState().trueScale, useStore.getState().planetScale),
       getHelioPosition: (out) =>
-        probeHelioPosition(probe.id, clock.days, useStore.getState().trueScale, useStore.getState().planetScale, out),
+        alignedProbePosition(probe.id, out) ? out : probeHelioPosition(probe.id, clock.days, useStore.getState().trueScale, useStore.getState().planetScale, out),
       getPosition: (out) => {
-        probeHelioPosition(probe.id, clock.days, useStore.getState().trueScale, useStore.getState().planetScale, out);
+        if (!alignedProbePosition(probe.id, out)) probeHelioPosition(probe.id, clock.days, useStore.getState().trueScale, useStore.getState().planetScale, out);
         return out.sub(sceneOrigin);
       },
       data: null,
     });
     if (outer.current) {
       const st = useStore.getState();
-      probeHelioPosition(probe.id, clock.days, st.trueScale, st.planetScale, _helioPos);
+      if (!alignedProbePosition(probe.id, _helioPos)) probeHelioPosition(probe.id, clock.days, st.trueScale, st.planetScale, _helioPos);
       outer.current.position.copy(_helioPos).sub(sceneOrigin);
     }
     return () => {
@@ -251,7 +252,7 @@ function ProbeUnit({
     const r = probeRadiusUnits(probe.id, st.trueScale, st.planetScale);
     const modelScale = r / probe.portrait.radius;
 
-    probeHelioPosition(probe.id, days, st.trueScale, st.planetScale, _helioPos);
+    if (!alignedProbePosition(probe.id, _helioPos)) probeHelioPosition(probe.id, days, st.trueScale, st.planetScale, _helioPos);
     outer.current.position.copy(_helioPos).sub(sceneOrigin);
     inner.current.scale.setScalar(modelScale);
 

@@ -753,7 +753,7 @@ export function HUD() {
 
           {/* Search results OR the 6 collapsible dropdowns */}
           <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pr-0.5">
-            {showLight && <button type="button" className="flex w-full shrink-0 items-center justify-between border-y border-sky-300/25 py-2 text-left font-mono text-xs text-sky-100 hover:bg-sky-400/10" onClick={() => usePhoton.getState().start()}><span>☀ Light travel</span><span className="text-sky-200/70">Sun → Earth ↗</span></button>}
+            {showLight && <button type="button" className="flex w-full shrink-0 items-center justify-between border-y border-sky-300/25 py-2 text-left font-mono text-xs text-sky-100 hover:bg-sky-400/10" onClick={() => usePhoton.getState().start()}><span>☀ Light travel</span><span className="text-sky-200/70">1:1 scale · Sun → Earth</span></button>}
             {showHole && <button className="w-full border-y border-amber-300/25 py-2 text-left font-mono text-xs text-amber-200 hover:bg-amber-300/10" onClick={() => usePreferences.setState({deepSpace:true})}>◎ Black hole · Deep space</button>}
             {isSearching ? (
               searchResults.length > 0 || showHole || showLight ? (
