@@ -3,7 +3,7 @@
  *
  * Categories:
  *   - "telescope" (11): ISS, Hubble, James Webb, Kepler, Chandra, Spitzer, Fermi, Roman, SOHO, TESS, WMAP
- *   - "probe"     (4) : Voyager 1, Cassini–Huygens, Juno, New Horizons
+ *   - "probe"     (6) : Voyager 1, Cassini–Huygens, Juno, New Horizons, Parker Solar Probe, Galileo
  *
  * Dimensions, masses, optical parameters, orbital regimes and mission milestones
  * are sourced from NASA, ESA, CSA, STScI, CXC, JHUAPL and JPL Horizons official fact sheets.
@@ -24,7 +24,7 @@ export type TelescopeId =
   | "tess"
   | "wmap";
 
-export type DeepSpaceProbeId = "voyager" | "cassini" | "juno" | "newhorizons";
+export type DeepSpaceProbeId = "voyager" | "cassini" | "juno" | "newhorizons" | "parker" | "galileo";
 
 export type ProbeId = TelescopeId | DeepSpaceProbeId;
 
@@ -1078,6 +1078,99 @@ export const PROBES: ProbeData[] = [
     full: { radius: 2.85, focus: [-0.5, 0.0, 0], dir: [1.0, 0.34, 0.86] },
     materialNote: "Thermal blanket-wrapped composite bus · gold MLI around RTG mount · alloy structure · calibration cells — shared 4096² albedo / 1024² normal & ORM PBR maps.",
     imageNote: "Procedurally modelled from NASA/JHUAPL/SwRI published dimensions (not an official mission model). Outbound state vector from NASA JPL Horizons (epoch 2026-12-27). Credit: NASA/Johns Hopkins APL/SwRI.",
+  },
+  {
+    id: "parker",
+    category: "probe",
+    index: "16",
+    name: "Parker Solar Probe",
+    shortName: "Parker",
+    orbitBadge: "Solar corona · 0.05–0.73 AU",
+    navBadge: "0.05 AU",
+    spanMeters: 3.0,
+    dimensionsLabel: "3.0 × 2.3 × 1.0 m · 2.4 m carbon heat shield",
+    keywords: [
+      "parker", "psp", "solar probe", "sun", "corona", "heat shield", "tps",
+      "perihelion", "solar wind", "venus", "jhuapl", "probe",
+    ],
+    epithet: "A spacecraft built to touch the Sun",
+    agency: "NASA · Johns Hopkins APL",
+    launched: "12 August 2018 · Delta IV Heavy",
+    status: "Active in heliocentric solar orbit · closest perihelion 6.16 million km (9.86 R☉) from the Sun's surface",
+    accent: "#ff9d42",
+    nearBody: null,
+    tagline:
+      "Hidden behind an 11.4 cm carbon-foam shield glowing at 1,400 °C, Parker dives inside the Sun's corona faster than any human-made object.",
+    intro:
+      "Launched in 2018, Parker Solar Probe uses seven Venus gravity assists to tighten its orbit closer and closer to our star. In 2021 it became the first spacecraft to enter the Sun's outer atmosphere — the corona — and after its final Venus flyby in November 2024 it loops around the Sun every 88 days at up to 692,000 km/h (192 km/s).",
+    specs: [
+      { label: "Launch mass", value: "685 kg (635 kg spacecraft + 50 kg hydrazine)" },
+      { label: "Heat shield (TPS)", value: "2.4 m Ø × 11.4 cm carbon-carbon composite foam" },
+      { label: "Closest approach", value: "6.16 million km (0.0459 AU from Sun centre)" },
+      { label: "Top speed", value: "≈ 192 km/s (692,000 km/h) — fastest object ever built" },
+      { label: "Orbital period", value: "87.77 days (post-7th Venus flyby, e = 0.881)" },
+      { label: "Science suite", value: "FIELDS · WISPR · SWEAP · IS☉IS" },
+    ],
+    parts: [
+      { id: "tps", label: "Thermal Protection System", kicker: "Heat shield", highlight: "2.4 m Ø · 11.4 cm carbon foam · 1,400 °C face", detail: "White ceramic-coated shield keeps the spacecraft bus near room temperature (~30 °C) while facing the blazing corona.", pos: [0, 0.9, 0] },
+      { id: "solar", label: "Water-cooled solar arrays", kicker: "Power", highlight: "Retractable wings · closed-loop pressurized water cooling", detail: "Tuck behind the heat shield near perihelion so only a sliver catches sunlight.", pos: [1.1, 0.1, 0] },
+      { id: "cup", label: "Solar Probe Cup", kicker: "SWEAP", highlight: "Faraday cup made of titanium-zirconium-molybdenum", detail: "Peeks past the edge of the shield directly into the solar wind plasma.", pos: [0.95, 0.55, 0.55] },
+    ],
+    timeline: [
+      { date: "12 Aug 2018", text: "Launched on a Delta IV Heavy from Cape Canaveral." },
+      { date: "28 Apr 2021", text: "Became the first spacecraft to cross the Alfvén critical surface and fly inside the Sun's corona." },
+      { date: "24 Dec 2024", text: "Completed record-setting closest solar flyby at 6.16 million km above the photosphere." },
+    ],
+    portrait: { radius: 1.65, focus: [0, 0, 0], dir: [0.95, 0.42, 0.88] },
+    full: { radius: 2.0, focus: [0, 0, 0], dir: [1.0, 0.38, 0.9] },
+    materialNote: "Official NASA 3D Resources GLB model (Parker Solar Probe.glb, gzip-compressed). Credit: NASA / Matthew J. Garcia.",
+    imageNote: "NASA Science 3D Resources official public-domain model · post-Venus-flyby Keplerian orbit (a = 0.3865 AU, e = 0.8812, P = 87.77 d).",
+  },
+  {
+    id: "galileo",
+    category: "probe",
+    index: "17",
+    name: "Galileo",
+    shortName: "Galileo",
+    orbitBadge: "Jupiter · 1995–2003",
+    navBadge: "Jupiter",
+    spanMeters: 11.0,
+    dimensionsLabel: "5.3 m tall · 11 m magnetometer boom",
+    keywords: [
+      "galileo", "jupiter", "europa", "io", "ganymede", "callisto",
+      "jpl", "probe", "rtg", "umbrella", "ocean", "gas giant",
+    ],
+    epithet: "Eight years touring Jupiter and its icy ocean moons",
+    agency: "NASA · JPL",
+    launched: "18 October 1989 · Space Shuttle Atlantis (STS-34)",
+    status: "Historic mission (1989–2003) · intentionally plunged into Jupiter on 21 September 2003",
+    accent: "#f0c478",
+    nearBody: "jupiter",
+    tagline:
+      "A dual-spin flagship explorer carrying an atmospheric entry probe that revealed subsurface saltwater oceans beneath Europa, Ganymede and Callisto.",
+    intro:
+      "Galileo was the first spacecraft to orbit an outer planet, spending nearly eight years weaving through Jupiter's system. Even after its main umbrella antenna jammed partially closed, engineers rewrote its software to transmit iconic close-ups of Io's erupting volcanoes, Comet Shoemaker–Levy 9's impacts, and Europa's fractured ice shell.",
+    specs: [
+      { label: "Launch mass", value: "2,562 kg (incl. 339 kg atmospheric probe)" },
+      { label: "Dimensions", value: "5.3 m tall · 2.8 m HGA dish · 11 m boom" },
+      { label: "Power", value: "2 GPHS-RTGs · 570 W at launch" },
+      { label: "Jupiter orbits", value: "35 orbits across 7.8 years (1995–2003)" },
+      { label: "Major discoveries", value: "Europa subsurface ocean · Ganymede magnetosphere · Io volcanism" },
+    ],
+    parts: [
+      { id: "hga", label: "Umbrella high-gain antenna", kicker: "Communications", highlight: "2.8 m gold-mesh parabolic dish", detail: "Iconic folding gold-mesh umbrella atop the spacecraft.", pos: [0, 1.35, 0] },
+      { id: "rtg", label: "Dual GPHS-RTGs", kicker: "Power", highlight: "Two plutonium-238 generators on booms", detail: "Powered Galileo far from the Sun where solar panels would be too dim.", pos: [1.5, -0.1, 0] },
+      { id: "boom", label: "Magnetometer boom", kicker: "Fields & particles", highlight: "11 m fiberglass truss", detail: "Kept magnetic sensors far from the spacecraft's own electrical currents, discovering Europa's hidden ocean.", pos: [-1.45, -0.1, 0.35] },
+    ],
+    timeline: [
+      { date: "18 Oct 1989", text: "Deployed from Space Shuttle Atlantis (STS-34)." },
+      { date: "7 Dec 1995", text: "Entered Jupiter orbit while its descent probe plunged into the clouds." },
+      { date: "21 Sep 2003", text: "Deliberately steered into Jupiter to protect Europa from accidental contamination." },
+    ],
+    portrait: { radius: 2.3, focus: [0, 0, 0], dir: [0.85, 0.48, 0.86] },
+    full: { radius: 2.6, focus: [0, 0, 0], dir: [0.95, 0.4, 0.92] },
+    materialNote: "Official NASA 3D Resources GLB model (Galileo.glb, gzip-compressed). Credit: NASA / JPL / Solar System Simulator.",
+    imageNote: "NASA Science 3D Resources official public-domain model · representative equatorial Jupiter orbit (a = 1,400,000 km, P = 10.67 d).",
   },
 ];
 

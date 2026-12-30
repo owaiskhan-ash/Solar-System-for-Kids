@@ -113,6 +113,8 @@ export function CameraRig() {
         else if (id === "cassini") toDir.set(-0.5, 0.34, 1.0); // 4 m HGA + Huygens probe
         else if (id === "juno") toDir.set(0.5, 0.44, 1.0); // 3 solar wings + hex vault
         else if (id === "newhorizons") toDir.set(1.0, 0.32, 0.86); // triangular bus + 2.1 m dish
+        else if (id === "parker") toDir.set(0.95, 0.42, 0.88); // carbon heat shield + solar wings
+        else if (id === "galileo") toDir.set(0.85, 0.48, 0.86); // gold umbrella antenna + boom
         else toDir.set(0.45, 0.72, 0.52); // ISS zenith 3/4
         toDir.normalize().applyQuaternion(q);
       } else {

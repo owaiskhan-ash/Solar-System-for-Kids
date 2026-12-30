@@ -16,7 +16,9 @@ import type { MatKit } from "./materials";
 
 const modelPath = (file: string) => `${import.meta.env.BASE_URL}models/${file}`;
 
-const MODEL_URLS: Record<TelescopeId, string> = {
+type GlbModelId = TelescopeId | "parker" | "galileo";
+
+const MODEL_URLS: Record<GlbModelId, string> = {
   iss: modelPath("iss.glb"),
   hubble: modelPath("hubble.glb"),
   jwst: modelPath("jwst.glb"),
@@ -28,18 +30,25 @@ const MODEL_URLS: Record<TelescopeId, string> = {
   soho: modelPath("soho.glb"),
   tess: modelPath("tess.glb"),
   wmap: modelPath("wmap.glb"),
+  parker: modelPath("parker.glb"),
+  galileo: modelPath("galileo.glb"),
 };
 
-function isTelescopeId(id: string): id is TelescopeId {
+function isTelescopeId(id: string): id is GlbModelId {
   return id in MODEL_URLS;
 }
 
-const parsedGltfCache = new Map<TelescopeId, Promise<GLTF>>();
-const resolvedGltfMap = new Map<TelescopeId, GLTF>();
+const NORMALIZED_TARGET_RADIUS: Partial<Record<GlbModelId, number>> = {
+  parker: 1.65,
+  galileo: 2.3,
+};
+
+const parsedGltfCache = new Map<GlbModelId, Promise<GLTF>>();
+const resolvedGltfMap = new Map<GlbModelId, GLTF>();
 /** Isolated LoadingManager so spacecraft GLB texture decode doesn't hold up the splash screen. */
 const spacecraftLoadingManager = new THREE.LoadingManager();
 
-function loadCompressedGltf(id: TelescopeId): Promise<GLTF> {
+function loadCompressedGltf(id: GlbModelId): Promise<GLTF> {
   const hit = parsedGltfCache.get(id);
   if (hit) return hit;
   const p = (async () => {
@@ -468,12 +477,204 @@ function scaleGeometryUVs(geo: THREE.BufferGeometry, factor: number): THREE.Buff
   return cloned;
 }
 
+function buildNasaProbeMaterial(
+  probeId: "parker" | "galileo",
+  srcMat: THREE.MeshStandardMaterial | null,
+  kit: MatKit,
+  maxAniso: number,
+  envMap: THREE.Texture | null,
+): UpgradedEntry {
+  const name = (srcMat?.name || "").trim();
+  const srcMap = srcMat?.map || null;
+  if (srcMap) {
+    srcMap.colorSpace = THREE.SRGBColorSpace;
+    srcMap.anisotropy = maxAniso;
+    srcMap.needsUpdate = true;
+  }
+
+  const k = kit.maps.kapton;
+  const f = kit.maps.foil;
+  const m = kit.maps.mli;
+  let mat: THREE.MeshPhysicalMaterial;
+  let uvRepeat = 1;
+
+  if (probeId === "parker") {
+    switch (name) {
+      case "foil_silver":
+        uvRepeat = 3;
+        mat = new THREE.MeshPhysicalMaterial({
+          name,
+          color: new THREE.Color("#e4eaf2"),
+          map: f.albedo,
+          normalMap: f.normal,
+          roughnessMap: f.orm,
+          metalnessMap: f.orm,
+          aoMap: f.orm,
+          aoMapIntensity: 0.55,
+          metalness: 0.96,
+          roughness: 0.22,
+          iridescence: 0.28,
+          iridescenceIOR: 1.38,
+          iridescenceThicknessMinimum: 160,
+          iridescenceThicknessMaximum: 360,
+          normalScale: new THREE.Vector2(0.95, 0.95),
+          envMapIntensity: 1.9,
+          side: THREE.DoubleSide,
+        });
+        break;
+      case "foil_antenna":
+        uvRepeat = 1.8;
+        mat = new THREE.MeshPhysicalMaterial({
+          name,
+          color: new THREE.Color("#ece8df"),
+          normalMap: m.normal,
+          metalness: 0.72,
+          roughness: 0.28,
+          clearcoat: 0.4,
+          clearcoatRoughness: 0.16,
+          normalScale: new THREE.Vector2(0.35, 0.35),
+          envMapIntensity: 1.75,
+          side: THREE.DoubleSide,
+        });
+        break;
+      case "base metal":
+        uvRepeat = 2.5;
+        mat = new THREE.MeshPhysicalMaterial({
+          name,
+          color: new THREE.Color("#cfd7e2"),
+          normalMap: f.normal,
+          metalness: 0.92,
+          roughness: 0.28,
+          clearcoat: 0.2,
+          normalScale: new THREE.Vector2(0.32, 0.32),
+          envMapIntensity: 1.9,
+          side: THREE.DoubleSide,
+        });
+        break;
+      case "black_krinkle":
+        uvRepeat = 4;
+        mat = new THREE.MeshPhysicalMaterial({
+          name,
+          color: new THREE.Color("#161920"),
+          normalMap: f.normal,
+          metalness: 0.55,
+          roughness: 0.42,
+          normalScale: new THREE.Vector2(1.1, 1.1),
+          envMapIntensity: 1.15,
+          side: THREE.DoubleSide,
+        });
+        break;
+      case "black matte":
+        uvRepeat = 3;
+        mat = new THREE.MeshPhysicalMaterial({
+          name,
+          color: new THREE.Color("#1e2128"),
+          normalMap: m.normal,
+          metalness: 0.22,
+          roughness: 0.72,
+          normalScale: new THREE.Vector2(0.45, 0.45),
+          envMapIntensity: 0.85,
+          side: THREE.DoubleSide,
+        });
+        break;
+      case "PSP":
+      default:
+        mat = new THREE.MeshPhysicalMaterial({
+          name,
+          color: new THREE.Color(srcMap ? "#ffffff" : "#d8dce2"),
+          map: srcMap,
+          normalMap: srcMap ? null : m.normal,
+          metalness: 0.52,
+          roughness: 0.34,
+          clearcoat: 0.35,
+          clearcoatRoughness: 0.22,
+          normalScale: new THREE.Vector2(0.4, 0.4),
+          envMapIntensity: 1.6,
+          side: THREE.DoubleSide,
+        });
+        break;
+    }
+  } else {
+    // Galileo: replace legacy bright-blue bus, alpha ribs, and zero-metalness brown foil with 4K PBR.
+    switch (name) {
+      case "rtga_top:gold_fo":
+        uvRepeat = 2.5;
+        mat = new THREE.MeshPhysicalMaterial({
+          name,
+          color: new THREE.Color("#ffd268"),
+          map: k.albedo,
+          normalMap: k.normal,
+          roughnessMap: k.orm,
+          metalnessMap: k.orm,
+          aoMap: k.orm,
+          aoMapIntensity: 0.65,
+          metalness: 0.97,
+          roughness: 0.23,
+          clearcoat: 0.35,
+          clearcoatRoughness: 0.18,
+          normalScale: new THREE.Vector2(1.15, 1.15),
+          envMapIntensity: 1.95,
+          side: THREE.DoubleSide,
+        });
+        break;
+      case "ribs:gold_mesh":
+        uvRepeat = 3;
+        mat = new THREE.MeshPhysicalMaterial({
+          name,
+          color: new THREE.Color("#e8be62"),
+          normalMap: k.normal,
+          metalness: 0.94,
+          roughness: 0.24,
+          clearcoat: 0.28,
+          transparent: false,
+          opacity: 1.0,
+          normalScale: new THREE.Vector2(0.6, 0.6),
+          envMapIntensity: 1.95,
+          side: THREE.DoubleSide,
+        });
+        break;
+      case "nozzles:silver":
+        mat = new THREE.MeshPhysicalMaterial({
+          name,
+          color: new THREE.Color("#dde4ee"),
+          metalness: 0.98,
+          roughness: 0.18,
+          clearcoat: 0.3,
+          clearcoatRoughness: 0.1,
+          envMapIntensity: 2.1,
+          side: THREE.DoubleSide,
+        });
+        break;
+      case "bus:black":
+      default:
+        uvRepeat = 3.5;
+        mat = new THREE.MeshPhysicalMaterial({
+          name,
+          color: new THREE.Color("#1c2028"),
+          normalMap: f.normal,
+          metalness: 0.62,
+          roughness: 0.38,
+          clearcoat: 0.25,
+          clearcoatRoughness: 0.24,
+          normalScale: new THREE.Vector2(0.7, 0.7),
+          envMapIntensity: 1.25,
+          side: THREE.DoubleSide,
+        });
+        break;
+    }
+  }
+
+  if (envMap) mat.envMap = envMap;
+  kit.registerMaterial(mat);
+  return { mat, uvRepeat };
+}
+
 function GlbTelescopeModel({
   id,
   kit,
   envMap,
 }: {
-  id: TelescopeId;
+  id: GlbModelId;
   kit: MatKit;
   envMap: THREE.Texture | null;
 }) {
@@ -502,6 +703,7 @@ function GlbTelescopeModel({
     const maxAniso = Math.min(gl.capabilities.getMaxAnisotropy(), 16);
     const matCache = new Map<string, UpgradedEntry>();
 
+    const targetRadius = NORMALIZED_TARGET_RADIUS[id];
     root.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
       if (!mesh.isMesh) return;
@@ -509,7 +711,10 @@ function GlbTelescopeModel({
       const key = orig?.uuid || orig?.name || "default";
       let entry = matCache.get(key);
       if (!entry) {
-        entry = buildUpgradedMaterial(id, orig, kit, maxAniso, envMap);
+        entry =
+          id === "parker" || id === "galileo"
+            ? buildNasaProbeMaterial(id, orig, kit, maxAniso, envMap)
+            : buildUpgradedMaterial(id, orig, kit, maxAniso, envMap);
         matCache.set(key, entry);
       }
       if (entry.uvRepeat !== 1) {
@@ -521,6 +726,19 @@ function GlbTelescopeModel({
       mesh.castShadow = false;
       mesh.receiveShadow = false;
     });
+    if (targetRadius) {
+      const wrapper = new THREE.Group();
+      const box = new THREE.Box3().setFromObject(root);
+      const center = new THREE.Vector3();
+      const sphere = new THREE.Sphere();
+      box.getCenter(center);
+      box.getBoundingSphere(sphere);
+      const scale = sphere.radius > 1e-6 ? targetRadius / sphere.radius : 1;
+      root.position.sub(center).multiplyScalar(scale);
+      root.scale.setScalar(scale);
+      wrapper.add(root);
+      return wrapper;
+    }
     return root;
   }, [gltf, gl, id, kit, envMap]);
 

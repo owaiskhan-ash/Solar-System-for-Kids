@@ -16,7 +16,7 @@ import {
   spinAngle,
 } from "@/lib/orbit";
 import { clock } from "@/lib/clock";
-import { alignedBodyPosition } from "@/lib/photon";
+import { alignedBodyPosition, usePhoton } from "@/lib/photon";
 import { registry, useStore } from "@/store";
 import { PLANET_FRAG, PLANET_VERT } from "@/shaders/planet";
 import { ATMOSPHERE_FRAG, ATMOSPHERE_VERT } from "@/shaders/atmosphere";
@@ -120,6 +120,8 @@ function BodyGeneric({ data, parent }: Props) {
   const showOrbits = useStore((s) => s.showOrbits);
   const showLabels = useStore((s) => s.showLabels);
   const viewMode = useStore((s) => s.viewMode);
+  const photonActive = usePhoton((s) => s.active);
+  const recentBodyId = usePhoton((s) => s.recentBodyId);
   const [near, setNear] = useState(false); // camera is close enough to show moon labels
 
   /* ---------- textures ---------- */
@@ -375,7 +377,9 @@ function BodyGeneric({ data, parent }: Props) {
   const parentOrMoonFocused =
     Boolean(parent) &&
     (focus === parent!.id || Boolean(parent!.moons?.some((m) => m.id === focus)));
-  const labelVisible = viewMode === "orbit" && showLabels && focus !== data.id && (!isMoon || near || parentOrMoonFocused);
+  const labelVisible = photonActive
+    ? viewMode === "orbit" && showLabels && data.id === recentBodyId
+    : viewMode === "orbit" && showLabels && focus !== data.id && (!isMoon || near || parentOrMoonFocused);
   const sphereGeo = asteroidGeo ?? (data.kind === "dwarf" ? SPHERE_LOW : SPHERE);
 
   return (
