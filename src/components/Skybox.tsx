@@ -1,5 +1,5 @@
 import { useMaps } from "@/components/textureStream";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { milkyWayTex } from "@/data/bodies";
@@ -34,6 +34,8 @@ export function Skybox() {
     g.setAttribute("color", new THREE.BufferAttribute(col, 3));
     return g;
   }, []);
+
+  useEffect(() => () => starGeometry.dispose(), [starGeometry]);
 
   // Skybox follows the camera and scales with the camera far plane so the Milky Way
   // and point stars surround you even far out at Voyager 1 (173 AU) in True to scale.

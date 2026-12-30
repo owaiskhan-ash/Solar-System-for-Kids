@@ -27,6 +27,7 @@ import {
   AU_KM,
   auToUnits,
   bodyRadiusUnits,
+  helioPath,
   helioPosition,
   kmToTrueUnits,
   type HelioOrbit,
@@ -289,11 +290,10 @@ function evalTable(
   // For short HEO/L1/L2 Horizons tables, wrap cleanly by an integer number of orbital periods
   // if the user scrubs the simulation clock years away, so orbits stay closed instead of flying off to infinity.
   if ((qDays < t0 || qDays > t1) && periodicDays && t1 - t0 >= periodicDays * 0.9) {
-    const span = t1 - t0;
-    const k = Math.floor((qDays - t0) / periodicDays);
-    qDays -= k * periodicDays;
-    if (qDays < t0) qDays += periodicDays;
-    if (qDays > t1) qDays = t0 + (((qDays - t0) % span) + span) % span;
+    // Wrap strictly into one continuous period inside [t0, t0 + periodicDays] (never modulo-jump by span)
+    const maxP = Math.min(t1 - t0, periodicDays);
+    const wrapped = ((((qDays - t0) % maxP) + maxP) % maxP);
+    qDays = t0 + wrapped;
   } else if (qDays < t0 || qDays > t1) {
     const o = qDays < t0 ? 0 : (n - 1) * 7;
     const dt = qDays - tbl[o];
@@ -668,11 +668,17 @@ export function getSpacecraftOrbitPoints(id: ProbeId, days: number, trueScale: b
     const qRot = new THREE.Quaternion();
     const curAnti = eh.clone().normalize();
     const earthVisualR = bodyRadiusUnits(earth, false, ps);
-    for (let i = 0; i <= steps; i++) {
-      const t = days + (i / steps - 0.5) * period;
+    const tbl = ephemTable(cfg.ephem!);
+    const t0 = tbl[0];
+    const t1 = tbl[(Math.floor(tbl.length / 7) - 1) * 7];
+    const span = Math.max(0, t1 - t0);
+    const loopPeriod = Math.min(period, span > 0 ? span : period);
+    const baseStart = (days - loopPeriod * 0.5 >= t0 && days + loopPeriod * 0.5 <= t1) ? days - loopPeriod * 0.5 : t0;
+    for (let i = 0; i < steps; i++) {
+      const t = baseStart + (i / steps) * loopPeriod;
       if (earth.orbit.kind === "helio") helioPosition(earth.orbit, t, eThen, trueScale);
       qRot.setFromUnitVectors(eThen.normalize(), curAnti);
-      evalTable(ephemTable(cfg.ephem!), t, tmp, undefined, period);
+      evalTable(tbl, t, tmp);
       tmp.applyQuaternion(qRot);
       if (trueScale) pts.push(eh.clone().addScaledVector(tmp, 1000 / AU_KM));
       else {
@@ -680,6 +686,7 @@ export function getSpacecraftOrbitPoints(id: ProbeId, days: number, trueScale: b
         pts.push(eh.clone().add(tmp.normalize().multiplyScalar(units)));
       }
     }
+    if (pts.length > 0) pts.push(pts[0].clone());
     return pts;
   }
 
@@ -691,11 +698,17 @@ export function getSpacecraftOrbitPoints(id: ProbeId, days: number, trueScale: b
     const qRot = new THREE.Quaternion();
     const curAnti = eh.clone().normalize();
     const earthVisualR = bodyRadiusUnits(earth, false, ps);
-    for (let i = 0; i <= steps; i++) {
-      const t = days + (i / steps - 0.5) * period;
+    const tbl = ephemTable(cfg.ephem!);
+    const t0 = tbl[0];
+    const t1 = tbl[(Math.floor(tbl.length / 7) - 1) * 7];
+    const span = Math.max(0, t1 - t0);
+    const loopPeriod = Math.min(period, span > 0 ? span : period);
+    const baseStart = (days - loopPeriod * 0.5 >= t0 && days + loopPeriod * 0.5 <= t1) ? days - loopPeriod * 0.5 : t0;
+    for (let i = 0; i < steps; i++) {
+      const t = baseStart + (i / steps) * loopPeriod;
       if (earth.orbit.kind === "helio") helioPosition(earth.orbit, t, eThen, trueScale);
       qRot.setFromUnitVectors(eThen.normalize(), curAnti);
-      evalTable(ephemTable(cfg.ephem!), t, tmp, undefined, period);
+      evalTable(tbl, t, tmp);
       tmp.applyQuaternion(qRot);
       if (trueScale) pts.push(eh.clone().addScaledVector(tmp, 1000 / AU_KM));
       else {
@@ -703,25 +716,31 @@ export function getSpacecraftOrbitPoints(id: ProbeId, days: number, trueScale: b
         pts.push(eh.clone().add(tmp.normalize().multiplyScalar(units)));
       }
     }
+    if (pts.length > 0) pts.push(pts[0].clone());
     return pts;
   }
 
-  // Heliocentric observatories (Kepler, Spitzer, WMAP)
+  // Heliocentric observatories & probes (Kepler, Spitzer, WMAP, Parker)
+  // Always use ONE continuous source per curve — never mix table + fallback mid-loop.
   const steps = 240;
   const tmp = new THREE.Vector3();
   const period = cfg.fallbackHelio?.period ?? 372.57;
   const tbl = cfg.ephem ? ephemTable(cfg.ephem) : null;
   const tblT0 = tbl ? tbl[0] : 0;
   const tblT1 = tbl ? tbl[(Math.floor(tbl.length / 7) - 1) * 7] : -1;
-  for (let i = 0; i <= steps; i++) {
-    const t = days + (i / steps) * period;
-    if (tbl && t >= tblT0 && t <= tblT1) {
+  const useTable = Boolean(tbl && days >= tblT0 && days + period <= tblT1);
+  if (useTable && tbl) {
+    for (let i = 0; i < steps; i++) {
+      const t = days + (i / steps) * period;
       evalTable(tbl, t, tmp);
-    } else if (cfg.fallbackHelio) {
-      evalFallbackHelioKm(cfg.fallbackHelio, t, tmp);
+      const rAu = tmp.length() / AU_KM;
+      pts.push(tmp.clone().normalize().multiplyScalar(auToUnits(rAu, trueScale)));
     }
-    const rAu = tmp.length() / AU_KM;
-    pts.push(tmp.clone().normalize().multiplyScalar(auToUnits(rAu, trueScale)));
+    if (pts.length > 0) pts.push(pts[0].clone());
+    return pts;
+  }
+  if (cfg.fallbackHelio) {
+    return helioPath(cfg.fallbackHelio, 360, trueScale);
   }
   return pts;
 }
