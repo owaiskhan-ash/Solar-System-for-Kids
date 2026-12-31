@@ -640,6 +640,10 @@ export function unlockVoiceAudio() {
           a.currentTime = 0;
           a.muted = false;
           a.volume = 0.96;
+          if (typeof window !== "undefined") {
+            window.removeEventListener("pointerdown", unlockVoiceAudio);
+            window.removeEventListener("keydown", unlockVoiceAudio);
+          }
         }).catch(() => {
           a.muted = false;
           audioUnlocked = false;

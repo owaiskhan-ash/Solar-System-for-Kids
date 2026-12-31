@@ -3,9 +3,6 @@ import { triggerFocusNarration, unlockVoiceAudio, useVoice } from "@/lib/voice";
 import { startGrandTour, stopGrandTour } from "./VoiceNarrator";
 import { useCompact } from "./useCompact";
 import { Preferences, usePreferences } from "@/components/Preferences";
-import { SunLab } from "@/components/sun/SunLab";
-import { EarthLab } from "@/components/earth/EarthLab";
-import { MarsLab } from "@/components/mars/MarsLab";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ALL_BODIES, BODIES, BODY_BY_ID, SUN_INFO, type BodyData, type BodyInfo } from "@/data/bodies";
 import { getPovEnv } from "@/data/pov";
@@ -242,7 +239,7 @@ export function HUD() {
 
   function setVisibleCards(value: boolean) {
     if (!compact) return setAllHudCards(value);
-    for (const key of ["time", "info", "labs"] as const) setHudCard(key, value);
+    for (const key of ["time", "info"] as const) setHudCard(key, value);
   }
 
   // Subtle pulse on the "1:1 True scale" button until the user first tries it.
@@ -560,9 +557,8 @@ export function HUD() {
           </button>
         </div>
         <div className="mobile-dock" role="group" aria-label="Scene controls">
-          {(["Explore","Time","Info","Lab","Settings"] as Sheet[]).map(name => {
+          {(["Explore","Time","Info","Settings"] as Sheet[]).map(name => {
             if (name === "Info" && (!focus || !hudCards.info)) return null;
-            if (name === "Lab" && (!hudCards.labs || !["sun","earth","mars"].includes(focus ?? ""))) return null;
             if (name === "Time" && !hudCards.time) return null;
             const active = name === sheet;
             return <button key={name} aria-expanded={active} onClick={() => {
@@ -570,8 +566,7 @@ export function HUD() {
               setSheet(active ? null : name);
             }}>{active ? Icon.close : name === "Explore" ? Icon.search : name === "Settings" ? Icon.settings :
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-                <path d={name === "Lab" ? "M8 3h8M10 3v7L4 21h16l-6-11V3M8 15h8" :
-                  "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0Z" + (name === "Time" ? "M12 5v7l5 3" : "M12 10v7M12 6v2")} />
+                <path d={"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0Z" + (name === "Time" ? "M12 5v7l5 3" : "M12 10v7M12 6v2")} />
               </svg>}{name}</button>;
           })}
         </div>
@@ -777,7 +772,6 @@ export function HUD() {
                 {!compact && <Toggle label="Nav" active={hudCards.nav} onClick={() => setHudCard("nav", !hudCards.nav)} />}
                 <Toggle label="Time" active={hudCards.time} onClick={() => setHudCard("time", !hudCards.time)} />
                 <Toggle label="Info" active={hudCards.info} onClick={() => setHudCard("info", !hudCards.info)} />
-                <Toggle label="Labs" active={hudCards.labs} onClick={() => setHudCard("labs", !hudCards.labs)} />
                 {!compact && <Toggle label="Credits" active={hudCards.credits} onClick={() => setHudCard("credits", !hudCards.credits)} />}
               </div>
               <div className="mt-2 flex gap-1.5">
@@ -1511,12 +1505,7 @@ export function HUD() {
         </button>
       )}
 
-      {/* ---------- Sun, Earth & Mars 4K Inspection Labs ---------- */}
-      {(!compact || sheet === "Lab") && <>
-      <SunLab />
-      <EarthLab />
-      <MarsLab />
-      </>}
+      {/* Labs intentionally hidden */}
 
       {/* ---------- credits ---------- */}
       {hudCards.credits ? (
