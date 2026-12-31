@@ -848,6 +848,36 @@ export const VOICE_VISUAL_CUES: Record<string, VisualCue[]> = {
     [0.66, 0.84, "GANYMEDE FIELD", "Lunar Dynamo", "First Magnetic Moon", "Discovered Ganymede's own intrinsic magnetosphere", "#818cf8", "magnetosphere"],
     [0.84, 1.00, "IO VOLCANISM", "Silicate Lava", "Superheated Eruptions", "Tracked lava hotter than any volcano on modern Earth", "#facc15", "moon_volcano"],
   ]),
+  ceres: expandCues([
+    [0.00, 0.22, "INNER DWARF", "Asteroid Belt", "Between Mars & Jupiter", "Only dwarf planet orbiting inside the inner Solar System", "#c8c2b8", "orbit_earth"],
+    [0.22, 0.44, "BELT HEAVYWEIGHT", "~1/3 Belt Mass", "940 km Wide World", "Accounts for nearly a third of the entire asteroid belt's mass", "#d6cfc2", "mercury_size"],
+    [0.44, 0.68, "DAWN MISSION", "Occator Crater", "Bright Salt Deposits", "NASA's Dawn mapped glowing sodium carbonate salt flats", "#bae6fd", "probe_flyby_slingshot"],
+    [0.68, 1.00, "BRINY INTERIOR", "Cryovolcanism", "Ancient Subsurface Brine", "Salty liquid reservoirs once flowed beneath its icy crust", "#38bdf8", "moon_subsurface_ocean"],
+  ]),
+  haumea: expandCues([
+    [0.00, 0.24, "HYPER-SPINNER", "< 4 Hour Day", "Fastest Large Rotator", "Completes a full spin in under 4 hours out in the Kuiper Belt", "#e2e8f0", "jupiter_spin"],
+    [0.24, 0.50, "COSMIC RUGBY BALL", "Ellipsoid Shape", "Centrifugal Stretch", "Rapid spin stretches Haumea into a sleek, elongated oval", "#cbd5e1", "axial_tilt"],
+    [0.50, 0.74, "CRYSTAL ICE SHELL", "Bright Albedo", "Crystalline Water Ice", "Coated in dazzling, freshly annealed frozen water ice", "#bae6fd", "saturn_ice_particles"],
+    [0.74, 1.00, "RINGED DWARF", "Slender Ring + 2 Moons", "Mini Ring System", "Encircled by its own narrow ice ring and moons Hi'iaka & Namaka", "#93c5fd", "ring_plane"],
+  ]),
+  makemake: expandCues([
+    [0.00, 0.25, "KUIPER BEACON", "2nd Brightest", "Rapa Nui Namesake", "Second-brightest Kuiper Belt world after Pluto", "#e0a96d", "neptune_distance"],
+    [0.25, 0.50, "LONG ORBIT", "306 Earth Years", "Distant Solar Loop", "Takes more than three centuries to circle the Sun once", "#f59e0b", "uranus_orbit_84"],
+    [0.50, 0.76, "FROZEN PELLETS", "CH₄ & C₂H₆ Ice", "Reddish-Brown Frost", "Blanketed in tholin-tinted pellets of methane & ethane ice", "#fb923c", "mars_rust_dust"],
+    [0.76, 1.00, "DEEP FREEZE", "−240 °C", "Cryogenic Twilight", "Plummets near absolute zero in the outer Kuiper Belt", "#7dd3fc", "temp_swing"],
+  ]),
+  eris: expandCues([
+    [0.00, 0.25, "SCATTERED DISK", "Up to 14B km", "Far Reaches of Sol", "Orbits deep in the scattered disk, far beyond Pluto's path", "#cbd5e1", "neptune_distance"],
+    [0.25, 0.50, "DENSE HEAVYWEIGHT", "27% More Massive", "Rocky-Icy Twin", "Rivals Pluto in size yet packs far more dense rock inside", "#94a3b8", "mercury_iron_core"],
+    [0.50, 0.76, "FRESH SNOW GLOW", "96% Reflective", "Frozen N₂ & CH₄", "Collapsed atmosphere coats Eris in mirror-bright frost", "#e0f2fe", "temp_swing"],
+    [0.76, 1.00, "559-YEAR ORBIT", "Moon Dysnomia", "Slow Outer Voyage", "Completes one vast solar loop every 559 Earth years", "#bae6fd", "moon_binary_orbit"],
+  ]),
+  oumuamua: expandCues([
+    [0.00, 0.25, "INTERSTELLAR FIRST", "Scout From Afar", "Visitor From Another Star", "First confirmed interstellar object ever seen in our system", "#f59e0b", "deep_probe"],
+    [0.25, 0.52, "HYPERBOLIC PATH", "Unbound Escape", "Too Fast To Capture", "Whipped around the Sun on an open trajectory back to deep space", "#fb923c", "probe_flyby_slingshot"],
+    [0.52, 0.76, "TUMBLING SCOUT", "Elongated Red", "End-Over-End Spin", "Reddish, stretched silhouette tumbling every ~7.3 hours", "#f97316", "axial_tilt"],
+    [0.76, 1.00, "NON-GRAVITY PUSH", "Subtle Boost", "Outbound Acceleration", "Accelerated gently on exit as it vanished into interstellar dark", "#38bdf8", "comet_tails"],
+  ]),
   pluto: [
     { at: 0.05, until: 0.48, tag: "KUIPER BELT", stat: "6B km Out", title: "Active Icy Geology", detail: "Unveiled by New Horizons in 2015", accent: "#d6b89c", diagram: "orbit_earth" },
     { at: 0.49, until: 1.00, tag: "SPUTNIK PLANITIA", stat: "N₂ Glacier", title: "Heart-Shaped Basin", detail: "Convecting nitrogen ice & ice mountains", accent: "#93c5fd", diagram: "temp_swing" },

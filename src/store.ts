@@ -18,7 +18,7 @@ export const HUD_CARD_DEFAULTS: HudCards = {
   nav: true,
   time: true,
   info: true,
-  labs: true,
+  labs: false,
   credits: true,
 };
 
@@ -249,7 +249,7 @@ export const useStore = create<SolarState>((set, get) => ({
         nav: value,
         time: value,
         info: value,
-        labs: value,
+        labs: false,
         credits: value,
       };
       writeHudCards(hudCards);

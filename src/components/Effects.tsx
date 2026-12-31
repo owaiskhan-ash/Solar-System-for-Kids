@@ -223,7 +223,7 @@ export function Effects() {
       key={`${viewMode}-${fx ? 1 : 0}-${useGodRays ? 1 : 0}-${quality}`}
       multisampling={multisampling}
       frameBufferType={HalfFloatType}
-      autoClear={true}
+      autoClear={!useGodRays}
     >
       <SanitizeHDRPass />
       {useGodRays && sunMesh ? (
