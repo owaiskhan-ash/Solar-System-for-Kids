@@ -11,7 +11,7 @@ import {
   type GenesisTrackTarget,
 } from "@/lib/genesis/genesisStore";
 
-const SPEEDS = [0.25, 0.5, 1, 2];
+const SPEEDS = [0.25, 0.5, 1, 2, 4];
 
 const CAMERA_PRESETS: { id: GenesisCameraPreset; label: string; title: string }[] = [
   { id: "overview", label: "Overview", title: "Wide angled view of the entire solar nebula" },
@@ -85,16 +85,10 @@ export function GenesisHUD() {
   const setCameraPreset = useGenesisStore((s) => s.setCameraPreset);
   const trackTarget = useGenesisStore((s) => s.trackTarget);
   const setTrackTarget = useGenesisStore((s) => s.setTrackTarget);
-  const showOverlays = useGenesisStore((s) => s.showOverlays);
-  const toggleShowOverlays = useGenesisStore((s) => s.toggleShowOverlays);
   const showLabels = useGenesisStore((s) => s.showLabels);
   const toggleShowLabels = useGenesisStore((s) => s.toggleShowLabels);
   const colorGrade = useGenesisStore((s) => s.colorGrade);
   const cycleColorGrade = useGenesisStore((s) => s.cycleColorGrade);
-  const spawnMode = useGenesisStore((s) => s.spawnMode);
-  const toggleSpawnMode = useGenesisStore((s) => s.toggleSpawnMode);
-  const audioEnabled = useGenesisStore((s) => s.audioEnabled);
-  const toggleAudio = useGenesisStore((s) => s.toggleAudio);
   const cinemaTour = useGenesisStore((s) => s.cinemaTour);
   const toggleCinemaTour = useGenesisStore((s) => s.toggleCinemaTour);
   const setCinemaTour = useGenesisStore((s) => s.setCinemaTour);
@@ -329,30 +323,6 @@ export function GenesisHUD() {
                 </button>
                 <button
                   type="button"
-                  onClick={toggleSpawnMode}
-                  title="Click anywhere in the disk to spawn a custom Keplerian protoplanet or ice world"
-                  className={`px-1.5 py-0.5 font-mono text-[0.54rem] uppercase tracking-[0.12em] transition ${
-                    spawnMode
-                      ? "border border-rose-300/65 bg-rose-500/25 text-rose-100"
-                      : "border border-white/10 bg-white/[0.03] text-white/60 hover:text-white/90"
-                  }`}
-                >
-                  {spawnMode ? "＋ Spawn ON" : "＋ Spawn"}
-                </button>
-                <button
-                  type="button"
-                  onClick={toggleAudio}
-                  title="Toggle procedural Web Audio cosmic soundscape & impact rumble"
-                  className={`px-1.5 py-0.5 font-mono text-[0.54rem] uppercase tracking-[0.12em] transition ${
-                    audioEnabled
-                      ? "border border-amber-300/60 bg-amber-400/20 text-amber-100"
-                      : "border border-white/10 bg-white/[0.03] text-white/55 hover:text-white/90"
-                  }`}
-                >
-                  {audioEnabled ? "♪ Audio ON" : "♪ Audio"}
-                </button>
-                <button
-                  type="button"
                   onClick={toggleShowLabels}
                   title="Toggle floating 3D world labels"
                   className={`px-1.5 py-0.5 font-mono text-[0.54rem] uppercase tracking-[0.12em] transition ${
@@ -362,18 +332,6 @@ export function GenesisHUD() {
                   }`}
                 >
                   Labels
-                </button>
-                <button
-                  type="button"
-                  onClick={toggleShowOverlays}
-                  title="Toggle Frost Line (2.7 AU, cyan) & Habitable Zone (1.0 AU, emerald) rings"
-                  className={`px-1.5 py-0.5 font-mono text-[0.54rem] uppercase tracking-[0.12em] transition ${
-                    showOverlays
-                      ? "border border-emerald-300/55 bg-emerald-400/20 text-emerald-100"
-                      : "border border-white/10 bg-white/[0.03] text-white/50 hover:text-white/85"
-                  }`}
-                >
-                  Frost / HZ
                 </button>
                 <button
                   type="button"

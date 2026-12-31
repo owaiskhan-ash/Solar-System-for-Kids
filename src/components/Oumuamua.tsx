@@ -9,6 +9,7 @@ import {
   oumuamuaHyperbolaPath,
   oumuamuaLengthUnits,
 } from "@/data/oumuamua";
+import { areExternalAssetsUnavailable, download } from "@/lib/assets";
 import { clock } from "@/lib/clock";
 import { gunzipSync } from "fflate";
 import { GLTFLoader, type GLTF } from "three-stdlib";
@@ -34,7 +35,8 @@ export function Oumuamua() {
     let alive = true;
     const url = `${import.meta.env.BASE_URL}models/oumuamua.glb`;
     (async () => {
-      const gz = new Uint8Array(await (await fetch(url)).arrayBuffer());
+      if (areExternalAssetsUnavailable()) return null as unknown as GLTF;
+      const gz = new Uint8Array(await (await download(url)).arrayBuffer());
       const bytes = gz.length > 2 && gz[0] === 0x1f && gz[1] === 0x8b ? gunzipSync(gz) : gz;
       const ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
       const loader = new GLTFLoader();
@@ -43,7 +45,7 @@ export function Oumuamua() {
       });
     })()
       .then((gltf) => {
-        if (!alive) return;
+        if (!alive || !gltf) return;
         const clone = gltf.scene.clone(true);
         clone.traverse((obj) => {
           if ((obj as THREE.Mesh).isMesh) {

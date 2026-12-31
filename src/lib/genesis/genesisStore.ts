@@ -204,16 +204,10 @@ interface GenesisStore {
   trackTarget: GenesisTrackTarget;
   trackNonce: number;
   setTrackTarget: (target: GenesisTrackTarget) => void;
-  showOverlays: boolean;
-  toggleShowOverlays: () => void;
   showLabels: boolean;
   toggleShowLabels: () => void;
   colorGrade: GenesisColorGrade;
   cycleColorGrade: () => void;
-  spawnMode: boolean;
-  toggleSpawnMode: () => void;
-  audioEnabled: boolean;
-  toggleAudio: () => void;
   cinemaTour: boolean;
   toggleCinemaTour: () => void;
   setCinemaTour: (v: boolean) => void;
@@ -257,8 +251,6 @@ export const useGenesisStore = create<GenesisStore>((set) => ({
       trackTarget,
       trackNonce: s.trackNonce + 1,
     })),
-  showOverlays: false,
-  toggleShowOverlays: () => set((s) => ({ showOverlays: !s.showOverlays })),
   showLabels: true,
   toggleShowLabels: () => set((s) => ({ showLabels: !s.showLabels })),
   colorGrade: "imax",
@@ -267,10 +259,6 @@ export const useGenesisStore = create<GenesisStore>((set) => ({
       const next = COLOR_GRADE_ORDER[(COLOR_GRADE_ORDER.indexOf(s.colorGrade) + 1) % COLOR_GRADE_ORDER.length];
       return { colorGrade: next };
     }),
-  spawnMode: false,
-  toggleSpawnMode: () => set((s) => ({ spawnMode: !s.spawnMode, eventBanner: !s.spawnMode ? 'Click anywhere in the disk to spawn a Keplerian Protoplanet / Ice World' : null })),
-  audioEnabled: false,
-  toggleAudio: () => set((s) => ({ audioEnabled: !s.audioEnabled })),
   cinemaTour: false,
   toggleCinemaTour: () =>
     set((s) => ({

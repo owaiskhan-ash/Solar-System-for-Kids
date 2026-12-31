@@ -688,9 +688,13 @@ export const GENESIS_WORLD_FRAG = /* glsl */ `
           }
         }
       } else {
-        float w1 = fbm3(p * 3.8 + vec3(uTime * 0.024, 0.0, 0.0));
-        float w2 = fbm3(p * 8.2 + vec3(w1 * 1.6, -uTime * 0.016, w1 * 1.1));
-        float festoon = sin(atan(p.z, p.x) * 14.0 + w2 * 3.5) * exp(-pow((p.y - 0.12) / 0.12, 2.0)) * 0.22;
+        float jWind = exp(-p.y * p.y * 24.0) * 1.0 - exp(-pow(abs(p.y) - 0.24, 2.0) * 80.0) * 0.55;
+        float jLon = atan(p.z, p.x) + jWind * uTime * 0.08;
+        float rLat = sqrt(max(1.0 - p.y * p.y, 0.0001));
+        vec3 pJet = vec3(cos(jLon) * rLat, p.y, sin(jLon) * rLat);
+        float w1 = fbm3(pJet * 3.8);
+        float w2 = fbm3(pJet * 8.2 + vec3(w1 * 1.4, 0.0, w1 * 1.0));
+        float festoon = sin(jLon * 14.0 + w2 * 3.2) * exp(-pow((p.y - 0.12) / 0.12, 2.0)) * 0.20;
         float lat = p.y * 11.2 + w1 * 1.85 + w2 * 0.65 + festoon;
         float b1 = 0.5 + 0.5 * sin(lat * 2.2);
         float b2 = 0.5 + 0.5 * cos(lat * 4.8 + w2 * 2.5);
