@@ -1,5 +1,6 @@
 import { usePhoton } from "@/lib/photon";
-import { triggerFocusNarration, useVoice } from "@/lib/voice";
+import { playCallout, triggerFocusNarration, unlockVoiceAudio, useVoice } from "@/lib/voice";
+import { startGrandTour, stopGrandTour } from "./VoiceNarrator";
 import { useCompact } from "./useCompact";
 import { Preferences, usePreferences } from "@/components/Preferences";
 import { SunLab } from "@/components/sun/SunLab";
@@ -237,6 +238,9 @@ export function HUD() {
   const setAllHudCards = useStore((s) => s.setAllHudCards);
   const voiceEnabled = useVoice((s) => s.enabled);
   const toggleVoice = useVoice((s) => s.toggleEnabled);
+  const ambientEnabled = useVoice((s) => s.ambientEnabled);
+  const toggleAmbient = useVoice((s) => s.toggleAmbient);
+  const tourActive = useVoice((s) => s.tourActive);
 
   function setVisibleCards(value: boolean) {
     if (!compact) return setAllHudCards(value);
@@ -529,6 +533,7 @@ export function HUD() {
     if (id === "deep:magnetar") { usePreferences.setState({ deepSpace: "magnetar" }); return; }
     if (id === "deep:pulsar") { usePreferences.setState({ deepSpace: "pulsar" }); return; }
     setFocus(id);
+    triggerFocusNarration(id);
     if (compact) {
       if (!hudCards.info) setHudCard("info", true);
       setSheet("Info");
@@ -552,7 +557,7 @@ export function HUD() {
           <button onClick={() => { setSheet(null); setFocus(null); }} aria-label="Solar system overview">
             {focus ? "← " + (focused?.name ?? probe?.shortName ?? "Overview") : "SOL"}
           </button>
-          <button onClick={() => setTrueScale(!trueScale)} aria-pressed={trueScale} aria-label="Toggle true scale">
+          <button onClick={() => { const next = !trueScale; setTrueScale(next); playCallout(next ? "truescale" : "sightseeing"); }} aria-pressed={trueScale} aria-label="Toggle true scale">
             {trueScale ? "1:1 True scale" : "Sightseeing"}
           </button>
         </div>
@@ -617,7 +622,7 @@ export function HUD() {
           <button
             type="button"
             aria-pressed={!trueScale}
-            onClick={() => setTrueScale(false)}
+            onClick={() => { if (trueScale) { setTrueScale(false); playCallout("sightseeing"); } }}
             className={`px-3 py-2 font-mono text-[0.5625rem] uppercase tracking-[0.16em] transition sm:text-[0.625rem] ${
               !trueScale ? "bg-white/15 text-white" : "text-white/50 hover:text-white"
             }`}
@@ -627,7 +632,7 @@ export function HUD() {
           <button
             type="button"
             aria-pressed={trueScale}
-            onClick={() => setTrueScale(true)}
+            onClick={() => { if (!trueScale) { setTrueScale(true); playCallout("truescale"); } }}
             className={`px-3 py-2 font-mono text-[0.5625rem] uppercase tracking-[0.16em] transition sm:text-[0.625rem] ${
               trueScale
                 ? "bg-sky-400/25 text-sky-100 shadow-[0_0_12px_rgba(80,170,255,0.3)]"
@@ -640,7 +645,33 @@ export function HUD() {
           </button>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-2">
+        <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5">
+          <button
+            type="button"
+            onClick={() => (tourActive ? stopGrandTour() : startGrandTour())}
+            aria-pressed={tourActive}
+            title={tourActive ? "Stop Auto-Guided Solar System Tour" : "Start Auto-Guided Solar System Tour (Sun → Neptune)"}
+            className={`flex items-center gap-1.5 rounded-none border px-2.5 py-2 font-mono text-[0.625rem] uppercase tracking-[0.16em] backdrop-blur-md transition ${
+              tourActive
+                ? "border-amber-300/60 bg-amber-400/20 text-amber-100 shadow-[0_0_14px_rgba(251,191,36,0.22)]"
+                : "border-white/15 bg-black/55 text-white/70 hover:border-amber-300/45 hover:text-amber-100"
+            }`}
+          >
+            <span>{tourActive ? "■ Stop Tour" : "▶ Tour"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={toggleAmbient}
+            aria-pressed={ambientEnabled}
+            title={ambientEnabled ? "Spacecraft Ambient Bed ON (auto-ducks during voice)" : "Spacecraft Ambient Bed OFF"}
+            className={`flex items-center gap-1 rounded-none border px-2.5 py-2 font-mono text-[0.625rem] uppercase tracking-[0.15em] backdrop-blur-md transition ${
+              ambientEnabled
+                ? "border-cyan-300/45 bg-cyan-400/12 text-cyan-100"
+                : "border-white/15 bg-black/55 text-white/45 hover:border-white/40 hover:text-white"
+            }`}
+          >
+            <span>{ambientEnabled ? "◉ Ambience" : "○ Ambience"}</span>
+          </button>
           <button
             type="button"
             onClick={toggleVoice}
@@ -948,7 +979,7 @@ export function HUD() {
                     badge="Comet"
                     color={HALLEY_COLOR}
                     active={focus === HALLEY_ID}
-                    onClick={() => { setSheet(null); setFocus(HALLEY_ID); }}
+                    onClick={() => { setSheet(null); setFocus(HALLEY_ID); triggerFocusNarration(HALLEY_ID); }}
                     small
                   />
                   <NavButton
@@ -958,7 +989,7 @@ export function HUD() {
                     badge="ISO"
                     color={OUMUAMUA_COLOR}
                     active={focus === OUMUAMUA_ID}
-                    onClick={() => { setSheet(null); setFocus(OUMUAMUA_ID); }}
+                    onClick={() => { setSheet(null); setFocus(OUMUAMUA_ID); triggerFocusNarration(OUMUAMUA_ID); }}
                     small
                   />
                 </div>
@@ -1023,7 +1054,7 @@ export function HUD() {
                 >
                   <button
                     type="button"
-                    onClick={() => { setSheet(null); usePreferences.setState({ deepSpace: "blackhole" }); }}
+                    onClick={() => { unlockVoiceAudio(); setSheet(null); usePreferences.setState({ deepSpace: "blackhole" }); }}
                     className="group flex w-full shrink-0 items-center gap-2.5 rounded-none px-2 py-1.5 text-left font-mono text-[0.6875rem] tracking-[0.14em] text-amber-200/85 transition hover:bg-amber-300/10 hover:text-amber-100"
                   >
                     <span
@@ -1037,7 +1068,7 @@ export function HUD() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => { setSheet(null); usePreferences.setState({ deepSpace: "magnetar" }); }}
+                    onClick={() => { unlockVoiceAudio(); setSheet(null); usePreferences.setState({ deepSpace: "magnetar" }); }}
                     className="group flex w-full shrink-0 items-center gap-2.5 rounded-none px-2 py-1.5 text-left font-mono text-[0.6875rem] tracking-[0.14em] text-cyan-200/85 transition hover:bg-cyan-300/10 hover:text-cyan-100"
                   >
                     <span
@@ -1051,7 +1082,7 @@ export function HUD() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => { setSheet(null); usePreferences.setState({ deepSpace: "pulsar" }); }}
+                    onClick={() => { unlockVoiceAudio(); setSheet(null); usePreferences.setState({ deepSpace: "pulsar" }); }}
                     className="group flex w-full shrink-0 items-center gap-2.5 rounded-none px-2 py-1.5 text-left font-mono text-[0.6875rem] tracking-[0.14em] text-blue-200/85 transition hover:bg-blue-300/10 hover:text-blue-100"
                   >
                     <span
@@ -1202,7 +1233,7 @@ export function HUD() {
                     <button
                       key={sp.id}
                       type="button"
-                      onClick={() => { setSheet(null); setFocus(sp.id); }}
+                      onClick={() => { setSheet(null); setFocus(sp.id); triggerFocusNarration(sp.id); }}
                       className="flex items-center gap-1.5 rounded-none border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[0.6875rem] text-white/80 transition hover:border-white/45 hover:text-white"
                     >
                       <span className="h-1.5 w-1.5 rounded-full" style={{ background: sp.accent }} />
@@ -1251,7 +1282,7 @@ export function HUD() {
                     <button
                       key={m.id}
                       type="button"
-                      onClick={() => { setSheet(null); setFocus(m.id); }}
+                      onClick={() => { setSheet(null); setFocus(m.id); triggerFocusNarration(m.id); }}
                       className="rounded-none border border-white/10 px-2.5 py-0.5 text-[0.6875rem] text-white/70 transition hover:border-white/40 hover:text-white"
                     >
                       {m.name}
@@ -1265,7 +1296,7 @@ export function HUD() {
                 type="button"
                 onClick={() => {
                   const parent = ALL_BODIES.find((b) => b.moons?.some((m) => m.id === focus));
-                  if (parent) setFocus(parent.id);
+                  if (parent) { setFocus(parent.id); triggerFocusNarration(parent.id); }
                 }}
                 className="mt-4 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-sky-200/70 transition hover:text-sky-100"
               >
@@ -1326,7 +1357,7 @@ export function HUD() {
             <SpacecraftLiveRows probe={probe} />
 
             {/* 1:1 Physical Size Comparison Bar (sorted within category) */}
-            <SpacecraftScaleComparison activeProbe={probe} onSelect={(id) => setFocus(id)} />
+            <SpacecraftScaleComparison activeProbe={probe} onSelect={(id) => { setFocus(id); triggerFocusNarration(id); }} />
 
             <div className="mt-4">
               <div className="mb-1 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/40">Specifications</div>
@@ -1372,7 +1403,7 @@ export function HUD() {
             {probe.nearBody && (
               <button
                 type="button"
-                onClick={() => { setSheet(null); setFocus(probe.nearBody!); }}
+                onClick={() => { setSheet(null); setFocus(probe.nearBody!); triggerFocusNarration(probe.nearBody!); }}
                 className="mt-4 block font-mono text-[0.625rem] uppercase tracking-[0.2em] text-sky-200/75 transition hover:text-sky-100"
               >
                 ← Visit {BODY_BY_ID.get(probe.nearBody)?.name ?? probe.nearBody}
