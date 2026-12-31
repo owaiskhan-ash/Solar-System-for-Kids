@@ -120,7 +120,7 @@ function Toggle({ label, active, onClick }: { label: string; active: boolean; on
       type="button"
       onClick={onClick}
       title={label === "ACES" ? `ACES Filmic tone mapping is ${active ? "on" : "off"}` : undefined}
-      className={`rounded-none border px-2 py-1 font-mono text-[0.5625rem] uppercase tracking-[0.12em] transition sm:px-3 sm:text-[0.625rem] sm:tracking-[0.2em] ${
+      className={`rounded-xl border px-2 py-1 font-mono text-[0.5625rem] uppercase tracking-[0.12em] transition sm:px-3 sm:text-[0.625rem] sm:tracking-[0.2em] ${
         active
           ? "border-sky-300/50 bg-sky-400/15 text-sky-100 shadow-[0_0_14px_rgba(80,170,255,0.25)]"
           : "border-white/10 bg-white/[0.03] text-white/45 hover:border-white/30 hover:text-white/80"
@@ -173,7 +173,7 @@ function NavDropdown({
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={`nav-section-${id}`}
-        className={`flex w-full items-center justify-between rounded-none px-2 py-1.5 text-left font-mono text-[0.5625rem] uppercase tracking-[0.2em] transition sm:px-2.5 ${
+        className={`flex w-full items-center justify-between rounded-xl px-2 py-1.5 text-left font-mono text-[0.5625rem] uppercase tracking-[0.2em] transition sm:px-2.5 ${
           open || activeColor ? "text-sky-200/85 hover:bg-white/[0.05]" : "text-white/50 hover:bg-white/[0.05] hover:text-white/85"
         }`}
       >
@@ -191,7 +191,7 @@ function NavDropdown({
             />
           ) : null}
         </span>
-        <span className="ml-2 shrink-0 rounded-none bg-white/[0.06] px-1.5 py-0.5 text-[0.5rem] tabular-nums text-white/45">
+        <span className="ml-2 shrink-0 rounded-xl bg-white/[0.06] px-1.5 py-0.5 text-[0.5rem] tabular-nums text-white/45">
           {count}
         </span>
       </button>
@@ -594,7 +594,7 @@ export function HUD() {
                 setHudCard("nav", true);
                 window.requestAnimationFrame(() => searchInputRef.current?.focus());
               }}
-              className="pointer-events-auto flex items-center gap-1.5 rounded-none border border-white/15 bg-black/55 px-2.5 py-1 font-mono text-[0.625rem] uppercase tracking-[0.18em] text-white/75 backdrop-blur-md transition hover:border-sky-300/50 hover:text-white"
+              className="pointer-events-auto flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/55 px-2.5 py-1 font-mono text-[0.625rem] uppercase tracking-[0.18em] text-white/75 backdrop-blur-md transition hover:border-sky-300/50 hover:text-white"
               title="Open navigator & search (/)"
             >
               {Icon.search}
@@ -615,14 +615,14 @@ export function HUD() {
               ? "True to scale: 1000 scene units = 1 AU (149.6M km), exact 1:1 radii & orbits"
               : "Sightseeing scale: compressed distances and planet sizes so every world is easy to find"
           }
-          className="hud-panel pointer-events-auto grid grid-cols-2 overflow-hidden rounded-none border border-white/15 bg-black/60 backdrop-blur-md"
+          className="vg-pill pointer-events-auto grid grid-cols-2 gap-1 p-1"
         >
           <button
             type="button"
             aria-pressed={!trueScale}
             onClick={() => setTrueScale(false)}
-            className={`px-3 py-2 font-mono text-[0.5625rem] uppercase tracking-[0.16em] transition sm:text-[0.625rem] ${
-              !trueScale ? "bg-white/15 text-white" : "text-white/50 hover:text-white"
+            className={`rounded-full px-3.5 py-1.5 font-sans text-[0.6875rem] font-medium tracking-wide transition ${
+              !trueScale ? "bg-white/18 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]" : "text-white/55 hover:text-white"
             }`}
           >
             Sightseeing
@@ -631,28 +631,28 @@ export function HUD() {
             type="button"
             aria-pressed={trueScale}
             onClick={() => setTrueScale(true)}
-            className={`px-3 py-2 font-mono text-[0.5625rem] uppercase tracking-[0.16em] transition sm:text-[0.625rem] ${
+            className={`rounded-full px-3.5 py-1.5 font-sans text-[0.6875rem] font-medium tracking-wide transition ${
               trueScale
-                ? "bg-sky-400/25 text-sky-100 shadow-[0_0_12px_rgba(80,170,255,0.3)]"
+                ? "bg-sky-400/28 text-sky-50 shadow-[0_0_16px_rgba(56,189,248,0.35),inset_0_1px_0_rgba(255,255,255,0.32)]"
                 : trueScaleHint
                   ? "tip-true-scale-pulse"
-                  : "text-white/50 hover:text-white"
+                  : "text-white/55 hover:text-white"
             }`}
           >
-            1:1 True scale
+            1:1 True Scale
           </button>
         </div>
 
-        <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5">
+        <div className="vg-pill pointer-events-auto flex flex-wrap items-center justify-end gap-1 p-1">
           <button
             type="button"
             onClick={() => (tourActive ? stopGrandTour() : startGrandTour())}
             aria-pressed={tourActive}
             title={tourActive ? "Stop Auto-Guided Solar System Tour" : "Start Auto-Guided Tour (Sun → Mercury → Venus → Earth → Moon → ISS → Mars → Jupiter → Saturn → Uranus → Neptune)"}
-            className={`flex items-center gap-1.5 rounded-none border px-2.5 py-2 font-mono text-[0.625rem] uppercase tracking-[0.16em] backdrop-blur-md transition ${
+            className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 font-sans text-[0.6875rem] font-medium tracking-wide transition ${
               tourActive
-                ? "border-amber-300/60 bg-amber-400/20 text-amber-100 shadow-[0_0_14px_rgba(251,191,36,0.22)]"
-                : "border-white/15 bg-black/55 text-white/70 hover:border-amber-300/45 hover:text-amber-100"
+                ? "bg-amber-400/25 text-amber-100 shadow-[0_0_16px_rgba(251,191,36,0.28),inset_0_1px_0_rgba(255,255,255,0.25)]"
+                : "text-white/75 hover:bg-white/10 hover:text-amber-100"
             }`}
           >
             <span>{tourActive ? "■ Stop Tour" : "▶ Tour"}</span>
@@ -662,10 +662,10 @@ export function HUD() {
             onClick={toggleAmbient}
             aria-pressed={ambientEnabled}
             title={ambientEnabled ? "Spacecraft Ambient Bed ON (auto-ducks during voice)" : "Spacecraft Ambient Bed OFF"}
-            className={`flex items-center gap-1 rounded-none border px-2.5 py-2 font-mono text-[0.625rem] uppercase tracking-[0.15em] backdrop-blur-md transition ${
+            className={`flex items-center gap-1 rounded-full px-2.5 py-1.5 font-sans text-[0.6875rem] font-medium tracking-wide transition ${
               ambientEnabled
-                ? "border-cyan-300/45 bg-cyan-400/12 text-cyan-100"
-                : "border-white/15 bg-black/55 text-white/45 hover:border-white/40 hover:text-white"
+                ? "bg-cyan-400/20 text-cyan-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]"
+                : "text-white/50 hover:bg-white/10 hover:text-white"
             }`}
           >
             <span>{ambientEnabled ? "◉ Ambience" : "○ Ambience"}</span>
@@ -675,10 +675,10 @@ export function HUD() {
             onClick={toggleVoice}
             aria-pressed={voiceEnabled}
             title={voiceEnabled ? "SOL AI Voice narration is ON (click to mute)" : "SOL AI Voice narration is OFF (click to enable)"}
-            className={`flex items-center gap-1.5 rounded-none border px-3 py-2 font-mono text-[0.625rem] uppercase tracking-[0.18em] backdrop-blur-md transition ${
+            className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 font-sans text-[0.6875rem] font-medium tracking-wide transition ${
               voiceEnabled
-                ? "border-sky-300/50 bg-sky-400/15 text-sky-100"
-                : "border-white/15 bg-black/55 text-white/50 hover:border-white/40 hover:text-white"
+                ? "bg-sky-400/22 text-sky-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
+                : "text-white/50 hover:bg-white/10 hover:text-white"
             }`}
           >
             <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 stroke-current" fill="none" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
@@ -699,10 +699,10 @@ export function HUD() {
             onClick={() => setSettingsOpen(!settingsOpen)}
             aria-expanded={settingsOpen}
             aria-controls="settings-panel"
-            className={`flex items-center gap-2 rounded-none border px-3.5 py-2 font-mono text-[0.625rem] uppercase tracking-[0.2em] backdrop-blur-md transition ${
+            className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 font-sans text-[0.6875rem] font-medium tracking-wide transition ${
               settingsOpen
-                ? "border-sky-300/50 bg-sky-400/15 text-sky-100"
-                : "border-white/15 bg-black/55 text-white/75 hover:border-white/40 hover:text-white"
+                ? "bg-white/18 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]"
+                : "text-white/75 hover:bg-white/10 hover:text-white"
             }`}
           >
             {Icon.settings}
@@ -714,7 +714,7 @@ export function HUD() {
         {settingsOpen && (
           <div
             id="settings-panel"
-            className="hud-panel pointer-events-auto flex max-h-[calc(100dvh-155px)] w-[min(352px,calc(100vw-24px))] flex-col gap-4 overflow-y-auto rounded-none border border-white/12 bg-black/80 p-4 backdrop-blur-xl"
+            className="hud-panel pointer-events-auto flex max-h-[calc(100dvh-155px)] w-[min(352px,calc(100vw-24px))] flex-col gap-4 overflow-y-auto rounded-xl border border-white/12 bg-black/80 p-4 backdrop-blur-xl"
           >
             <Preferences />
             <div className="sol-tabs">
@@ -730,7 +730,7 @@ export function HUD() {
                     type="button"
                     disabled={trueScale}
                     onClick={() => setPlanetScale(v)}
-                    className={`rounded-none px-1.5 py-0.5 font-mono text-[0.625rem] disabled:cursor-not-allowed ${
+                    className={`rounded-xl px-1.5 py-0.5 font-mono text-[0.625rem] disabled:cursor-not-allowed ${
                       !trueScale && Math.abs(planetScale - v) < 0.01 ? "bg-white/15 text-white" : "text-white/50 hover:text-white"
                     }`}
                   >
@@ -780,8 +780,8 @@ export function HUD() {
                 {!compact && <Toggle label="Credits" active={hudCards.credits} onClick={() => setHudCard("credits", !hudCards.credits)} />}
               </div>
               <div className="mt-2 flex gap-1.5">
-                <button type="button" onClick={() => setVisibleCards(true)} className="rounded-none border border-white/10 px-2 py-1 font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-white/55 transition hover:text-white">Show all</button>
-                <button type="button" onClick={() => setVisibleCards(false)} className="rounded-none border border-white/10 px-2 py-1 font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-white/55 transition hover:text-white">Hide all</button>
+                <button type="button" onClick={() => setVisibleCards(true)} className="rounded-xl border border-white/10 px-2 py-1 font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-white/55 transition hover:text-white">Show all</button>
+                <button type="button" onClick={() => setVisibleCards(false)} className="rounded-xl border border-white/10 px-2 py-1 font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-white/55 transition hover:text-white">Hide all</button>
               </div>
               <p className="mt-1.5 text-[0.6875rem] leading-relaxed text-white/40">{compact ? "Explore and Settings stay available." : "Scale and Settings stay visible. H hides the navigator."}</p>
             </SettingsGroup>
@@ -794,7 +794,7 @@ export function HUD() {
                     type="button"
                     aria-pressed={quality === q}
                     onClick={() => setQuality(q)}
-                    className={`rounded-none py-1 font-mono text-[0.5625rem] uppercase tracking-[0.14em] transition ${
+                    className={`rounded-xl py-1 font-mono text-[0.5625rem] uppercase tracking-[0.14em] transition ${
                       quality === q ? "bg-white/15 text-white" : "text-white/45 hover:text-white"
                     }`}
                   >
@@ -815,7 +815,7 @@ export function HUD() {
           compact || hudCards.nav ? "opacity-100" : "-translate-x-6 opacity-0 pointer-events-none"
         }`}
       >
-        <div className="hud-panel flex max-h-full w-[212px] flex-col rounded-none border border-white/12 bg-black/55 p-2 backdrop-blur-xl sm:w-[250px]">
+        <div className="hud-panel flex max-h-full w-[212px] flex-col rounded-xl border border-white/12 bg-black/55 p-2 backdrop-blur-xl sm:w-[250px]">
           {/* Search input */}
           <div className="relative mb-1.5 shrink-0">
             <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-white/40">
@@ -851,7 +851,7 @@ export function HUD() {
               }}
               placeholder={`Search ${allSearchItems.length} objects…`}
               aria-label="Search Sun, planets, moons, dwarf planets, telescopes, ISS and probes"
-              className="w-full rounded-none border border-white/12 bg-white/[0.05] py-1.5 pl-8 pr-7 font-mono text-[0.625rem] tracking-[0.06em] text-white placeholder:text-white/35 focus:border-sky-300/55 focus:bg-white/[0.08] focus:outline-none"
+              className="w-full rounded-xl border border-white/12 bg-white/[0.05] py-1.5 pl-8 pr-7 font-mono text-[0.625rem] tracking-[0.06em] text-white placeholder:text-white/35 focus:border-sky-300/55 focus:bg-white/[0.08] focus:outline-none"
             />
             {searchQuery ? (
               <button
@@ -861,12 +861,12 @@ export function HUD() {
                   setSearchQuery("");
                   searchInputRef.current?.focus();
                 }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-none p-0.5 font-mono text-[0.6875rem] leading-none text-white/45 transition hover:text-white"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl p-0.5 font-mono text-[0.6875rem] leading-none text-white/45 transition hover:text-white"
               >
                 ×
               </button>
             ) : (
-              <span className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded-none border border-white/15 px-1 py-0.5 font-mono text-[0.5rem] leading-none text-white/35 sm:inline">
+              <span className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded-xl border border-white/15 px-1 py-0.5 font-mono text-[0.5rem] leading-none text-white/35 sm:inline">
                 /
               </span>
             )}
@@ -1053,42 +1053,42 @@ export function HUD() {
                   <button
                     type="button"
                     onClick={() => { unlockVoiceAudio(); setSheet(null); usePreferences.setState({ deepSpace: "blackhole" }); }}
-                    className="group flex w-full shrink-0 items-center gap-2.5 rounded-none px-2 py-1.5 text-left font-mono text-[0.6875rem] tracking-[0.14em] text-amber-200/85 transition hover:bg-amber-300/10 hover:text-amber-100"
+                    className="group flex w-full shrink-0 items-center gap-2.5 rounded-xl px-2 py-1.5 text-left font-mono text-[0.6875rem] tracking-[0.14em] text-amber-200/85 transition hover:bg-amber-300/10 hover:text-amber-100"
                   >
                     <span
                       className="h-2 w-2 shrink-0 rounded-full"
                       style={{ background: "#f5b971", boxShadow: "0 0 8px #f5b971" }}
                     />
                     <span className="min-w-0 flex-1 truncate uppercase">Black Hole</span>
-                    <span className="shrink-0 rounded-none border border-amber-300/25 bg-amber-300/10 px-1.5 py-0.5 text-[0.5rem] uppercase tracking-[0.12em] text-amber-200/80">
+                    <span className="shrink-0 rounded-xl border border-amber-300/25 bg-amber-300/10 px-1.5 py-0.5 text-[0.5rem] uppercase tracking-[0.12em] text-amber-200/80">
                       Kerr
                     </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => { unlockVoiceAudio(); setSheet(null); usePreferences.setState({ deepSpace: "magnetar" }); }}
-                    className="group flex w-full shrink-0 items-center gap-2.5 rounded-none px-2 py-1.5 text-left font-mono text-[0.6875rem] tracking-[0.14em] text-cyan-200/85 transition hover:bg-cyan-300/10 hover:text-cyan-100"
+                    className="group flex w-full shrink-0 items-center gap-2.5 rounded-xl px-2 py-1.5 text-left font-mono text-[0.6875rem] tracking-[0.14em] text-cyan-200/85 transition hover:bg-cyan-300/10 hover:text-cyan-100"
                   >
                     <span
                       className="h-2 w-2 shrink-0 rounded-full"
                       style={{ background: "#38d9ff", boxShadow: "0 0 8px #38d9ff" }}
                     />
                     <span className="min-w-0 flex-1 truncate uppercase">Magnetar</span>
-                    <span className="shrink-0 rounded-none border border-cyan-300/25 bg-cyan-300/10 px-1.5 py-0.5 text-[0.5rem] uppercase tracking-[0.12em] text-cyan-200/80">
+                    <span className="shrink-0 rounded-xl border border-cyan-300/25 bg-cyan-300/10 px-1.5 py-0.5 text-[0.5rem] uppercase tracking-[0.12em] text-cyan-200/80">
                       10¹⁵ G
                     </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => { unlockVoiceAudio(); setSheet(null); usePreferences.setState({ deepSpace: "pulsar" }); }}
-                    className="group flex w-full shrink-0 items-center gap-2.5 rounded-none px-2 py-1.5 text-left font-mono text-[0.6875rem] tracking-[0.14em] text-blue-200/85 transition hover:bg-blue-300/10 hover:text-blue-100"
+                    className="group flex w-full shrink-0 items-center gap-2.5 rounded-xl px-2 py-1.5 text-left font-mono text-[0.6875rem] tracking-[0.14em] text-blue-200/85 transition hover:bg-blue-300/10 hover:text-blue-100"
                   >
                     <span
                       className="h-2 w-2 shrink-0 rounded-full"
                       style={{ background: "#9bb8ff", boxShadow: "0 0 8px #9bb8ff" }}
                     />
                     <span className="min-w-0 flex-1 truncate uppercase">Pulsar</span>
-                    <span className="shrink-0 rounded-none border border-blue-300/25 bg-blue-300/10 px-1.5 py-0.5 text-[0.5rem] uppercase tracking-[0.12em] text-blue-200/80">
+                    <span className="shrink-0 rounded-xl border border-blue-300/25 bg-blue-300/10 px-1.5 py-0.5 text-[0.5rem] uppercase tracking-[0.12em] text-blue-200/80">
                       30 Hz
                     </span>
                   </button>
@@ -1101,7 +1101,7 @@ export function HUD() {
           <button
             type="button"
             onClick={() => { setSheet(null); setFocus(null); }}
-            className={`shrink-0 rounded-none px-2.5 py-1 text-left font-mono text-[0.625rem] uppercase tracking-[0.2em] transition ${
+            className={`shrink-0 rounded-xl px-2.5 py-1 text-left font-mono text-[0.625rem] uppercase tracking-[0.2em] transition ${
               focus === null ? "bg-white/10 text-white" : "text-white/45 hover:bg-white/5 hover:text-white"
             }`}
           >
@@ -1112,12 +1112,12 @@ export function HUD() {
 
       {/* ---------- Bottom: time controls ---------- */}
       {hudCards.time && (!compact || sheet === "Time") ? (
-      <div className="time-controls hud-panel pointer-events-auto absolute bottom-6 left-1/2 flex w-[min(720px,calc(100vw-48px))] -translate-x-1/2 flex-col gap-2 rounded-none border border-white/10 bg-black/45 px-5 py-3 backdrop-blur-md">
+      <div className="time-controls hud-panel pointer-events-auto absolute bottom-6 left-1/2 flex w-[min(720px,calc(100vw-48px))] -translate-x-1/2 flex-col gap-2 rounded-xl border border-white/10 bg-black/45 px-5 py-3 backdrop-blur-md">
         <div className="flex items-center gap-4">
           <button
             type="button"
             onClick={() => setPaused(!paused)}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-none border border-white/15 bg-white/5 text-white transition hover:bg-white/15"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white transition hover:bg-white/15"
             title="Play / Pause (Space)"
           >
             {paused ? Icon.play : Icon.pause}
@@ -1144,7 +1144,7 @@ export function HUD() {
             onClick={() => {
               resetClockToNow();
             }}
-            className="shrink-0 rounded-none border border-white/10 px-3 py-1 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-white/60 transition hover:border-white/40 hover:text-white"
+            className="shrink-0 rounded-full border border-white/15 bg-white/[0.05] px-3.5 py-1 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-white/60 transition hover:border-white/40 hover:text-white"
             title="Jump to the current real date"
           >
             Now
@@ -1152,7 +1152,7 @@ export function HUD() {
           <button
             type="button"
             onClick={() => (tourActive ? stopGrandTour() : startGrandTour())}
-            className={`shrink-0 rounded-none border px-3 py-1 font-mono text-[0.625rem] uppercase tracking-[0.2em] transition ${
+            className={`shrink-0 rounded-full border px-3.5 py-1 font-mono text-[0.625rem] uppercase tracking-[0.2em] transition ${
               tourActive
                 ? "border-amber-300/50 bg-amber-400/15 text-amber-100"
                 : "border-white/10 text-white/60 hover:border-white/40 hover:text-white"
@@ -1169,7 +1169,7 @@ export function HUD() {
                 key={p.label}
                 type="button"
                 onClick={() => setTimeScale(p.value)}
-                className={`rounded-none px-2 py-0.5 font-mono text-[0.625rem] tracking-wider transition ${
+                className={`rounded-full px-2.5 py-1 font-mono text-[0.625rem] tracking-wider transition ${
                   active ? "bg-sky-400/20 text-sky-100" : "text-white/40 hover:bg-white/5 hover:text-white/80"
                 }`}
               >
@@ -1191,7 +1191,7 @@ export function HUD() {
             panelOpen && !settingsOpen ? "translate-x-0 opacity-100" : "translate-x-[110%] opacity-0"
           }`}
         >
-          <div ref={infoScrollRef} className="hud-panel max-h-[44vh] overflow-y-auto rounded-none border border-white/10 bg-black/55 p-4 backdrop-blur-xl sm:p-5 lg:max-h-full">
+          <div ref={infoScrollRef} style={{ "--accent": focused.color } as Record<string, string>} className="hud-panel vg-accent-card max-h-[46vh] overflow-y-auto p-4 sm:p-5 lg:max-h-full">
             <div className="mb-3 flex items-start justify-between">
               <div>
                 <div className="font-mono text-[0.625rem] uppercase tracking-[0.3em] text-white/40">{focused.info.type}</div>
@@ -1202,7 +1202,7 @@ export function HUD() {
               <button
                 type="button"
                 onClick={() => compact ? setSheet(null) : setPanelOpen(false)}
-                className="rounded-none border border-white/10 p-1.5 text-white/60 transition hover:border-white/40 hover:text-white"
+                className="rounded-full border border-white/15 bg-white/[0.06] p-1.5 text-white/70 transition hover:border-white/40 hover:text-white"
                 title="Close panel"
               >
                 {Icon.close}
@@ -1214,7 +1214,7 @@ export function HUD() {
               <button
                 type="button"
                 onClick={() => enterPov(focus!)}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-none border border-sky-300/30 bg-sky-400/10 py-2.5 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-sky-100 transition hover:bg-sky-400/20"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-sky-300/35 bg-sky-400/18 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] font-mono text-[0.625rem] uppercase tracking-[0.25em] text-sky-100 transition hover:bg-sky-400/20"
               >
                 {Icon.camera}
                 {povBody.kind === "cloud" ? "Drift over the cloud tops" : `Stand on ${focused.name}`}
@@ -1232,7 +1232,7 @@ export function HUD() {
                       key={sp.id}
                       type="button"
                       onClick={() => { setSheet(null); setFocus(sp.id); triggerFocusNarration(sp.id); }}
-                      className="flex items-center gap-1.5 rounded-none border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[0.6875rem] text-white/80 transition hover:border-white/45 hover:text-white"
+                      className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.07] px-3 py-1 text-[0.6875rem] text-white/80 transition hover:border-white/45 hover:text-white"
                     >
                       <span className="h-1.5 w-1.5 rounded-full" style={{ background: sp.accent }} />
                       <span>{sp.shortName}</span>
@@ -1243,15 +1243,29 @@ export function HUD() {
               </div>
             )}
 
-            <div className="mt-4">
-              <Row k="Radius" v={`${focused.info.radiusKm.toLocaleString()} km`} />
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <div className="vg-stat">
+                <div className="font-mono text-[0.55rem] uppercase tracking-[0.2em] text-white/45">Radius</div>
+                <div className="mt-1 font-mono text-[0.78rem] font-medium text-white/95">{focused.info.radiusKm.toLocaleString()} km</div>
+              </div>
+              <div className="vg-stat">
+                <div className="font-mono text-[0.55rem] uppercase tracking-[0.2em] text-white/45">Temperature</div>
+                <div className="mt-1 truncate font-mono text-[0.78rem] font-medium text-white/95" title={focused.info.temp}>{focused.info.temp}</div>
+              </div>
+              <div className="vg-stat">
+                <div className="font-mono text-[0.55rem] uppercase tracking-[0.2em] text-white/45">Gravity</div>
+                <div className="mt-1 truncate font-mono text-[0.78rem] font-medium text-white/95" title={focused.info.gravity}>{focused.info.gravity}</div>
+              </div>
+              <div className="vg-stat">
+                <div className="font-mono text-[0.55rem] uppercase tracking-[0.2em] text-white/45">Orbit · Day</div>
+                <div className="mt-1 truncate font-mono text-[0.74rem] font-medium text-white/95" title={`${focused.info.year} · ${focused.info.day}`}>{focused.info.year}</div>
+              </div>
+            </div>
+            <div className="mt-3">
               <Row k="Mass" v={focused.info.mass} />
               <Row k={focused.kind === "dwarf" ? "Avg orbit" : "Distance"} v={focused.info.distance} />
               <LiveDistanceRow data={focus ? BODY_BY_ID.get(focus) ?? null : null} />
-              <Row k="Orbit" v={focused.info.year} />
               <Row k="Rotation" v={focused.info.day} />
-              <Row k="Temperature" v={focused.info.temp} />
-              <Row k="Gravity" v={focused.info.gravity} />
               <Row k={focused.kind === "star" ? "System" : "Satellites"} v={focused.info.moons} />
             </div>
             <ul className="mt-4 space-y-1.5">
@@ -1281,7 +1295,7 @@ export function HUD() {
                       key={m.id}
                       type="button"
                       onClick={() => { setSheet(null); setFocus(m.id); triggerFocusNarration(m.id); }}
-                      className="rounded-none border border-white/10 px-2.5 py-0.5 text-[0.6875rem] text-white/70 transition hover:border-white/40 hover:text-white"
+                      className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-[0.6875rem] text-white/70 transition hover:border-white/40 hover:text-white"
                     >
                       {m.name}
                     </button>
@@ -1304,7 +1318,7 @@ export function HUD() {
             <button
               type="button"
               onClick={() => { setSheet(null); setFocus(null); }}
-              className="mt-5 w-full rounded-none border border-white/10 py-2 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/60 transition hover:border-white/40 hover:text-white"
+              className="mt-5 w-full rounded-full border border-white/15 bg-white/[0.05] py-2 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/60 transition hover:border-white/40 hover:text-white"
             >
               Exit focus · Esc
             </button>
@@ -1315,7 +1329,7 @@ export function HUD() {
         <button
           type="button"
           onClick={() => setPanelOpen(true)}
-          className="pointer-events-auto absolute right-3 top-1/2 -translate-y-1/2 rounded-none border border-white/10 bg-black/50 px-3 py-2 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-white/70 backdrop-blur-md transition hover:text-white lg:right-6"
+          className="pointer-events-auto absolute right-3 top-1/2 -translate-y-1/2 rounded-xl border border-white/10 bg-black/50 px-3 py-2 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-white/70 backdrop-blur-md transition hover:text-white lg:right-6"
         >
           ◂ {focused.name}
         </button>
@@ -1328,7 +1342,7 @@ export function HUD() {
             panelOpen && !settingsOpen ? "translate-x-0 opacity-100" : "translate-x-[110%] opacity-0"
           }`}
         >
-          <div ref={infoScrollRef} className="hud-panel max-h-[46vh] overflow-y-auto rounded-none border border-white/12 bg-black/60 p-4 backdrop-blur-xl sm:p-5 lg:max-h-full">
+          <div ref={infoScrollRef} style={{ "--accent": probe.accent } as Record<string, string>} className="hud-panel vg-accent-card max-h-[46vh] overflow-y-auto p-4 sm:p-5 lg:max-h-full">
             <div className="mb-3 flex items-start justify-between">
               <div>
                 <div className="font-mono text-[0.625rem] uppercase tracking-[0.28em] text-white/45">
@@ -1341,7 +1355,7 @@ export function HUD() {
               <button
                 type="button"
                 onClick={() => compact ? setSheet(null) : setPanelOpen(false)}
-                className="rounded-none border border-white/10 p-1.5 text-white/60 transition hover:border-white/40 hover:text-white"
+                className="rounded-full border border-white/15 bg-white/[0.06] p-1.5 text-white/70 transition hover:border-white/40 hover:text-white"
                 title="Close panel"
               >
                 {Icon.close}
@@ -1411,7 +1425,7 @@ export function HUD() {
             <button
               type="button"
               onClick={() => { setSheet(null); setFocus(null); }}
-              className="mt-4 w-full rounded-none border border-white/10 py-2 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/60 transition hover:border-white/40 hover:text-white"
+              className="mt-4 w-full rounded-full border border-white/15 bg-white/[0.05] py-2 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/60 transition hover:border-white/40 hover:text-white"
             >
               Exit focus · Esc
             </button>
@@ -1422,7 +1436,7 @@ export function HUD() {
         <button
           type="button"
           onClick={() => setPanelOpen(true)}
-          className="pointer-events-auto absolute right-3 top-1/2 -translate-y-1/2 rounded-none border border-white/10 bg-black/50 px-3 py-2 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-white/70 backdrop-blur-md transition hover:text-white lg:right-6"
+          className="pointer-events-auto absolute right-3 top-1/2 -translate-y-1/2 rounded-xl border border-white/10 bg-black/50 px-3 py-2 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-white/70 backdrop-blur-md transition hover:text-white lg:right-6"
         >
           ◂ {probe.shortName}
         </button>
@@ -1430,7 +1444,7 @@ export function HUD() {
 
       {/* ---------- 1P/Halley Comet Dossier Panel ---------- */}
       {(!compact || sheet === "Info") && hudCards.info && focus === HALLEY_ID && (compact || panelOpen) && (
-        <aside className="hud-panel pointer-events-auto absolute bottom-20 left-3 right-3 top-auto max-h-[60dvh] overflow-y-auto rounded-none border border-white/12 bg-black/65 p-5 backdrop-blur-xl lg:bottom-auto lg:left-auto lg:right-6 lg:top-1/2 lg:max-h-[82vh] lg:w-[320px] lg:-translate-y-1/2">
+        <aside className="hud-panel pointer-events-auto absolute bottom-20 left-3 right-3 top-auto max-h-[60dvh] overflow-y-auto rounded-xl border border-white/12 bg-black/65 p-5 backdrop-blur-xl lg:bottom-auto lg:left-auto lg:right-6 lg:top-1/2 lg:max-h-[82vh] lg:w-[320px] lg:-translate-y-1/2">
           <HalleyInfoPanel
             onClose={() => { setSheet(null); setPanelOpen(false); }}
             onExit={() => { setSheet(null); setFocus(null); }}
@@ -1446,7 +1460,7 @@ export function HUD() {
         <button
           type="button"
           onClick={() => setPanelOpen(true)}
-          className="pointer-events-auto absolute right-3 top-1/2 -translate-y-1/2 rounded-none border border-white/10 bg-black/50 px-3 py-2 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-sky-200 backdrop-blur-md transition hover:text-white lg:right-6"
+          className="pointer-events-auto absolute right-3 top-1/2 -translate-y-1/2 rounded-xl border border-white/10 bg-black/50 px-3 py-2 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-sky-200 backdrop-blur-md transition hover:text-white lg:right-6"
         >
           ◂ 1P/Halley
         </button>
@@ -1454,7 +1468,7 @@ export function HUD() {
 
       {/* ---------- 1I/'Oumuamua Dossier Panel ---------- */}
       {(!compact || sheet === "Info") && hudCards.info && focus === OUMUAMUA_ID && (compact || panelOpen) && (
-        <aside className="hud-panel pointer-events-auto absolute bottom-20 left-3 right-3 top-auto max-h-[60dvh] overflow-y-auto rounded-none border border-white/12 bg-black/65 p-5 backdrop-blur-xl lg:bottom-auto lg:left-auto lg:right-6 lg:top-1/2 lg:max-h-[82vh] lg:w-[320px] lg:-translate-y-1/2">
+        <aside className="hud-panel pointer-events-auto absolute bottom-20 left-3 right-3 top-auto max-h-[60dvh] overflow-y-auto rounded-xl border border-white/12 bg-black/65 p-5 backdrop-blur-xl lg:bottom-auto lg:left-auto lg:right-6 lg:top-1/2 lg:max-h-[82vh] lg:w-[320px] lg:-translate-y-1/2">
           <OumuamuaInfoPanel
             onClose={() => { setSheet(null); setPanelOpen(false); }}
             onExit={() => { setSheet(null); setFocus(null); }}
@@ -1465,7 +1479,7 @@ export function HUD() {
         <button
           type="button"
           onClick={() => setPanelOpen(true)}
-          className="pointer-events-auto absolute right-3 top-1/2 -translate-y-1/2 rounded-none border border-white/10 bg-black/50 px-3 py-2 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-amber-200 backdrop-blur-md transition hover:text-white lg:right-6"
+          className="pointer-events-auto absolute right-3 top-1/2 -translate-y-1/2 rounded-xl border border-white/10 bg-black/50 px-3 py-2 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-amber-200 backdrop-blur-md transition hover:text-white lg:right-6"
         >
           ◂ 1I/&#39;Oumuamua
         </button>
@@ -1519,7 +1533,7 @@ function NavButton({
         setHovered(id);
       }}
       onMouseLeave={() => setHovered(null)}
-      className={`group flex w-full items-center rounded-none px-2 py-1 text-left transition sm:px-2.5 ${
+      className={`group flex w-full items-center rounded-xl px-2 py-1 text-left transition sm:px-2.5 ${
         active ? "bg-white/12" : "hover:bg-white/[0.06]"
       }`}
     >
@@ -1553,7 +1567,7 @@ function NavButton({
           e.stopPropagation();
           onInfo(id);
         }}
-        className={`ml-1.5 grid h-[17px] w-[17px] shrink-0 place-items-center rounded-none border font-mono text-[0.59375rem] italic leading-none transition ${
+        className={`ml-1.5 grid h-[17px] w-[17px] shrink-0 place-items-center rounded-xl border font-mono text-[0.59375rem] italic leading-none transition ${
           hot ? "border-white/40 text-white/85" : "border-white/15 text-white/35 hover:border-white/40 hover:text-white"
         }`}
       >
@@ -1587,7 +1601,7 @@ function SpacecraftLiveRows({ probe }: { probe: ProbeData }) {
   }, [probe.id]);
   const tel = getSpacecraftLiveTelemetry(probe.id, clock.days);
   return (
-    <div className="mt-4 rounded-none border border-white/10 bg-white/[0.03] px-3 py-2">
+    <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
       <div className="mb-1 flex items-center justify-between font-mono text-[0.5625rem] uppercase tracking-[0.22em] text-sky-200/70">
         <span>Live orbital telemetry</span>
         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
@@ -1619,7 +1633,7 @@ function SpacecraftScaleComparison({
   const maxSpan = group[0]?.spanMeters ?? 109.0;
 
   return (
-    <div className="mt-4 rounded-none border border-white/10 bg-white/[0.025] p-3">
+    <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.025] p-3">
       <div className="mb-2 flex items-baseline justify-between font-mono text-[0.5625rem] uppercase tracking-[0.22em] text-white/45">
         <span>1:1 Span ({activeProbe.category === "probe" ? "Probes" : "Telescopes & ISS"})</span>
         <span className="text-white/30">Metres</span>
@@ -1633,7 +1647,7 @@ function SpacecraftScaleComparison({
               key={p.id}
               type="button"
               onClick={() => onSelect(p.id)}
-              className={`group block w-full rounded-none px-1.5 py-1 text-left transition ${
+              className={`group block w-full rounded-xl px-1.5 py-1 text-left transition ${
                 isCurrent ? "bg-white/[0.07]" : "hover:bg-white/[0.04]"
               }`}
             >
@@ -1643,9 +1657,9 @@ function SpacecraftScaleComparison({
                 </span>
                 <span className="truncate tabular-nums text-white/50">{p.dimensionsLabel}</span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-none bg-white/[0.07]">
+              <div className="h-1.5 w-full overflow-hidden rounded-xl bg-white/[0.07]">
                 <div
-                  className="h-full rounded-none transition-all duration-300"
+                  className="h-full rounded-xl transition-all duration-300"
                   style={{
                     width: `${pct}%`,
                     background: p.accent,
@@ -1692,7 +1706,7 @@ function HalleyInfoPanel({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-none p-1 text-white/40 transition hover:text-white"
+          className="rounded-xl p-1 text-white/40 transition hover:text-white"
           aria-label="Collapse panel"
         >
           {Icon.close}
@@ -1707,21 +1721,21 @@ function HalleyInfoPanel({
         <button
           type="button"
           onClick={() => { clock.days = HALLEY_PRESETS[0].days; tick((t) => t + 1); }}
-          className="rounded-none border border-sky-300/35 bg-sky-400/10 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-sky-100 transition hover:bg-sky-400/20"
+          className="rounded-xl border border-sky-300/35 bg-sky-400/10 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-sky-100 transition hover:bg-sky-400/20"
         >
           1986
         </button>
         <button
           type="button"
           onClick={() => { clock.days = HALLEY_PRESETS[2].days; tick((t) => t + 1); }}
-          className="rounded-none border border-sky-300/35 bg-sky-400/10 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-sky-100 transition hover:bg-sky-400/20"
+          className="rounded-xl border border-sky-300/35 bg-sky-400/10 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-sky-100 transition hover:bg-sky-400/20"
         >
           2061
         </button>
         <button
           type="button"
           onClick={() => { resetClockToNow(); tick((t) => t + 1); }}
-          className="rounded-none border border-white/15 bg-white/5 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-white/75 transition hover:bg-white/15"
+          className="rounded-xl border border-white/15 bg-white/5 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-white/75 transition hover:bg-white/15"
         >
           Now
         </button>
@@ -1732,21 +1746,21 @@ function HalleyInfoPanel({
         <button
           type="button"
           onClick={() => onViewFromEarth(HALLEY_PRESETS[0].days)}
-          className="rounded-none border border-amber-200/30 bg-amber-300/10 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.12em] text-amber-100 transition hover:bg-amber-300/20"
+          className="rounded-xl border border-amber-200/30 bg-amber-300/10 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.12em] text-amber-100 transition hover:bg-amber-300/20"
         >
           Earth sky · 1986
         </button>
         <button
           type="button"
           onClick={() => onViewFromEarth(HALLEY_PRESETS[2].days)}
-          className="rounded-none border border-amber-200/30 bg-amber-300/10 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.12em] text-amber-100 transition hover:bg-amber-300/20"
+          className="rounded-xl border border-amber-200/30 bg-amber-300/10 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.12em] text-amber-100 transition hover:bg-amber-300/20"
         >
           Earth sky · 2061
         </button>
       </div>
 
       {/* Live orbital telemetry */}
-      <div className="mt-4 rounded-none border border-white/10 bg-white/[0.03] px-3 py-2">
+      <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
         <div className="mb-1 flex items-center justify-between font-mono text-[0.5625rem] uppercase tracking-[0.22em] text-sky-200/70">
           <span>Live comet telemetry</span>
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-300" />
@@ -1783,7 +1797,7 @@ function HalleyInfoPanel({
       <button
         type="button"
         onClick={onExit}
-        className="mt-4 w-full rounded-none border border-white/10 py-2 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/60 transition hover:border-white/40 hover:text-white"
+        className="mt-4 w-full rounded-full border border-white/15 bg-white/[0.05] py-2 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/60 transition hover:border-white/40 hover:text-white"
       >
         Exit focus · Esc
       </button>
@@ -1820,7 +1834,7 @@ function OumuamuaInfoPanel({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-none p-1 text-white/40 transition hover:text-white"
+          className="rounded-xl p-1 text-white/40 transition hover:text-white"
           aria-label="Collapse panel"
         >
           {Icon.close}
@@ -1834,27 +1848,27 @@ function OumuamuaInfoPanel({
         <button
           type="button"
           onClick={() => { clock.days = OUMUAMUA_PRESETS[0].days; tick((v) => v + 1); }}
-          className="rounded-none border border-amber-300/35 bg-amber-400/10 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.12em] text-amber-100 transition hover:bg-amber-400/20"
+          className="rounded-xl border border-amber-300/35 bg-amber-400/10 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.12em] text-amber-100 transition hover:bg-amber-400/20"
         >
           2017 Peri
         </button>
         <button
           type="button"
           onClick={() => { clock.days = OUMUAMUA_PRESETS[1].days; tick((v) => v + 1); }}
-          className="rounded-none border border-amber-300/35 bg-amber-400/10 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.12em] text-amber-100 transition hover:bg-amber-400/20"
+          className="rounded-xl border border-amber-300/35 bg-amber-400/10 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.12em] text-amber-100 transition hover:bg-amber-400/20"
         >
           2017 Close
         </button>
         <button
           type="button"
           onClick={() => { resetClockToNow(); tick((v) => v + 1); }}
-          className="rounded-none border border-white/15 bg-white/5 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.12em] text-white/75 transition hover:bg-white/15"
+          className="rounded-xl border border-white/15 bg-white/5 py-1.5 font-mono text-[0.5625rem] uppercase tracking-[0.12em] text-white/75 transition hover:bg-white/15"
         >
           Now
         </button>
       </div>
 
-      <div className="mt-4 rounded-none border border-white/10 bg-white/[0.03] px-3 py-2">
+      <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
         <div className="mb-1 flex items-center justify-between font-mono text-[0.5625rem] uppercase tracking-[0.22em] text-amber-200/70">
           <span>Live interstellar telemetry</span>
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-300" />
@@ -1888,7 +1902,7 @@ function OumuamuaInfoPanel({
       <button
         type="button"
         onClick={onExit}
-        className="mt-4 w-full rounded-none border border-white/10 py-2 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/60 transition hover:border-white/40 hover:text-white"
+        className="mt-4 w-full rounded-full border border-white/15 bg-white/[0.05] py-2 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/60 transition hover:border-white/40 hover:text-white"
       >
         Exit focus · Esc
       </button>
