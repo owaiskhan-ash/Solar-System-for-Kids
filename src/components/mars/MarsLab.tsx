@@ -102,7 +102,7 @@ export function MarsLab() {
   return (
     <div className="lab-controls pointer-events-auto absolute bottom-[150px] left-3 right-3 z-20 sm:right-auto md:bottom-6 md:left-6 md:w-[300px]">
       <div className="mx-auto w-full max-w-[300px] md:mx-0 md:max-w-none">
-        <div className="hud-panel overflow-hidden rounded-none border border-orange-300/25 bg-black/65 shadow-[0_8px_40px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+        <div className="hud-panel flex flex-col">
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -120,7 +120,7 @@ export function MarsLab() {
           </button>
 
           {open ? (
-            <div className="max-h-[48vh] space-y-3.5 overflow-y-auto px-4 pb-4">
+            <div className="hud-scroll max-h-[48vh] space-y-3.5 px-4 pb-4">
               {/* Inspection layers */}
               <div>
                 <div className="mb-1.5 font-mono text-[9px] uppercase tracking-[0.25em] text-white/40">

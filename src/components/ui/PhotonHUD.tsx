@@ -101,7 +101,8 @@ export function PhotonHUD() {
           "0 max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))",
       }}
     >
-      <div className="hud-panel pointer-events-auto max-h-[42vh] w-full max-w-2xl overflow-y-auto border border-amber-200/25 bg-[#050b13]/90 px-3 py-1.5 backdrop-blur-md sm:px-3.5 sm:py-2">
+      <div className="hud-panel pointer-events-auto flex max-h-[42vh] w-full max-w-2xl flex-col">
+        <div className="hud-scroll px-3.5 py-2 sm:px-4 sm:py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-300 sm:text-[11px]">
           <div className="flex items-center gap-2">
             <span className="uppercase tracking-[.18em] text-amber-200">Photon 1:1</span>
@@ -243,6 +244,7 @@ export function PhotonHUD() {
             </p>
           </div>
         </div>
+      </div>
       </div>
     </section>
   );

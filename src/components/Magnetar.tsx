@@ -692,7 +692,8 @@ export function Magnetar() {
           </header>
 
           {/* ───────────── Physics Dossier ───────────── */}
-          <aside className="hud-panel absolute right-4 top-28 hidden max-h-[calc(100vh-14rem)] w-[274px] overflow-y-auto border-l border-cyan-300/30 bg-black/55 p-3 backdrop-blur-md lg:block">
+          <aside className="hud-panel absolute right-4 top-28 hidden max-h-[calc(100vh-14rem)] w-[278px] flex-col lg:flex">
+            <div className="hud-scroll p-3.5">
             <div className="mb-2 font-mono text-[0.5625rem] uppercase tracking-[0.28em] text-cyan-300/85">
               Neutron Star Relativistic Structure
             </div>
@@ -733,6 +734,7 @@ export function Magnetar() {
             <DossierRow k="Spin-down L_sd" v={`${fmtSci(m.spindownLuminosityErgS, 2)} erg/s`} />
             <DossierRow k="Char. age τ_c" v={`${m.charAgeYears < 1e4 ? Math.round(m.charAgeYears).toLocaleString("en-US") : fmtSci(m.charAgeYears, 1)} yr`} />
             <DossierRow k="Crust kT_eff" v={`${m.surfaceTempKev.toFixed(2)} keV (${fmtSci(m.surfaceTempK, 1)} K)`} accent="#a6f2ff" />
+          </div>
           </aside>
 
           {/* ───────────── Controls ───────────── */}

@@ -1,7 +1,7 @@
 import { forwardRef, useMemo } from "react";
 import { Bloom, EffectComposer, GodRays, Noise, ToneMapping, Vignette } from "@react-three/postprocessing";
-import { BlendFunction, Effect, KernelSize, ToneMappingMode } from "postprocessing";
-import { HalfFloatType, Uniform, Vector3 } from "three";
+import { BlendFunction, Effect, KernelSize, ShaderPass, ToneMappingMode } from "postprocessing";
+import { HalfFloatType, ShaderMaterial, Uniform, Vector3 } from "three";
 import { useStore } from "@/store";
 import { useGenesisStore, type GenesisColorGrade } from "@/lib/genesis/genesisStore";
 
@@ -134,6 +134,47 @@ const CinemaGrade = forwardRef<CinemaGradeEffectImpl, { grade: GenesisColorGrade
  *   Genesis  → AgX ToneMapping + CinemaGrade split-tone/vibrance/S-curve + calibrated HDR Bloom
  *   Orrery   → ACESFilmicToneMapping (or LINEAR when ACES is toggled off)
  */
+/**
+ * Pre-bloom HDR sanitizer pass: scrubs any NaN, -Inf, or +Inf fragments emitted by
+ * HalfFloatType normal/specular shaders before Bloom mipmapBlur downsamples them,
+ * permanently preventing flickering black-square artifacts on planets and moons.
+ */
+function SanitizeHDRPass() {
+  const pass = useMemo(() => {
+    const mat = new ShaderMaterial({
+      uniforms: { inputBuffer: { value: null } },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = position.xy * 0.5 + 0.5;
+          gl_Position = vec4(position.xy, 1.0, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D inputBuffer;
+        varying vec2 vUv;
+        float safeHdr(float v) {
+          return (v >= 0.0 && v < 65000.0) ? min(v, 32.0) : 0.0;
+        }
+        void main() {
+          vec4 c = texture2D(inputBuffer, vUv);
+          gl_FragColor = vec4(
+            safeHdr(c.r),
+            safeHdr(c.g),
+            safeHdr(c.b),
+            (c.a >= 0.0 && c.a <= 1.0) ? c.a : 1.0
+          );
+        }
+      `,
+      depthWrite: false,
+      depthTest: false,
+      toneMapped: false,
+    });
+    return new ShaderPass(mat, "inputBuffer");
+  }, []);
+  return <primitive object={pass} dispose={null} />;
+}
+
 export function Effects() {
   const sunMesh = useStore((s) => s.sunMesh);
   const showEffects = useStore((s) => s.showEffects);
@@ -143,7 +184,8 @@ export function Effects() {
   const colorGrade = useGenesisStore((s) => s.colorGrade);
 
   const ultra = quality === "ultra";
-  const multisampling = quality === "ultra" ? 2 : 0;
+  // Disable HalfFloat MSAA resolve inside EffectComposer to prevent Chromium NaN tiles
+  const multisampling = 0;
   const fx = showEffects;
   const focus = useStore((s) => s.focus);
   const inspectingSun = focus === "sun";
@@ -183,6 +225,7 @@ export function Effects() {
       frameBufferType={HalfFloatType}
       autoClear={true}
     >
+      <SanitizeHDRPass />
       {useGodRays && sunMesh ? (
         <GodRays
           sun={sunMesh}
