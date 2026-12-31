@@ -622,7 +622,7 @@ export function HUD() {
             aria-pressed={!trueScale}
             onClick={() => setTrueScale(false)}
             className={`rounded-full px-3.5 py-1.5 font-sans text-[0.6875rem] font-medium tracking-wide transition ${
-              !trueScale ? "bg-white/18 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]" : "text-white/55 hover:text-white"
+              !trueScale ? "bg-white/24 text-white shadow-[0_2px_10px_rgba(0,0,0,0.2),inset_0_1px_0.5px_rgba(255,255,255,0.6)]" : "text-white/55 hover:text-white"
             }`}
           >
             Sightseeing
@@ -701,7 +701,7 @@ export function HUD() {
             aria-controls="settings-panel"
             className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 font-sans text-[0.6875rem] font-medium tracking-wide transition ${
               settingsOpen
-                ? "bg-white/18 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]"
+                ? "bg-white/24 text-white shadow-[0_2px_10px_rgba(0,0,0,0.2),inset_0_1px_0.5px_rgba(255,255,255,0.6)]"
                 : "text-white/75 hover:bg-white/10 hover:text-white"
             }`}
           >
@@ -1194,7 +1194,7 @@ export function HUD() {
           <div ref={infoScrollRef} style={{ "--accent": focused.color } as Record<string, string>} className="hud-panel vg-accent-card max-h-[46vh] overflow-y-auto p-4 sm:p-5 lg:max-h-full">
             <div className="mb-3 flex items-start justify-between">
               <div>
-                <div className="font-mono text-[0.625rem] uppercase tracking-[0.3em] text-white/40">{focused.info.type}</div>
+                <div className="font-mono text-[0.625rem] uppercase tracking-[0.28em] text-white/65">{focused.info.type}</div>
                 <h2 className="font-display mt-1 text-3xl font-light tracking-[0.15em]" style={{ color: focused.color }}>
                   {focused.name}
                 </h2>
@@ -1208,7 +1208,7 @@ export function HUD() {
                 {Icon.close}
               </button>
             </div>
-            <p className="text-[0.8125rem] leading-relaxed text-white/75">{focused.info.description}</p>
+            <p className="text-[0.84rem] leading-relaxed text-white/95">{focused.info.description}</p>
 
             {povBody && (
               <button
@@ -1245,20 +1245,20 @@ export function HUD() {
 
             <div className="mt-4 grid grid-cols-2 gap-2">
               <div className="vg-stat">
-                <div className="font-mono text-[0.55rem] uppercase tracking-[0.2em] text-white/45">Radius</div>
-                <div className="mt-1 font-mono text-[0.78rem] font-medium text-white/95">{focused.info.radiusKm.toLocaleString()} km</div>
+                <div className="font-mono text-[0.5625rem] uppercase tracking-[0.18em] text-white/65">Radius</div>
+                <div className="mt-1 font-mono text-[0.78rem] font-medium leading-snug text-white">{focused.info.radiusKm.toLocaleString()} km</div>
               </div>
               <div className="vg-stat">
-                <div className="font-mono text-[0.55rem] uppercase tracking-[0.2em] text-white/45">Temperature</div>
-                <div className="mt-1 truncate font-mono text-[0.78rem] font-medium text-white/95" title={focused.info.temp}>{focused.info.temp}</div>
+                <div className="font-mono text-[0.5625rem] uppercase tracking-[0.18em] text-white/65">Temperature</div>
+                <div className="mt-1 font-mono text-[0.75rem] font-medium leading-snug text-white">{focused.info.temp}</div>
               </div>
               <div className="vg-stat">
-                <div className="font-mono text-[0.55rem] uppercase tracking-[0.2em] text-white/45">Gravity</div>
-                <div className="mt-1 truncate font-mono text-[0.78rem] font-medium text-white/95" title={focused.info.gravity}>{focused.info.gravity}</div>
+                <div className="font-mono text-[0.5625rem] uppercase tracking-[0.18em] text-white/65">Gravity</div>
+                <div className="mt-1 font-mono text-[0.75rem] font-medium leading-snug text-white">{focused.info.gravity}</div>
               </div>
               <div className="vg-stat">
-                <div className="font-mono text-[0.55rem] uppercase tracking-[0.2em] text-white/45">Orbit · Day</div>
-                <div className="mt-1 truncate font-mono text-[0.74rem] font-medium text-white/95" title={`${focused.info.year} · ${focused.info.day}`}>{focused.info.year}</div>
+                <div className="font-mono text-[0.5625rem] uppercase tracking-[0.18em] text-white/65">Orbit</div>
+                <div className="mt-1 font-mono text-[0.75rem] font-medium leading-snug text-white">{focused.info.year}</div>
               </div>
             </div>
             <div className="mt-3">
@@ -1270,14 +1270,14 @@ export function HUD() {
             </div>
             <ul className="mt-4 space-y-1.5">
               {focused.info.facts.map((f) => (
-                <li key={f} className="flex gap-2 text-[0.75rem] leading-snug text-white/65">
+                <li key={f} className="flex gap-2 text-[0.8125rem] leading-relaxed text-white/92">
                   <span className="mt-[6px] h-1 w-1 shrink-0 rounded-full" style={{ background: focused.color }} />
                   {f}
                 </li>
               ))}
             </ul>
             {focused.info.textureNote && (
-              <p className="mt-3 font-mono text-[0.5625rem] uppercase tracking-[0.2em] text-white/30">{focused.info.textureNote}</p>
+              <p className="mt-3 font-mono text-[0.58rem] uppercase leading-relaxed tracking-[0.16em] text-white/55">{focused.info.textureNote}</p>
             )}
             {focus !== "sun" && (BODY_BY_ID.get(focus!)?.moons?.length ?? 0) > 0 && (
               <div className="mt-4">
@@ -1318,7 +1318,7 @@ export function HUD() {
             <button
               type="button"
               onClick={() => { setSheet(null); setFocus(null); }}
-              className="mt-5 w-full rounded-full border border-white/15 bg-white/[0.05] py-2 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/60 transition hover:border-white/40 hover:text-white"
+              className="mt-5 w-full rounded-full border border-white/25 bg-white/[0.1] py-2 font-mono text-[0.625rem] uppercase tracking-[0.24em] text-white/90 transition hover:border-white/50 hover:bg-white/[0.18] hover:text-white"
             >
               Exit focus · Esc
             </button>
@@ -1383,7 +1383,7 @@ export function HUD() {
               <div className="mb-1.5 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/40">Mission log</div>
               <ul className="space-y-1.5">
                 {probe.timeline.map((t) => (
-                  <li key={t.date} className="flex gap-2 text-[0.75rem] leading-snug text-white/65">
+                  <li key={t.date} className="flex gap-2 text-[0.8125rem] leading-relaxed text-white/92">
                     <span className="mt-[6px] h-1 w-1 shrink-0 rounded-full" style={{ background: probe.accent }} />
                     <span>
                       <span className="font-mono text-[0.625rem] uppercase tracking-[0.15em] text-white/45">{t.date}</span> · {t.text}
@@ -1784,7 +1784,7 @@ function HalleyInfoPanel({
         <div className="mb-1.5 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/40">Apparition log</div>
         <ul className="space-y-1.5">
           {HALLEY_INFO.timeline.map((t) => (
-            <li key={t.date} className="flex gap-2 text-[0.75rem] leading-snug text-white/65">
+            <li key={t.date} className="flex gap-2 text-[0.8125rem] leading-relaxed text-white/92">
               <span className="mt-[6px] h-1 w-1 shrink-0 rounded-full" style={{ background: HALLEY_COLOR }} />
               <span>
                 <span className="font-mono text-[0.625rem] uppercase tracking-[0.15em] text-white/45">{t.date}</span> · {t.text}
@@ -1889,7 +1889,7 @@ function OumuamuaInfoPanel({
         <div className="mb-1.5 font-mono text-[0.625rem] uppercase tracking-[0.25em] text-white/40">Encounter log</div>
         <ul className="space-y-1.5">
           {OUMUAMUA_INFO.timeline.map((t) => (
-            <li key={t.date} className="flex gap-2 text-[0.75rem] leading-snug text-white/65">
+            <li key={t.date} className="flex gap-2 text-[0.8125rem] leading-relaxed text-white/92">
               <span className="mt-[6px] h-1 w-1 shrink-0 rounded-full" style={{ background: OUMUAMUA_COLOR }} />
               <span>
                 <span className="font-mono text-[0.625rem] uppercase tracking-[0.15em] text-white/45">{t.date}</span> · {t.text}

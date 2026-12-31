@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "@/store";
 import { usePreferences } from "@/components/Preferences";
+import { VoiceVisualCard } from "./VoiceVisualCard";
 import {
   DEFAULT_NARRATION_DELAY_MS,
   getLivePlaybackTime,
@@ -51,8 +52,8 @@ function getSyncedCaption(
   const totalWeight = sWeights.reduce((a, b) => a + b, 0) || 1;
 
   // Subtle +0.14s anticipation lead so each word illuminates just before Kore speaks it
-  const estDur = usingAudio && duration > 0 ? Math.max(1.5, duration - 1.65) : Math.max(4, text.length / 14.5);
-  const leadTime = liveTime + 0.32;
+  const estDur = usingAudio && duration > 0 ? Math.max(1.5, duration - 1.25) : Math.max(4, text.length / 14.5);
+  const leadTime = liveTime + 0.08;
   const frac = Math.min(0.9999, Math.max(0, leadTime / estDur));
   const targetW = frac * totalWeight;
 
@@ -259,7 +260,7 @@ export function VoiceNarrator() {
   }, [activeText]);
 
   useEffect(() => {
-    if (!speaking || paused || !subtitlesEnabled) return;
+    if (!speaking || paused) return;
     let raf = 0;
     const tick = () => {
       if (usingAudio) {
@@ -271,7 +272,7 @@ export function VoiceNarrator() {
     };
     raf = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(raf);
-  }, [speaking, paused, subtitlesEnabled, usingAudio]);
+  }, [speaking, paused, usingAudio]);
 
   const caption = useMemo(
     () => getSyncedCaption(activeText, usingAudio ? (liveTime || currentTime) : liveTime, duration, usingAudio),
@@ -402,18 +403,29 @@ export function VoiceNarrator() {
         )}
       </div>
 
+      {/* Timed Liquid Glass Visual Callout Card with Animated Mini-Diagrams */}
+      {showPill && (
+        <VoiceVisualCard
+          focusId={deepSpace ? `deep:${deepSpace}` : focus}
+          liveTime={usingAudio ? (liveTime || currentTime) : liveTime}
+          duration={duration}
+          usingAudio={usingAudio}
+          text={activeText}
+        />
+      )}
+
       {/* Synchronized Sci-Fi Subtitles HUD bar (positioned cleanly above bottom time bar) */}
       {showPill && subtitlesEnabled && caption && (
         <div
           aria-live="off"
-          className="pointer-events-none fixed bottom-[148px] left-1/2 z-30 w-[min(660px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden rounded-2xl border border-white/12 bg-black/[0.05] px-6 py-3 text-center backdrop-blur-sm sm:bottom-[162px]"
+          className="pointer-events-none fixed bottom-[148px] left-1/2 z-30 w-[min(660px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden rounded-2xl border border-white/15 bg-black/[0.05] px-6 py-3 text-center backdrop-blur-md backdrop-brightness-[0.68] sm:bottom-[162px]"
         >
           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-300/75 to-transparent" />
           <div className="mb-1.5 flex items-center justify-center gap-2 font-mono text-[0.5625rem] uppercase tracking-[0.3em] text-sky-300/80">
             <span>SOL AI · {activeLabel}</span>
             {paused && <span className="text-amber-200/90">· PAUSED</span>}
           </div>
-          <p className="font-display text-[1rem] font-light leading-[1.55] tracking-[0.04em] [text-shadow:0_1px_8px_rgba(0,0,0,0.85)] sm:text-[1.125rem]">
+          <p className="font-display text-[1rem] font-light leading-[1.55] tracking-[0.04em] [text-shadow:0_2px_10px_rgba(0,0,0,0.98),0_0_22px_rgba(0,0,0,0.9)] sm:text-[1.125rem]">
             {caption.words.map((w, idx) => (
               <span
                 key={idx}
