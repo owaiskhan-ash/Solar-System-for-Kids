@@ -317,15 +317,11 @@ export const VOICE_SCRIPTS: Record<string, VoiceEntry> = {
 };
 
 export type CalloutKey =
-  | "truescale"
-  | "sightseeing"
   | "deepspace"
   | "tour_start"
   | "tour_complete";
 
 const CALLOUT_URLS: Record<CalloutKey, { mp3: string; text: string }> = {
-  truescale: { mp3: "/audio/callout_truescale.mp3", text: "True scale engaged." },
-  sightseeing: { mp3: "/audio/callout_sightseeing.mp3", text: "Sightseeing scale restored." },
   deepspace: { mp3: "/audio/callout_deepspace.mp3", text: "Entering deep space telemetry." },
   tour_start: { mp3: "/audio/callout_tour_start.mp3", text: "Initiating grand solar system tour." },
   tour_complete: { mp3: "/audio/callout_tour_complete.mp3", text: "Grand tour complete. Returning to free navigation." },

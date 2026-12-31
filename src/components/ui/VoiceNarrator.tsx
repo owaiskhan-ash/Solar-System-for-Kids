@@ -50,9 +50,10 @@ function getSyncedCaption(
   const sWeights = sWords.map((ws) => ws.reduce((acc, w) => acc + wordWeight(w), 0) || 1);
   const totalWeight = sWeights.reduce((a, b) => a + b, 0) || 1;
 
-  // Estimate duration for speech fallback (~14.5 chars/sec)
+  // Subtle +0.14s anticipation lead so each word illuminates just before Kore speaks it
   const estDur = usingAudio && duration > 0 ? Math.max(1.5, duration - 1.65) : Math.max(4, text.length / 14.5);
-  const frac = Math.min(0.9999, Math.max(0, liveTime / estDur));
+  const leadTime = liveTime + 0.32;
+  const frac = Math.min(0.9999, Math.max(0, leadTime / estDur));
   const targetW = frac * totalWeight;
 
   let accS = 0;
@@ -405,23 +406,25 @@ export function VoiceNarrator() {
       {showPill && subtitlesEnabled && caption && (
         <div
           aria-live="off"
-          className="pointer-events-none fixed bottom-[148px] left-1/2 z-30 w-[min(660px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden border border-sky-300/20 bg-black/72 px-5 py-3 text-center backdrop-blur-xl shadow-[0_12px_36px_rgba(0,0,0,0.65)] sm:bottom-[162px]"
+          className="pointer-events-none fixed bottom-[148px] left-1/2 z-30 w-[min(660px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden border border-sky-300/15 bg-black/[0.05] px-5 py-3 text-center backdrop-blur-sm sm:bottom-[162px]"
         >
           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-300/75 to-transparent" />
           <div className="mb-1.5 flex items-center justify-center gap-2 font-mono text-[0.5625rem] uppercase tracking-[0.3em] text-sky-300/80">
             <span>SOL AI · {activeLabel}</span>
             {paused && <span className="text-amber-200/90">· PAUSED</span>}
           </div>
-          <p className="font-display text-[1rem] font-light leading-[1.55] tracking-[0.04em] sm:text-[1.125rem]">
+          <p className="font-display text-[1rem] font-light leading-[1.55] tracking-[0.04em] [text-shadow:0_1px_8px_rgba(0,0,0,0.85)] sm:text-[1.125rem]">
             {caption.words.map((w, idx) => (
               <span
                 key={idx}
                 className={
                   idx === caption.activeWordIdx
-                    ? "font-medium text-sky-200 drop-shadow-[0_0_10px_rgba(56,189,248,0.85)] transition-colors duration-100"
+                    ? "text-sky-200 drop-shadow-[0_0_12px_rgba(56,189,248,0.85)] transition-all duration-300 ease-out"
                     : idx < caption.activeWordIdx
-                      ? "text-white/95 transition-colors duration-150"
-                      : "text-white/38 transition-colors duration-150"
+                      ? "text-white/92 transition-all duration-300 ease-out"
+                      : idx === caption.activeWordIdx + 1
+                        ? "text-white/55 transition-all duration-300 ease-out"
+                        : "text-white/34 transition-all duration-300 ease-out"
                 }
               >
                 {w}{idx < caption.words.length - 1 ? " " : ""}
