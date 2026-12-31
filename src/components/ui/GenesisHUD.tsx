@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useStore } from "@/store";
 import {
   formatCosmicAge,
@@ -72,7 +72,6 @@ function GenesisLabelsOverlay({ enabled }: { enabled: boolean }) {
 }
 
 export function GenesisHUD() {
-  const [open, setOpen] = useState(false);
   const exitGenesis = useStore((s) => s.exitGenesis);
   const timelineT = useGenesisStore((s) => s.timelineT);
   const setTimelineT = useGenesisStore((s) => s.setTimelineT);
@@ -109,11 +108,8 @@ export function GenesisHUD() {
   const epoch = getGenesisEpoch(timelineT);
   const isPresentDay = epoch.id === "today";
 
-  const control = "min-h-10 min-w-0 border border-white/15 bg-black/80 px-2 text-xs text-white/85 hover:border-amber-200/60 focus-visible:outline-amber-200";
-  const stopTour = () => setCinemaTour(false);
   return (
     <>
-      <div id="genesis-curtain" className="pointer-events-none fixed inset-0 z-[15] bg-black opacity-0" />
       <GenesisLabelsOverlay enabled={showLabels} />
 
       <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-4 sm:p-6">
@@ -123,9 +119,9 @@ export function GenesisHUD() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-mono text-[0.625rem] uppercase tracking-[0.28em] text-amber-300/90">
-                  SOL · GENESIS
+                  SOL · GENESIS SIM
                 </span>
-                <span className="hidden sm:block border border-emerald-400/30 bg-emerald-400/10 px-1.5 py-0.5 font-mono text-[0.55rem] uppercase tracking-[0.16em] text-emerald-300">
+                <span className="border border-emerald-400/30 bg-emerald-400/10 px-1.5 py-0.5 font-mono text-[0.55rem] uppercase tracking-[0.16em] text-emerald-300">
                   {wasmReady ? "Rust WASM" : "Loading WASM"}
                 </span>
                 <span className="font-mono text-[0.55rem] uppercase tracking-[0.16em] text-white/45">
@@ -147,7 +143,7 @@ export function GenesisHUD() {
                   </button>
                 )}
               </div>
-              <div className="hidden sm:block text-[0.7rem] text-white/55">{epoch.subtitle}</div>
+              <div className="text-[0.7rem] text-white/55">{epoch.subtitle}</div>
             </div>
 
             <button
@@ -189,6 +185,33 @@ export function GenesisHUD() {
             </div>
           )}
 
+          {/* Live Rust Telemetry */}
+          <div className="pointer-events-auto flex flex-wrap items-center gap-3.5 border border-white/15 bg-black/65 px-4 py-2 font-mono text-[0.65rem] text-white/80 backdrop-blur-md">
+            <div>
+              <div className="text-[0.52rem] uppercase tracking-[0.2em] text-white/45">Boulders</div>
+              <div className="text-xs text-amber-100">{stats.alive.toLocaleString()}</div>
+            </div>
+            <div className="h-6 w-px bg-white/10" />
+            <div>
+              <div className="text-[0.52rem] uppercase tracking-[0.2em] text-white/45">Worlds</div>
+              <div className="text-xs text-sky-300">{stats.protoplanets.toLocaleString()}</div>
+            </div>
+            <div className="h-6 w-px bg-white/10" />
+            <div>
+              <div className="text-[0.52rem] uppercase tracking-[0.2em] text-white/45">Accretions</div>
+              <div className="text-xs text-orange-300">{stats.mergers.toLocaleString()}</div>
+            </div>
+            <div className="h-6 w-px bg-white/10" />
+            <div>
+              <div className="text-[0.52rem] uppercase tracking-[0.2em] text-white/45">Fragments</div>
+              <div className="text-xs text-rose-300">{stats.fragments.toLocaleString()}</div>
+            </div>
+            <div className="h-6 w-px bg-white/10" />
+            <div>
+              <div className="text-[0.52rem] uppercase tracking-[0.2em] text-white/45">Rust Step</div>
+              <div className="text-xs text-emerald-300">{stats.stepMs.toFixed(2)} ms</div>
+            </div>
+          </div>
         </div>
 
         {/* Center-Bottom Documentary / Event Caption Banner */}
@@ -199,75 +222,260 @@ export function GenesisHUD() {
             </div>
           )}
 
-          {open && (
-            <button aria-label="Close controls" onClick={() => setOpen(false)}
-              className="pointer-events-auto fixed inset-0 cursor-default" />
-          )}
-          <div className="pointer-events-auto relative w-full max-w-2xl border border-white/15 bg-black/80 p-2 backdrop-blur-md">
-            {open && (
-              <section id="genesis-options" aria-label="Simulation controls"
-                className="absolute bottom-full right-0 mb-2 grid max-h-[60dvh] w-full max-w-sm grid-cols-2 gap-2 overflow-y-auto border border-white/15 bg-[#090c12]/95 p-3 font-mono text-xs text-white/65">
-                <label className="col-span-2 grid gap-1">Chapter
-                  <select className={control} value={epoch.index} onChange={e => {
-                    stopTour();
-                    setTimelineT(GENESIS_CHAPTERS[Number(e.target.value)].t);
-                    setOpen(false);
-                  }}>
-                    {GENESIS_CHAPTERS.map(ch => <option key={ch.id} value={ch.index}>{ch.index + 1} · {ch.title}</option>)}
-                  </select>
-                </label>
-                <label className="grid gap-1">Camera
-                  <select className={control} value={trackTarget === "free" ? cameraPreset : ""}
-                    onChange={e => { stopTour(); setCameraPreset(e.target.value as GenesisCameraPreset); }}>
-                    <option disabled value="">Tracking</option>
-                    {CAMERA_PRESETS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
-                  </select>
-                </label>
-                <label className="grid gap-1">Follow
-                  <select className={control} value={trackTarget}
-                    onChange={e => { stopTour(); setTrackTarget(e.target.value as GenesisTrackTarget); }}>
-                    {TRACK_TARGETS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
-                  </select>
-                </label>
-                {([
-                  ["Guided tour", cinemaTour, () => { toggleCinemaTour(); setOpen(false); }],
-                  ["Auto advance", autoAdvance, () => { stopTour(); toggleAutoAdvance(); }],
-                  ["Labels", showLabels, toggleShowLabels],
-                  ["Orbit guides", showOverlays, toggleShowOverlays],
-                  ["Sound", audioEnabled, toggleAudio],
-                  ["Place world", spawnMode, () => { stopTour(); toggleSpawnMode(); setOpen(false); }],
-                ] as const).map(([label, active, action]) => (
-                  <button key={label} aria-pressed={active} onClick={action}
-                    className={control + " aria-pressed:border-amber-200/60 aria-pressed:text-amber-200"}>
-                    {label} {active ? "· On" : ""}
+          {/* Bottom 10-Epoch Timeline Scrubber, Events & Playback Controls */}
+          <div className="pointer-events-auto w-full border border-white/15 bg-black/75 px-4 py-3 backdrop-blur-md">
+            {/* Row 1: Camera, Track, Interactive Events & Overlays */}
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-mono text-[0.52rem] uppercase tracking-[0.18em] text-white/45">
+                  Cam
+                </span>
+                {CAMERA_PRESETS.map((cam) => {
+                  const active = trackTarget === "free" && cameraPreset === cam.id;
+                  return (
+                    <button
+                      key={cam.id}
+                      type="button"
+                      onClick={() => {
+                        setCinemaTour(false);
+                        setCameraPreset(cam.id);
+                      }}
+                      title={cam.title}
+                      className={`px-1.5 py-0.5 font-mono text-[0.54rem] uppercase tracking-[0.12em] transition ${
+                        active
+                          ? "border border-amber-300/55 bg-amber-300/20 text-amber-100"
+                          : "border border-white/10 bg-white/[0.03] text-white/60 hover:border-white/25 hover:text-white/90"
+                      }`}
+                    >
+                      {cam.label}
+                    </button>
+                  );
+                })}
+
+                <div className="mx-0.5 h-3.5 w-px bg-white/15" />
+
+                <span className="font-mono text-[0.52rem] uppercase tracking-[0.18em] text-white/45">
+                  Track
+                </span>
+                {TRACK_TARGETS.map((tr) => {
+                  const active = trackTarget === tr.id;
+                  return (
+                    <button
+                      key={tr.id}
+                      type="button"
+                      onClick={() => {
+                        setCinemaTour(false);
+                        setTrackTarget(tr.id);
+                      }}
+                      title={tr.title}
+                      className={`px-1.5 py-0.5 font-mono text-[0.54rem] uppercase tracking-[0.12em] transition ${
+                        active
+                          ? "border border-sky-300/55 bg-sky-400/20 text-sky-100"
+                          : "border border-white/10 bg-white/[0.03] text-white/60 hover:border-white/25 hover:text-white/90"
+                      }`}
+                    >
+                      {tr.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Phase 4 Interactive Cosmic Events & Cinema Tour */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCinemaTour(false);
+                    fireEvent("theia");
+                  }}
+                  title="Launch Mars-sized protoplanet Theia on a grazing collision with Proto-Earth"
+                  className="border border-orange-400/40 bg-orange-500/15 px-2 py-0.5 font-mono text-[0.54rem] uppercase tracking-[0.12em] text-orange-200 transition hover:bg-orange-500/30"
+                >
+                  ✦ Theia Impact
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCinemaTour(false);
+                    fireEvent("comets");
+                  }}
+                  title="Launch 64 eccentric icy Kuiper comets with glowing anti-solar tails"
+                  className="border border-cyan-400/40 bg-cyan-500/15 px-2 py-0.5 font-mono text-[0.54rem] uppercase tracking-[0.12em] text-cyan-200 transition hover:bg-cyan-500/30"
+                >
+                  ☄ Comets
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCinemaTour(false);
+                    fireEvent("rogue");
+                  }}
+                  title="Send a massive interstellar rogue giant slicing through the solar system"
+                  className="border border-purple-400/40 bg-purple-500/15 px-2 py-0.5 font-mono text-[0.54rem] uppercase tracking-[0.12em] text-purple-200 transition hover:bg-purple-500/30"
+                >
+                  ◎ Rogue Flyby
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleCinemaTour}
+                  title="Guided 10-epoch cosmic documentary tour with automated camera framing & events"
+                  className={`px-2 py-0.5 font-mono text-[0.54rem] uppercase tracking-[0.12em] transition ${
+                    cinemaTour
+                      ? "border border-amber-300/70 bg-amber-400/30 text-amber-100"
+                      : "border border-white/15 bg-white/5 text-white/75 hover:border-amber-300/40 hover:text-amber-100"
+                  }`}
+                >
+                  {cinemaTour ? "■ Stop Tour" : "▶ Cinema Tour"}
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleSpawnMode}
+                  title="Click anywhere in the disk to spawn a custom Keplerian protoplanet or ice world"
+                  className={`px-1.5 py-0.5 font-mono text-[0.54rem] uppercase tracking-[0.12em] transition ${
+                    spawnMode
+                      ? "border border-rose-300/65 bg-rose-500/25 text-rose-100"
+                      : "border border-white/10 bg-white/[0.03] text-white/60 hover:text-white/90"
+                  }`}
+                >
+                  {spawnMode ? "＋ Spawn ON" : "＋ Spawn"}
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleAudio}
+                  title="Toggle procedural Web Audio cosmic soundscape & impact rumble"
+                  className={`px-1.5 py-0.5 font-mono text-[0.54rem] uppercase tracking-[0.12em] transition ${
+                    audioEnabled
+                      ? "border border-amber-300/60 bg-amber-400/20 text-amber-100"
+                      : "border border-white/10 bg-white/[0.03] text-white/55 hover:text-white/90"
+                  }`}
+                >
+                  {audioEnabled ? "♪ Audio ON" : "♪ Audio"}
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleShowLabels}
+                  title="Toggle floating 3D world labels"
+                  className={`px-1.5 py-0.5 font-mono text-[0.54rem] uppercase tracking-[0.12em] transition ${
+                    showLabels
+                      ? "border border-white/35 bg-white/15 text-white"
+                      : "border border-white/10 bg-white/[0.03] text-white/50 hover:text-white/85"
+                  }`}
+                >
+                  Labels
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleShowOverlays}
+                  title="Toggle Frost Line (2.7 AU, cyan) & Habitable Zone (1.0 AU, emerald) rings"
+                  className={`px-1.5 py-0.5 font-mono text-[0.54rem] uppercase tracking-[0.12em] transition ${
+                    showOverlays
+                      ? "border border-emerald-300/55 bg-emerald-400/20 text-emerald-100"
+                      : "border border-white/10 bg-white/[0.03] text-white/50 hover:text-white/85"
+                  }`}
+                >
+                  Frost / HZ
+                </button>
+                <button
+                  type="button"
+                  onClick={cycleColorGrade}
+                  title="Cycle cinema color grading preset (IMAX → JWST → Cassini → Natural)"
+                  className="border border-violet-300/45 bg-violet-400/15 px-1.5 py-0.5 font-mono text-[0.54rem] uppercase tracking-[0.12em] text-violet-100 transition hover:bg-violet-400/30"
+                >
+                  ◐ {colorGrade}
+                </button>
+              </div>
+            </div>
+
+            {/* Row 2: 10 Cosmic Epoch Chapters */}
+            <div className="mb-2 grid grid-cols-5 gap-1 sm:grid-cols-10">
+              {GENESIS_CHAPTERS.map((ch) => {
+                const active = epoch.id === ch.id;
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => {
+                      setCinemaTour(false);
+                      setTimelineT(ch.t);
+                    }}
+                    title={`${ch.title} (${ch.subtitle})`}
+                    className={`truncate px-1.5 py-1 text-center font-mono text-[0.55rem] uppercase tracking-[0.1em] transition ${
+                      active
+                        ? "border border-amber-300/60 bg-amber-300/20 text-amber-100"
+                        : "border border-white/5 bg-white/[0.02] text-white/55 hover:border-white/20 hover:text-white/90"
+                    }`}
+                  >
+                    {ch.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Row 3: Playback, Auto-Scroll, Scrubber, Speed & Reseed */}
+            <div className="flex flex-wrap items-center gap-2.5 sm:flex-nowrap">
+              <button
+                type="button"
+                onClick={togglePlaying}
+                className="w-16 shrink-0 border border-amber-300/35 bg-amber-300/15 py-1.5 font-mono text-[0.625rem] uppercase tracking-[0.18em] text-amber-100 transition hover:bg-amber-300/25"
+              >
+                {playing ? "Pause" : "Play"}
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleAutoAdvance}
+                title="Automatically advance timeline across all 10 epochs"
+                className={`shrink-0 border px-2 py-1.5 font-mono text-[0.56rem] uppercase tracking-[0.14em] transition ${
+                  autoAdvance
+                    ? "border-sky-300/55 bg-sky-400/20 text-sky-100"
+                    : "border-white/15 bg-white/5 text-white/55 hover:text-white/85"
+                }`}
+              >
+                {autoAdvance ? "Auto-Scroll ON" : "Auto-Scroll"}
+              </button>
+
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.001}
+                value={timelineT}
+                onChange={(e) => {
+                  setCinemaTour(false);
+                  setTimelineT(parseFloat(e.target.value));
+                }}
+                aria-label="12.6 billion year cosmic formation timeline"
+                className="h-1.5 w-full cursor-pointer accent-amber-400"
+              />
+
+              <div className="flex shrink-0 items-center gap-1">
+                {SPEEDS.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setSpeed(s)}
+                    className={`px-1.5 py-1 font-mono text-[0.58rem] transition ${
+                      speed === s
+                        ? "border border-amber-300/45 bg-amber-300/20 text-amber-100"
+                        : "border border-white/10 text-white/55 hover:text-white/85"
+                    }`}
+                  >
+                    {s}×
                   </button>
                 ))}
-                <button className={control} onClick={cycleColorGrade}>Grade · {colorGrade}</button>
-                <button className={control} onClick={() => { stopTour(); resetSim(Math.floor(Math.random() * 100000)); }}>Reseed</button>
-                <div className="col-span-2 mt-1 grid grid-cols-3 gap-1">
-                  {(["theia","comets","rogue"] as const).map((event,i) => (
-                    <button key={event} className={control} onClick={() => {
-                      stopTour(); fireEvent(event); setOpen(false);
-                    }}>{["Theia impact","Comets","Rogue planet"][i]}</button>
-                  ))}
-                </div>
-                <div className="col-span-2 text-[10px] leading-5">
-                  {stats.alive.toLocaleString()} boulders · {stats.protoplanets} worlds · {stats.mergers} mergers · {stats.fragments} fragments · {stats.stepMs.toFixed(1)} ms
-                </div>
-              </section>
-            )}
-            <div className="flex items-center gap-2 font-mono">
-              <button className={control + " w-14 text-amber-200"} onClick={togglePlaying}>{playing ? "Pause" : "Play"}</button>
-              <input type="range" min={0} max={1} step={0.001} value={timelineT}
-                aria-label="Cosmic timeline" aria-valuetext={epoch.title + ", " + formatCosmicAge(timelineT)}
-                onChange={e => { stopTour(); setTimelineT(Number(e.target.value)); }}
-                className="h-10 min-w-0 flex-1 cursor-pointer accent-amber-300" />
-              <select aria-label="Playback speed" className={control + " px-0"} value={speed}
-                onChange={e => setSpeed(Number(e.target.value))}>
-                {SPEEDS.map(v => <option key={v} value={v}>{v}×</option>)}
-              </select>
-              <button aria-expanded={open} aria-controls="genesis-options" className={control}
-                onClick={() => setOpen(!open)}>{open ? "Close" : "Controls"}</button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setCinemaTour(false);
+                  resetSim(Math.floor(Math.random() * 100000));
+                }}
+                title="Regenerate timeline with a new random seed"
+                className="shrink-0 border border-white/15 bg-white/5 px-2.5 py-1.5 font-mono text-[0.58rem] uppercase tracking-[0.16em] text-white/75 transition hover:border-white/35 hover:text-white"
+              >
+                Reseed
+              </button>
             </div>
           </div>
         </div>
