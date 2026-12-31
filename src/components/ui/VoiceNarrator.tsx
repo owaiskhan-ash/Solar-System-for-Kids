@@ -292,13 +292,13 @@ export function VoiceNarrator() {
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-auto fixed left-1/2 top-4 z-40 flex -translate-x-1/2 flex-col overflow-hidden border border-sky-300/40 bg-black/82 font-mono text-[0.625rem] uppercase tracking-[0.15em] text-sky-100 shadow-[0_0_26px_rgba(56,189,248,0.22)] backdrop-blur-md"
+        className="vg-pill pointer-events-auto fixed left-1/2 top-4 z-40 flex -translate-x-1/2 flex-col overflow-hidden font-mono text-[0.625rem] uppercase tracking-[0.14em] text-sky-50"
       >
         <div className="flex items-center gap-2 px-3 py-1.5">
           <LiveWaveform active={speaking} paused={paused || showTourTransit} />
 
           {tourActive && (
-            <span className="border border-amber-300/45 bg-amber-400/15 px-1.5 py-0.5 text-[0.5625rem] text-amber-200">
+            <span className="rounded-full border border-amber-300/45 bg-amber-400/20 px-2 py-0.5 text-[0.5625rem] text-amber-200">
               Tour {tourIndex + 1}/{TOUR_STOPS.length}
             </span>
           )}
@@ -320,7 +320,7 @@ export function VoiceNarrator() {
               <button
                 type="button"
                 onClick={() => rewind(5)}
-                className="border border-white/20 bg-white/[0.04] px-1.5 py-0.5 text-[0.5625rem] text-sky-100 transition hover:border-sky-300/65 hover:bg-sky-400/15"
+                className="rounded-full border border-white/15 bg-white/[0.08] px-2 py-0.5 text-[0.5625rem] text-sky-100 transition hover:border-sky-300/65 hover:bg-sky-400/15"
                 title="Rewind 5 seconds"
               >
                 ↺ -5s
@@ -331,7 +331,7 @@ export function VoiceNarrator() {
               <button
                 type="button"
                 onClick={togglePause}
-                className="border border-sky-300/45 bg-sky-400/15 px-2 py-0.5 text-[0.5625rem] text-sky-100 transition hover:border-sky-300/80 hover:bg-sky-400/25"
+                className="rounded-full border border-sky-300/45 bg-sky-400/24 px-2.5 py-0.5 text-[0.5625rem] text-sky-100 transition hover:border-sky-300/80 hover:bg-sky-400/25"
                 title={paused ? "Resume voice narration" : "Pause voice narration"}
               >
                 {paused ? "▶ Resume" : "❚❚ Pause"}
@@ -342,7 +342,7 @@ export function VoiceNarrator() {
               <button
                 type="button"
                 onClick={nextGrandTourStop}
-                className="border border-amber-300/40 bg-amber-400/10 px-1.5 py-0.5 text-[0.5625rem] text-amber-100 transition hover:border-amber-300/80 hover:bg-amber-400/20"
+                className="rounded-full border border-amber-300/45 bg-amber-400/18 px-2 py-0.5 text-[0.5625rem] text-amber-100 transition hover:border-amber-300/80 hover:bg-amber-400/20"
                 title="Skip to next tour destination"
               >
                 ⏭ Next
@@ -353,7 +353,7 @@ export function VoiceNarrator() {
               type="button"
               onClick={toggleSubtitles}
               aria-pressed={subtitlesEnabled}
-              className={`border px-1.5 py-0.5 text-[0.5625rem] transition ${
+              className={`rounded-full border px-2 py-0.5 text-[0.5625rem] transition ${
                 subtitlesEnabled
                   ? "border-sky-300/55 bg-sky-400/20 text-sky-100"
                   : "border-white/20 text-white/45 hover:border-white/45 hover:text-white"
@@ -369,7 +369,7 @@ export function VoiceNarrator() {
                 if (tourActive) stopGrandTour();
                 else stop();
               }}
-              className="border border-white/20 px-1.5 py-0.5 text-[0.5625rem] text-white/60 transition hover:border-white/50 hover:text-white"
+              className="rounded-full border border-white/15 bg-white/[0.06] px-2 py-0.5 text-[0.5625rem] text-white/70 transition hover:border-white/50 hover:text-white"
               title={tourActive ? "End guided tour" : "Stop voice narration"}
             >
               ✕
@@ -406,7 +406,7 @@ export function VoiceNarrator() {
       {showPill && subtitlesEnabled && caption && (
         <div
           aria-live="off"
-          className="pointer-events-none fixed bottom-[148px] left-1/2 z-30 w-[min(660px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden border border-sky-300/15 bg-black/[0.05] px-5 py-3 text-center backdrop-blur-sm sm:bottom-[162px]"
+          className="pointer-events-none fixed bottom-[148px] left-1/2 z-30 w-[min(660px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden rounded-2xl border border-white/12 bg-black/[0.05] px-6 py-3 text-center backdrop-blur-sm sm:bottom-[162px]"
         >
           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-300/75 to-transparent" />
           <div className="mb-1.5 flex items-center justify-center gap-2 font-mono text-[0.5625rem] uppercase tracking-[0.3em] text-sky-300/80">
