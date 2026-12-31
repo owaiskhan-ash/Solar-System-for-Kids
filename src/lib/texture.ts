@@ -1,8 +1,7 @@
 import { Texture } from "three";
 import {
-  areExternalAssetsUnavailable,
   download,
-  markExternalAssetsUnavailable,
+  hasExternalAssets,
   track,
 } from "./assets.ts";
 import { EMBEDDED_TEXTURES } from "./embeddedTextures.ts";
@@ -51,6 +50,7 @@ export function stream(url: string) {
   let controller: AbortController | undefined;
   let preview: HTMLImageElement | undefined;
   let embeddedLoaded = false;
+  let masterLoaded = false;
   let level = 0;
   let requested = 0;
 
@@ -58,6 +58,7 @@ export function stream(url: string) {
     if (!embeddedUri) return false;
     if (embeddedLoaded && preview) {
       texture.image = preview;
+      texture.generateMipmaps = true;
       texture.needsUpdate = true;
       return true;
     }
@@ -68,6 +69,7 @@ export function stream(url: string) {
       preview = img;
       embeddedLoaded = true;
       texture.image = img;
+      texture.generateMipmaps = true;
       texture.needsUpdate = true;
       return true;
     } catch {
@@ -76,60 +78,57 @@ export function stream(url: string) {
   }
 
   async function set(width: number, retry = false) {
+    // Once the uncompressed full-res 4K master from /textures/ is loaded, never re-download it.
+    if (masterLoaded && !retry) {
+      level = width;
+      return;
+    }
     if (requested === width && !retry) return;
     requested = width;
     controller?.abort();
     controller = new AbortController();
     const { signal } = controller;
 
-    if (width === level) {
+    if (width === level && !retry) {
       track(url, "cancel");
       return;
     }
 
     track(url, "start");
 
-    // 1. Always paint the embedded real NASA WebP immediately so planets are never blank/grey
+    // 1. Paint the embedded real NASA WebP immediately so planets are never blank/grey
     if (!embeddedLoaded && embeddedUri) {
       await applyEmbedded(signal);
       if (signal.aborted) return;
     }
 
-    // 2. If running standalone/offline (Canvas or file://), embedded real NASA WebP is final
-    if (areExternalAssetsUnavailable()) {
+    // 2. Check once whether external full-res /textures/ are hosted on this domain
+    const externalAvailable = await hasExternalAssets();
+    if (signal.aborted) return;
+    if (!externalAvailable) {
       level = width;
       track(url, "done");
       return;
     }
 
-    // 3. When hosted on a server, upgrade to higher-res /textures/ WebP if available
+    // 3. On a real domain, fetch the full-resolution 4K master `/textures/<file>.webp` directly
+    //    (avoiding 55 wasted 404 requests to non-existent `/textures/512/` subdirectories).
     try {
-      const src = width === 4096 ? url : url.replace("/textures/", "/textures/" + width + "/");
-      let image: HTMLImageElement;
-      try {
-        image = await decodeUrl(src, signal);
-      } catch (err) {
-        if (signal.aborted) return;
-        if (src !== url) {
-          image = await decodeUrl(url, signal);
-        } else {
-          throw err;
-        }
-      }
+      const image = await decodeUrl(url, signal);
       if (signal.aborted) return;
       texture.dispose();
-      if (width === 512) preview = image;
       texture.image = image;
+      texture.generateMipmaps = true;
       texture.needsUpdate = true;
+      masterLoaded = true;
       level = width;
       track(url, "done");
     } catch {
       if (signal.aborted) return;
-      // External /textures/ not hosted alongside this HTML — stay on crisp embedded NASA WebP
+      // Stay on embedded NASA WebP for this texture without disabling external assets globally
       if (!embeddedLoaded) {
         await applyEmbedded(signal);
       }
-      markExternalAssetsUnavailable();
       level = width;
       track(url, "done");
     }
@@ -138,12 +137,13 @@ export function stream(url: string) {
   return {
     texture,
     set,
-    retry: () => set(requested || 512, true),
+    retry: () => set(requested || 4096, true),
     dispose() {
       controller?.abort();
       requested = level = 0;
       preview = undefined;
       embeddedLoaded = false;
+      masterLoaded = false;
       texture.dispose();
       track(url, "cancel");
     },

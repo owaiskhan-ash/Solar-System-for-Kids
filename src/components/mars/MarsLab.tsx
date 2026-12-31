@@ -227,7 +227,7 @@ export function MarsLab() {
                       marsLayer: "full",
                       marsRelief: 1.25,
                       marsDust: 0.3,
-                      marsClouds: 0.8,
+                      marsClouds: 0,
                       marsAtmo: 1.0,
                       marsAurora: 0.45,
                       marsCompare: false,
