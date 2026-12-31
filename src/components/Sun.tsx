@@ -5,6 +5,15 @@ import { Billboard, Html } from "@react-three/drei";
 import * as THREE from "three";
 import { sunTex } from "@/data/bodies";
 import { regions, flareLevel, SUN_BAND_INDEX, SUN_PROMINENCES, SUN_REGIONS, sunLatLonToLocal, type SunProminenceSpec } from "@/data/sun";
+import { SUN_INTERIOR_LAYERS } from "@/data/sunInterior";
+import {
+  SUN_CORE_CORONA_FRAG,
+  SUN_CORE_CORONA_VERT,
+  SUN_CUTAWAY_FRAG,
+  SUN_CUTAWAY_VERT,
+  SUN_FUSION_CORE_FRAG,
+  SUN_FUSION_CORE_VERT,
+} from "@/shaders/sunCutaway";
 import { clock } from "@/lib/clock";
 import { easeInOutCubic, sceneOrigin, spinAngle, SUN_RADIUS, sunRadiusUnits } from "@/lib/orbit";
 import { registry, useStore } from "@/store";
@@ -93,6 +102,13 @@ export function Sun() {
   const quality = useStore((s) => s.quality);
   const sunLabels = useStore((s) => s.sunLabels);
   const sunGoto = useStore((s) => s.sunGoto);
+  const sunCutaway = useStore((s) => s.sunCutaway);
+  const sunCutawayLayer = useStore((s) => s.sunCutawayLayer);
+  const setSunCutawayLayer = useStore((s) => s.setSunCutawayLayer);
+  const cutawayProgRef = useRef(0);
+  const cutGroupRef = useRef<THREE.Group>(null!);
+  const cutZYRef = useRef<THREE.Mesh>(null!);
+  const fusionCoreRef = useRef<THREE.Mesh>(null!);
 
   const texture = useMaps("sun", [sunTex])[0];
   useMemo(() => prepTexture(texture, true, gl.capabilities.getMaxAnisotropy()), [texture, gl]);
@@ -106,6 +122,82 @@ export function Sun() {
   }, [geoKey]);
 
   const chromoGeo = useMemo(() => new THREE.SphereGeometry(1.008, 160, 96), []);
+  const cutFaceGeo = useMemo(() => new THREE.RingGeometry(0.246, 1.002, 128, 1, 0, Math.PI / 2), []);
+  const fusionCoreGeo = useMemo(() => new THREE.SphereGeometry(0.250, 64, 48), []);
+  const coreCoronaGeo = useMemo(() => new THREE.SphereGeometry(0.308, 36, 28), []);
+
+  const cutMatXY = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: SUN_CUTAWAY_VERT,
+        fragmentShader: SUN_CUTAWAY_FRAG,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uTime: { value: 0 },
+          uFaceId: { value: 0 },
+          uCutaway: { value: 0 },
+          uHighlightLayer: { value: -1 },
+        },
+      }),
+    [],
+  );
+  const cutMatZY = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: SUN_CUTAWAY_VERT,
+        fragmentShader: SUN_CUTAWAY_FRAG,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uTime: { value: 0 },
+          uFaceId: { value: 1 },
+          uCutaway: { value: 0 },
+          uHighlightLayer: { value: -1 },
+        },
+      }),
+    [],
+  );
+  const cutMatXZ = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: SUN_CUTAWAY_VERT,
+        fragmentShader: SUN_CUTAWAY_FRAG,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uTime: { value: 0 },
+          uFaceId: { value: 2 },
+          uCutaway: { value: 0 },
+          uHighlightLayer: { value: -1 },
+        },
+      }),
+    [],
+  );
+  const fusionCoreMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: SUN_FUSION_CORE_VERT,
+        fragmentShader: SUN_FUSION_CORE_FRAG,
+        uniforms: {
+          uTime: { value: 0 },
+          uHighlightLayer: { value: -1 },
+        },
+      }),
+    [],
+  );
+  const coreCoronaMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: SUN_CORE_CORONA_VERT,
+        fragmentShader: SUN_CORE_CORONA_FRAG,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uTime: { value: 0 },
+          uOpacity: { value: 0 },
+        },
+      }),
+    [],
+  );
 
   /* ---------- 3D magnetic prominence arch geometries & materials ---------- */
   const prominences = useMemo(
@@ -159,6 +251,7 @@ export function Sun() {
           uResolution: { value: new THREE.Vector2(1280, 720) },
           sunCenter: { value: new THREE.Vector3() },
           sunRadius: { value: SUN_RADIUS },
+          uCutaway: { value: 0 },
         },
         transparent: false,
         depthWrite: true,
@@ -175,6 +268,7 @@ export function Sun() {
           time: { value: 0 },
           uBand: { value: 0 },
           uStrength: { value: 1.0 },
+          uCutaway: { value: 0 },
         },
         transparent: true,
         depthWrite: false,
@@ -210,12 +304,20 @@ export function Sun() {
       surfaceMat.dispose();
       chromoMat.dispose();
       coronaMat.dispose();
+      cutFaceGeo.dispose();
+      fusionCoreGeo.dispose();
+      coreCoronaGeo.dispose();
+      cutMatXY.dispose();
+      cutMatZY.dispose();
+      cutMatXZ.dispose();
+      fusionCoreMat.dispose();
+      coreCoronaMat.dispose();
       prominences.forEach((p) => {
         p.geo.dispose();
         p.mat.dispose();
       });
     },
-    [sphereGeo, chromoGeo, surfaceMat, chromoMat, coronaMat, prominences],
+    [sphereGeo, chromoGeo, surfaceMat, chromoMat, coronaMat, cutFaceGeo, fusionCoreGeo, coreCoronaGeo, cutMatXY, cutMatZY, cutMatXZ, fusionCoreMat, coreCoronaMat, prominences],
   );
 
   useEffect(() => {
@@ -267,6 +369,28 @@ export function Sun() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sunGoto?.nonce]);
 
+  useEffect(() => {
+    if (!sunCutaway || focus !== "sun" || viewMode !== "orbit") return;
+    const surf = surfRef.current;
+    if (!surf || !groupRef.current) return;
+    surf.updateWorldMatrix(true, false);
+    _markerWorld.set(0.66, 0.42, 0.62).normalize().applyMatrix4(surf.matrixWorld);
+    groupRef.current.getWorldPosition(_sunWorld);
+    _flyDir.copy(_markerWorld).sub(_sunWorld);
+    if (_flyDir.lengthSq() < 1e-12) _flyDir.set(0.66, 0.42, 0.62);
+    _flyDir.normalize();
+    const r = sunRadiusUnits(useStore.getState().trueScale);
+    _fromPos.copy(camera.position);
+    flyAnim.current = {
+      t: 0,
+      dur: 1.25,
+      from: _fromPos.clone(),
+      dir: _flyDir.clone(),
+      dist: r * 2.38,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sunCutaway]);
+
   useFrame((state) => {
     const st = useStore.getState();
     const t = state.clock.elapsedTime;
@@ -285,13 +409,40 @@ export function Sun() {
     surfaceMat.uniforms.sunCenter.value.copy(sceneOrigin).negate();
     surfaceMat.uniforms.sunRadius.value = r;
 
+    const wantCut = st.sunCutaway && st.focus === "sun" && st.viewMode === "orbit" ? 1 : 0;
+    cutawayProgRef.current += (wantCut - cutawayProgRef.current) * 0.12;
+    if (Math.abs(wantCut - cutawayProgRef.current) < 0.002) cutawayProgRef.current = wantCut;
+    const cutP = cutawayProgRef.current;
+
+    surfaceMat.uniforms.uCutaway.value = cutP;
     chromoMat.uniforms.time.value = t;
     chromoMat.uniforms.uBand.value = bandIdx;
-    chromoMat.uniforms.uStrength.value = st.sunCorona;
+    chromoMat.uniforms.uStrength.value = st.sunCorona * (1 - 0.35 * cutP);
+    chromoMat.uniforms.uCutaway.value = cutP;
 
     coronaMat.uniforms.time.value = t;
-    coronaMat.uniforms.strength.value = 1.15 * st.sunCorona;
+    coronaMat.uniforms.strength.value = 1.15 * st.sunCorona * (1 - 0.45 * cutP);
     coronaMat.uniforms.uBand.value = bandIdx;
+
+    if (cutGroupRef.current) cutGroupRef.current.visible = cutP > 0.005;
+    if (cutP > 0.005) {
+      const hl = st.sunCutawayLayer;
+      cutMatXY.uniforms.uTime.value = t;
+      cutMatXY.uniforms.uCutaway.value = cutP;
+      cutMatXY.uniforms.uHighlightLayer.value = hl;
+      cutMatZY.uniforms.uTime.value = t;
+      cutMatZY.uniforms.uCutaway.value = cutP;
+      cutMatZY.uniforms.uHighlightLayer.value = hl;
+      cutMatXZ.uniforms.uTime.value = t;
+      cutMatXZ.uniforms.uCutaway.value = cutP;
+      cutMatXZ.uniforms.uHighlightLayer.value = hl;
+      if (cutZYRef.current) cutZYRef.current.rotation.y = -cutP * (Math.PI / 2);
+      fusionCoreMat.uniforms.uTime.value = t;
+      fusionCoreMat.uniforms.uHighlightLayer.value = hl;
+      coreCoronaMat.uniforms.uTime.value = t;
+      coreCoronaMat.uniforms.uOpacity.value = Math.min(1, cutP * 1.4);
+      if (fusionCoreRef.current) fusionCoreRef.current.rotation.y = t * 0.18;
+    }
 
     for (let i = 0; i < prominences.length; i++) {
       const pu = prominences[i].mat.uniforms;
@@ -357,6 +508,52 @@ export function Sun() {
         {prominences.map((p) => (
           <mesh key={p.spec.id} geometry={p.geo} material={p.mat} renderOrder={12} />
         ))}
+
+        {/* 3D Quarter-Wedge Solar Interior Cutaway (NASA Standard Solar Model exact proportions) */}
+        <group ref={cutGroupRef} visible={false}>
+          <mesh geometry={cutFaceGeo} material={cutMatXY} renderOrder={10} />
+          <mesh ref={cutZYRef} geometry={cutFaceGeo} material={cutMatZY} renderOrder={10} />
+          <mesh geometry={cutFaceGeo} material={cutMatXZ} rotation={[Math.PI / 2, 0, 0]} renderOrder={10} />
+          <mesh ref={fusionCoreRef} geometry={fusionCoreGeo} material={fusionCoreMat} renderOrder={10} />
+          <mesh geometry={coreCoronaGeo} material={coreCoronaMat} renderOrder={11} />
+          {sunCutaway && focus === "sun" && viewMode === "orbit"
+            ? SUN_INTERIOR_LAYERS.map((layer) => {
+                const active = sunCutawayLayer === layer.index;
+                return (
+                  <Html
+                    key={layer.id}
+                    position={layer.pinPos}
+                    center
+                    distanceFactor={3.9}
+                    zIndexRange={[6, 0]}
+                    style={{ pointerEvents: "auto" }}
+                  >
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSunCutawayLayer(active ? -1 : layer.index);
+                      }}
+                      onMouseEnter={() => setSunCutawayLayer(layer.index)}
+                      onMouseLeave={() => setSunCutawayLayer(-1)}
+                      className={`whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.14em] backdrop-blur-md transition ${
+                        active
+                          ? "border-amber-200/85 bg-black/85 text-white shadow-[0_0_14px_rgba(251,191,36,0.5)]"
+                          : "border-white/18 bg-black/50 text-white/82 hover:border-white/45 hover:bg-black/75 hover:text-white"
+                      }`}
+                    >
+                      <span
+                        className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle"
+                        style={{ background: layer.color, boxShadow: `0 0 6px ${layer.color}` }}
+                      />
+                      {layer.shortName}
+                      {active ? <span className="ml-1.5 text-amber-200/90">{layer.tempC}</span> : null}
+                    </button>
+                  </Html>
+                );
+              })
+            : null}
+        </group>
 
         {/* Interactive 3D heliographic region pins when inspecting the Sun */}
         {SUN_REGIONS.map((reg) => {

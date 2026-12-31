@@ -138,6 +138,22 @@ interface SolarState {
     >,
   ) => void;
   gotoSunRegion: (lat: number, lon: number, zoomR?: number) => void;
+  sunCutaway: boolean;
+  sunCutawayLayer: number;
+  setSunCutaway: (on: boolean) => void;
+  setSunCutawayLayer: (idx: number) => void;
+  jupiterCutaway: boolean;
+  jupiterCutawayLayer: number;
+  setJupiterCutaway: (on: boolean) => void;
+  setJupiterCutawayLayer: (idx: number) => void;
+  marsCutaway: boolean;
+  marsCutawayLayer: number;
+  setMarsCutaway: (on: boolean) => void;
+  setMarsCutawayLayer: (idx: number) => void;
+  bodyCutawayId: string | null;
+  bodyCutawayLayer: number;
+  setBodyCutaway: (id: string | null) => void;
+  setBodyCutawayLayer: (idx: number) => void;
 
   /** Earth 4K Hyper-real controls */
   earthLayer: EarthLayerMode;
@@ -147,6 +163,10 @@ interface SolarState {
   earthAurora: number;
   earthNight: number;
   earthCompare: boolean;
+  earthCutaway: boolean;
+  earthCutawayLayer: number;
+  setEarthCutaway: (on: boolean) => void;
+  setEarthCutawayLayer: (idx: number) => void;
   earthAutoOrbit: boolean;
   earthLabels: boolean;
   earthGoto: { lat: number; lon: number; zoomR?: number; nonce: number } | null;
@@ -219,7 +239,7 @@ export const useStore = create<SolarState>((set, get) => ({
       else if (!id) s.exitPov();
       return;
     }
-    set({ focus: id, panelOpen: true });
+    set({ focus: id, panelOpen: true, ...(id !== s.focus ? { bodyCutawayId: null, bodyCutawayLayer: -1 } : {}) });
   },
 
   timeScale: 1 / 86400, // Real time (matches the "Real" preset, original default)
@@ -352,6 +372,26 @@ export const useStore = create<SolarState>((set, get) => ({
   earthAurora: 0.9,
   earthNight: 1.15,
   earthCompare: false,
+  sunCutaway: false,
+  sunCutawayLayer: -1,
+  setSunCutaway: (on) => set({ sunCutaway: on, sunCutawayLayer: on ? -1 : -1 }),
+  setSunCutawayLayer: (idx) => set({ sunCutawayLayer: idx }),
+  jupiterCutaway: false,
+  jupiterCutawayLayer: -1,
+  setJupiterCutaway: (on) => set({ jupiterCutaway: on, jupiterCutawayLayer: -1 }),
+  setJupiterCutawayLayer: (idx) => set({ jupiterCutawayLayer: idx }),
+  marsCutaway: false,
+  marsCutawayLayer: -1,
+  setMarsCutaway: (on) => set({ marsCutaway: on, marsCutawayLayer: -1 }),
+  setMarsCutawayLayer: (idx) => set({ marsCutawayLayer: idx }),
+  bodyCutawayId: null,
+  bodyCutawayLayer: -1,
+  setBodyCutaway: (id) => set({ bodyCutawayId: id, bodyCutawayLayer: -1 }),
+  setBodyCutawayLayer: (idx) => set({ bodyCutawayLayer: idx }),
+  earthCutaway: false,
+  earthCutawayLayer: -1,
+  setEarthCutaway: (on) => set({ earthCutaway: on, earthCutawayLayer: on ? -1 : -1 }),
+  setEarthCutawayLayer: (idx) => set({ earthCutawayLayer: idx }),
   earthAutoOrbit: false,
   earthLabels: true,
   earthGoto: null,

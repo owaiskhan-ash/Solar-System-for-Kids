@@ -10,6 +10,7 @@ import { alignedBodyPosition, usePhoton } from "@/lib/photon";
 import { registry, useStore } from "@/store";
 import { VENUS_ATMO_FRAG, VENUS_ATMO_VERT, VENUS_FRAG, VENUS_VERT } from "@/shaders/venus";
 import { prepTexture } from "../shared";
+import { InteriorCutaway } from "../InteriorCutaway";
 
 const _sunScene = new THREE.Vector3();
 const _venusWorld = new THREE.Vector3();
@@ -74,6 +75,7 @@ export function VenusHyperBody({ data }: Props) {
           uSurfaceMap: { value: surfaceMap },
           uSunPos: { value: new THREE.Vector3(0, 0, 0) },
           uTime: { value: 0 },
+          uCutaway: { value: 0 },
         },
       }),
     [cloudMap, surfaceMap],
@@ -193,7 +195,16 @@ export function VenusHyperBody({ data }: Props) {
             onClick={onClick}
             onPointerOver={onOver}
             onPointerOut={onOut}
-          />
+          >
+            <InteriorCutaway
+              bodyId="venus"
+              groupRef={groupRef}
+              spinRef={spinRef}
+              getRadius={() => bodyRadiusUnits(data, useStore.getState().trueScale, useStore.getState().planetScale)}
+              surfaceMap={cloudMap}
+              surfaceMat={surfaceMat}
+            />
+          </mesh>
           <mesh geometry={sphereGeo} material={atmoMat} scale={1.055} renderOrder={2} />
         </group>
       </group>

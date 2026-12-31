@@ -5,6 +5,11 @@ import { useCompact } from "./useCompact";
 import { Preferences, usePreferences } from "@/components/Preferences";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ALL_BODIES, BODIES, BODY_BY_ID, SUN_INFO, type BodyData, type BodyInfo } from "@/data/bodies";
+import { EARTH_INTERIOR_LAYERS } from "@/data/earthInterior";
+import { SUN_INTERIOR_LAYERS } from "@/data/sunInterior";
+import { JUPITER_INTERIOR_LAYERS } from "@/data/jupiterInterior";
+import { MARS_INTERIOR_LAYERS } from "@/data/marsInterior";
+import { PLANET_INTERIORS } from "@/data/planetInteriors";
 import { getPovEnv } from "@/data/pov";
 import { DEEP_SPACE_PROBES, PROBES, TELESCOPES, type ProbeData } from "@/data/probes";
 import { getHalleyLiveStats, HALLEY_COLOR, HALLEY_ID, HALLEY_INFO, HALLEY_PRESETS } from "@/data/halley";
@@ -202,6 +207,134 @@ function NavDropdown({
 }
 
 /* ---------- main HUD ---------- */
+interface CutawayLayerItem {
+  index: number;
+  id: string;
+  name: string;
+  tempC: string;
+  metaLeft: string;
+  metaRight: string;
+  state: string;
+  detail: string;
+  summary: string;
+  color: string;
+}
+
+function InteriorCutawayPanel({
+  open,
+  onToggle,
+  title,
+  radiusLabel,
+  layers,
+  activeLayer,
+  onSelectLayer,
+  accent,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  title: string;
+  radiusLabel: string;
+  layers: CutawayLayerItem[];
+  activeLayer: number;
+  onSelectLayer: (idx: number) => void;
+  accent: "amber" | "sky" | "orange";
+}) {
+  const btnCls =
+    accent === "sky"
+      ? open
+        ? "border-sky-300/60 bg-sky-400/22 text-sky-100 shadow-[0_0_20px_rgba(125,211,252,0.28),inset_0_1px_0_rgba(255,255,255,0.3)]"
+        : "border-sky-300/35 bg-sky-400/10 text-sky-100/90 hover:border-sky-300/55 hover:bg-sky-400/18"
+      : accent === "orange"
+        ? open
+          ? "border-orange-300/60 bg-orange-400/22 text-orange-100 shadow-[0_0_20px_rgba(251,146,60,0.28),inset_0_1px_0_rgba(255,255,255,0.3)]"
+          : "border-orange-300/35 bg-orange-400/10 text-orange-100/90 hover:border-orange-300/55 hover:bg-orange-400/18"
+        : open
+          ? "border-amber-300/60 bg-amber-400/22 text-amber-100 shadow-[0_0_20px_rgba(251,146,60,0.28),inset_0_1px_0_rgba(255,255,255,0.3)]"
+          : "border-amber-300/35 bg-amber-400/10 text-amber-100/90 hover:border-amber-300/55 hover:bg-amber-400/18";
+  const boxCls =
+    accent === "sky"
+      ? "border-sky-300/20"
+      : accent === "orange"
+        ? "border-orange-300/20"
+        : "border-amber-300/20";
+  const titleCls =
+    accent === "sky"
+      ? "text-sky-200/80"
+      : accent === "orange"
+        ? "text-orange-200/80"
+        : "text-amber-200/80";
+  const selCls =
+    accent === "sky"
+      ? "border-sky-300/45 bg-sky-400/14"
+      : accent === "orange"
+        ? "border-orange-300/45 bg-orange-400/14"
+        : "border-amber-300/45 bg-amber-400/14";
+
+  return (
+    <div className="mt-2.5">
+      <button
+        type="button"
+        aria-pressed={open}
+        onClick={onToggle}
+        className={`flex w-full items-center justify-center gap-2 rounded-full border py-2.5 font-mono text-[0.625rem] uppercase tracking-[0.24em] transition ${btnCls}`}
+      >
+        <span>{open ? "◉" : "◐"}</span>
+        <span>{open ? "Close 3D Cutaway" : "Slice Inside · 3D Cutaway"}</span>
+      </button>
+      {open && (
+        <div className={`mt-3 rounded-[16px] border bg-white/[0.035] p-3 ${boxCls}`}>
+          <div className={`mb-2 flex items-center justify-between font-mono text-[0.5625rem] uppercase tracking-[0.2em] ${titleCls}`}>
+            <span>{title}</span>
+            <span className="text-white/40">{radiusLabel}</span>
+          </div>
+          <div className="space-y-1.5">
+            {layers.map((layer) => {
+              const sel = activeLayer === layer.index;
+              return (
+                <button
+                  key={layer.id}
+                  type="button"
+                  onClick={() => onSelectLayer(sel ? -1 : layer.index)}
+                  onMouseEnter={() => onSelectLayer(layer.index)}
+                  onMouseLeave={() => onSelectLayer(-1)}
+                  className={`block w-full rounded-[12px] border px-2.5 py-2 text-left transition ${
+                    sel ? selCls : "border-white/[0.07] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.05]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2 font-mono text-[0.65625rem] font-medium uppercase tracking-[0.12em] text-white">
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ background: layer.color, boxShadow: `0 0 8px ${layer.color}` }}
+                      />
+                      {layer.name}
+                    </span>
+                    <span className={`shrink-0 font-mono text-[0.5625rem] tabular-nums ${titleCls}`}>
+                      {layer.tempC}
+                    </span>
+                  </div>
+                  <div className="mt-1 flex items-center justify-between gap-2 font-mono text-[0.5625rem] text-white/50">
+                    <span>{layer.metaLeft}</span>
+                    <span>{layer.metaRight}</span>
+                  </div>
+                  <div className="mt-1 text-[0.71875rem] leading-snug text-white/75">
+                    <span className="text-white/90">{layer.state}</span> · {layer.detail}
+                  </div>
+                  {sel && (
+                    <p className="mt-1.5 border-t border-white/10 pt-1.5 text-[0.71875rem] leading-relaxed text-white/90">
+                      {layer.summary}
+                    </p>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function HUD() {
   const focus = useStore((s) => s.focus);
   const setFocus = useStore((s) => s.setFocus);
@@ -220,6 +353,26 @@ export function HUD() {
   const aces = useStore((s) => s.aces);
   const toggleAces = useStore((s) => s.toggleAces);
   const enterPov = useStore((s) => s.enterPov);
+  const earthCutaway = useStore((s) => s.earthCutaway);
+  const earthCutawayLayer = useStore((s) => s.earthCutawayLayer);
+  const setEarthCutaway = useStore((s) => s.setEarthCutaway);
+  const setEarthCutawayLayer = useStore((s) => s.setEarthCutawayLayer);
+  const sunCutaway = useStore((s) => s.sunCutaway);
+  const sunCutawayLayer = useStore((s) => s.sunCutawayLayer);
+  const setSunCutaway = useStore((s) => s.setSunCutaway);
+  const setSunCutawayLayer = useStore((s) => s.setSunCutawayLayer);
+  const jupiterCutaway = useStore((s) => s.jupiterCutaway);
+  const jupiterCutawayLayer = useStore((s) => s.jupiterCutawayLayer);
+  const setJupiterCutaway = useStore((s) => s.setJupiterCutaway);
+  const setJupiterCutawayLayer = useStore((s) => s.setJupiterCutawayLayer);
+  const marsCutaway = useStore((s) => s.marsCutaway);
+  const marsCutawayLayer = useStore((s) => s.marsCutawayLayer);
+  const setMarsCutaway = useStore((s) => s.setMarsCutaway);
+  const setMarsCutawayLayer = useStore((s) => s.setMarsCutawayLayer);
+  const bodyCutawayId = useStore((s) => s.bodyCutawayId);
+  const bodyCutawayLayer = useStore((s) => s.bodyCutawayLayer);
+  const setBodyCutaway = useStore((s) => s.setBodyCutaway);
+  const setBodyCutawayLayer = useStore((s) => s.setBodyCutawayLayer);
   const planetScale = useStore((s) => s.planetScale);
   const setPlanetScale = useStore((s) => s.setPlanetScale);
   const trueScale = useStore((s) => s.trueScale);
@@ -1226,12 +1379,138 @@ export function HUD() {
             {povBody && (
               <button
                 type="button"
-                onClick={() => enterPov(focus!)}
+                onClick={() => {
+                  if (earthCutaway) setEarthCutaway(false);
+                  if (jupiterCutaway) setJupiterCutaway(false);
+                  if (marsCutaway) setMarsCutaway(false);
+                  if (bodyCutawayId) setBodyCutaway(null);
+                  enterPov(focus!);
+                }}
                 className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-sky-300/35 bg-sky-400/18 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] font-mono text-[0.625rem] uppercase tracking-[0.25em] text-sky-100 transition hover:bg-sky-400/20"
               >
                 {Icon.camera}
                 {povBody.kind === "cloud" ? "Drift over the cloud tops" : `Stand on ${focused.name}`}
               </button>
+            )}
+
+            {focus === "sun" && (
+              <InteriorCutawayPanel
+                open={sunCutaway}
+                onToggle={() => setSunCutaway(!sunCutaway)}
+                title="Solar Interior · NASA"
+                radiusLabel="R☉ = 695,700 km"
+                layers={SUN_INTERIOR_LAYERS.map((l) => ({
+                  index: l.index,
+                  id: l.id,
+                  name: l.name,
+                  tempC: l.tempC,
+                  metaLeft: l.radiusKm,
+                  metaRight: l.density,
+                  state: l.state,
+                  detail: l.physics,
+                  summary: l.summary,
+                  color: l.color,
+                }))}
+                activeLayer={sunCutawayLayer}
+                onSelectLayer={setSunCutawayLayer}
+                accent="amber"
+              />
+            )}
+            {focus === "jupiter" && (
+              <InteriorCutawayPanel
+                open={jupiterCutaway}
+                onToggle={() => setJupiterCutaway(!jupiterCutaway)}
+                title="Jovian Interior · NASA Juno"
+                radiusLabel="R_J = 69,911 km"
+                layers={JUPITER_INTERIOR_LAYERS.map((l) => ({
+                  index: l.index,
+                  id: l.id,
+                  name: l.name,
+                  tempC: l.tempC,
+                  metaLeft: l.radiusKm,
+                  metaRight: l.pressure,
+                  state: l.state,
+                  detail: l.composition,
+                  summary: l.summary,
+                  color: l.color,
+                }))}
+                activeLayer={jupiterCutawayLayer}
+                onSelectLayer={setJupiterCutawayLayer}
+                accent="sky"
+              />
+            )}
+            {focus && PLANET_INTERIORS[focus] && (() => {
+              const cfg = PLANET_INTERIORS[focus];
+              const isOpen = bodyCutawayId === focus;
+              return (
+                <InteriorCutawayPanel
+                  open={isOpen}
+                  onToggle={() => setBodyCutaway(isOpen ? null : focus)}
+                  title={cfg.title}
+                  radiusLabel={cfg.radiusLabel}
+                  layers={cfg.layers.map((l) => ({
+                    index: l.index,
+                    id: l.id,
+                    name: l.name,
+                    tempC: l.tempC,
+                    metaLeft: l.depthKm,
+                    metaRight: l.radiusFrac,
+                    state: l.state,
+                    detail: l.composition,
+                    summary: l.summary,
+                    color: l.color,
+                  }))}
+                  activeLayer={bodyCutawayLayer}
+                  onSelectLayer={setBodyCutawayLayer}
+                  accent={cfg.accent}
+                />
+              );
+            })()}
+            {focus === "mars" && (
+              <InteriorCutawayPanel
+                open={marsCutaway}
+                onToggle={() => setMarsCutaway(!marsCutaway)}
+                title="Martian Interior · NASA InSight"
+                radiusLabel="R_M = 3,390 km"
+                layers={MARS_INTERIOR_LAYERS.map((l) => ({
+                  index: l.index,
+                  id: l.id,
+                  name: l.name,
+                  tempC: l.tempC,
+                  metaLeft: l.radiusKm,
+                  metaRight: l.pressureGPa,
+                  state: l.state,
+                  detail: l.composition,
+                  summary: l.summary,
+                  color: l.color,
+                }))}
+                activeLayer={marsCutawayLayer}
+                onSelectLayer={setMarsCutawayLayer}
+                accent="orange"
+              />
+            )}
+            {focus === "earth" && (
+              <InteriorCutawayPanel
+                open={earthCutaway}
+                onToggle={() => setEarthCutaway(!earthCutaway)}
+                title="Internal Structure · PREM"
+                radiusLabel="R = 6,371 km"
+                layers={EARTH_INTERIOR_LAYERS.map((l) => ({
+                  index: l.index,
+                  id: l.id,
+                  name: l.name,
+                  tempC: l.tempC,
+                  metaLeft: l.depthKm,
+                  metaRight: l.pressureGPa,
+                  state: l.state,
+                  detail: l.composition,
+                  summary: l.summary,
+                  color: l.color,
+                }))}
+                activeLayer={earthCutawayLayer}
+                onSelectLayer={setEarthCutawayLayer}
+                accent="amber"
+              />
             )}
 
             {orbitingSpacecraft.length > 0 && (

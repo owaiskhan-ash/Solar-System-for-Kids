@@ -10,6 +10,7 @@ import { alignedBodyPosition, usePhoton } from "@/lib/photon";
 import { registry, useStore } from "@/store";
 import { MERCURY_FRAG, MERCURY_VERT } from "@/shaders/mercury";
 import { prepTexture } from "../shared";
+import { InteriorCutaway } from "../InteriorCutaway";
 
 const _sunScene = new THREE.Vector3();
 const TWO_PI = Math.PI * 2;
@@ -61,6 +62,7 @@ export function MercuryHyperBody({ data }: Props) {
         uniforms: {
           uMap: { value: colorMap },
           uSunPos: { value: new THREE.Vector3(0, 0, 0) },
+          uCutaway: { value: 0 },
         },
       }),
     [colorMap],
@@ -157,7 +159,16 @@ export function MercuryHyperBody({ data }: Props) {
             onClick={onClick}
             onPointerOver={onOver}
             onPointerOut={onOut}
-          />
+          >
+            <InteriorCutaway
+              bodyId="mercury"
+              groupRef={groupRef}
+              spinRef={spinRef}
+              getRadius={() => bodyRadiusUnits(data, useStore.getState().trueScale, useStore.getState().planetScale)}
+              surfaceMap={colorMap}
+              surfaceMat={surfaceMat}
+            />
+          </mesh>
         </group>
       </group>
 

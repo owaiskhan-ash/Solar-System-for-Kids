@@ -5,6 +5,15 @@ import { Html, Line } from "@react-three/drei";
 import * as THREE from "three";
 import type { BodyData } from "@/data/bodies";
 import { EARTH_LANDMARKS, EARTH_LAYER_INDEX, earthLatLonToLocal } from "@/data/earth";
+import { EARTH_INTERIOR_LAYERS } from "@/data/earthInterior";
+import {
+  EARTH_CORE_CORONA_FRAG,
+  EARTH_CORE_CORONA_VERT,
+  EARTH_CUTAWAY_FRAG,
+  EARTH_CUTAWAY_VERT,
+  EARTH_INNER_CORE_FRAG,
+  EARTH_INNER_CORE_VERT,
+} from "@/shaders/earthCutaway";
 import {
   bodyRadiusUnits,
   easeInOutCubic,
@@ -112,6 +121,13 @@ export function EarthHyperBody({ data }: Props) {
   const quality = useStore((s) => s.quality);
   const earthLabels = useStore((s) => s.earthLabels);
   const earthGoto = useStore((s) => s.earthGoto);
+  const earthCutaway = useStore((s) => s.earthCutaway);
+  const earthCutawayLayer = useStore((s) => s.earthCutawayLayer);
+  const setEarthCutawayLayer = useStore((s) => s.setEarthCutawayLayer);
+  const cutawayProgRef = useRef(0);
+  const cutGroupRef = useRef<THREE.Group>(null!);
+  const cutZYRef = useRef<THREE.Mesh>(null!);
+  const innerCoreRef = useRef<THREE.Mesh>(null!);
   const [near] = useState(false);
 
   /* ---------- 4K texture suite ---------- */
@@ -143,6 +159,91 @@ export function EarthHyperBody({ data }: Props) {
   }, [geoKey]);
 
   const shellGeo = useMemo(() => new THREE.SphereGeometry(1, 192, 128), []);
+  const cutFaceGeo = useMemo(() => new THREE.RingGeometry(0.189, 1.002, 128, 1, 0, Math.PI / 2), []);
+  const innerCoreGeo = useMemo(() => new THREE.SphereGeometry(0.192, 64, 48), []);
+  const coreCoronaGeo = useMemo(() => new THREE.SphereGeometry(0.244, 36, 28), []);
+
+  const cutMatXY = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: EARTH_CUTAWAY_VERT,
+        fragmentShader: EARTH_CUTAWAY_FRAG,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uTime: { value: 0 },
+          uFaceId: { value: 0 },
+          uCutaway: { value: 0 },
+          uHighlightLayer: { value: -1 },
+          sunPos: { value: new THREE.Vector3() },
+          map: { value: tex.map },
+          specMap: { value: tex.spec },
+        },
+      }),
+    [tex],
+  );
+  const cutMatZY = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: EARTH_CUTAWAY_VERT,
+        fragmentShader: EARTH_CUTAWAY_FRAG,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uTime: { value: 0 },
+          uFaceId: { value: 1 },
+          uCutaway: { value: 0 },
+          uHighlightLayer: { value: -1 },
+          sunPos: { value: new THREE.Vector3() },
+          map: { value: tex.map },
+          specMap: { value: tex.spec },
+        },
+      }),
+    [tex],
+  );
+  const cutMatXZ = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: EARTH_CUTAWAY_VERT,
+        fragmentShader: EARTH_CUTAWAY_FRAG,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uTime: { value: 0 },
+          uFaceId: { value: 2 },
+          uCutaway: { value: 0 },
+          uHighlightLayer: { value: -1 },
+          sunPos: { value: new THREE.Vector3() },
+          map: { value: tex.map },
+          specMap: { value: tex.spec },
+        },
+      }),
+    [tex],
+  );
+  const innerCoreMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: EARTH_INNER_CORE_VERT,
+        fragmentShader: EARTH_INNER_CORE_FRAG,
+        uniforms: {
+          uTime: { value: 0 },
+          uHighlightLayer: { value: -1 },
+        },
+      }),
+    [],
+  );
+  const coreCoronaMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: EARTH_CORE_CORONA_VERT,
+        fragmentShader: EARTH_CORE_CORONA_FRAG,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uTime: { value: 0 },
+          uOpacity: { value: 0 },
+        },
+      }),
+    [],
+  );
 
   /* ---------- materials ---------- */
   const surfaceMat = useMemo(
@@ -171,6 +272,7 @@ export function EarthHyperBody({ data }: Props) {
           uLayer: { value: 0 },
           uCompare: { value: 0 },
           uResolution: { value: new THREE.Vector2(1280, 720) },
+          uCutaway: { value: 0 },
         },
       }),
     [tex],
@@ -193,6 +295,7 @@ export function EarthHyperBody({ data }: Props) {
           ambient: { value: 0.018 },
           time: { value: 0 },
           uLayer: { value: 0 },
+          uCutaway: { value: 0 },
         },
       }),
     [tex],
@@ -233,6 +336,7 @@ export function EarthHyperBody({ data }: Props) {
           time: { value: 0 },
           uAurora: { value: 0.9 },
           uLayer: { value: 0 },
+          uCutaway: { value: 0 },
         },
       }),
     [],
@@ -246,8 +350,16 @@ export function EarthHyperBody({ data }: Props) {
       cloudMat.dispose();
       atmoMat.dispose();
       auroraMat.dispose();
+      cutFaceGeo.dispose();
+      innerCoreGeo.dispose();
+      coreCoronaGeo.dispose();
+      cutMatXY.dispose();
+      cutMatZY.dispose();
+      cutMatXZ.dispose();
+      innerCoreMat.dispose();
+      coreCoronaMat.dispose();
     },
-    [surfaceGeo, shellGeo, surfaceMat, cloudMat, atmoMat, auroraMat],
+    [surfaceGeo, shellGeo, surfaceMat, cloudMat, atmoMat, auroraMat, cutFaceGeo, innerCoreGeo, coreCoronaGeo, cutMatXY, cutMatZY, cutMatXZ, innerCoreMat, coreCoronaMat],
   );
 
   useEffect(() => {
@@ -313,6 +425,30 @@ export function EarthHyperBody({ data }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [earthGoto?.nonce]);
 
+  // Smoothly frame the front-upper-right 3D cutaway wedge whenever "Slice Inside" is enabled
+  useEffect(() => {
+    if (!earthCutaway || focus !== "earth" || viewMode !== "orbit") return;
+    const spin = spinRef.current;
+    if (!spin || !groupRef.current) return;
+    spin.updateWorldMatrix(true, false);
+    _markerWorld.set(0.66, 0.42, 0.62).normalize().applyMatrix4(spin.matrixWorld);
+    groupRef.current.getWorldPosition(_earthWorld);
+    _flyDir.copy(_markerWorld).sub(_earthWorld);
+    if (_flyDir.lengthSq() < 1e-12) _flyDir.set(0.66, 0.42, 0.62);
+    _flyDir.normalize();
+    const st = useStore.getState();
+    const r = bodyRadiusUnits(data, st.trueScale, st.planetScale);
+    _fromPos.copy(camera.position);
+    flyAnim.current = {
+      t: 0,
+      dur: 1.25,
+      from: _fromPos.clone(),
+      dir: _flyDir.clone(),
+      dist: r * 2.38,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [earthCutaway]);
+
   /* ---------- per-frame update (priority -20) ---------- */
   useFrame((state) => {
     const st = useStore.getState();
@@ -333,9 +469,14 @@ export function EarthHyperBody({ data }: Props) {
     spinRef.current.rotation.y = spin;
     if (auroraRef.current) auroraRef.current.rotation.y = spin;
 
+    const wantCut = st.earthCutaway && st.focus === "earth" && st.viewMode === "orbit" ? 1 : 0;
+    cutawayProgRef.current += (wantCut - cutawayProgRef.current) * 0.12;
+    if (Math.abs(wantCut - cutawayProgRef.current) < 0.002) cutawayProgRef.current = wantCut;
+    const cutP = cutawayProgRef.current;
+
     const delta = (data.clouds?.speed ?? 0.25) * days + t * 0.009;
-    if (cloudsRef.current) cloudsRef.current.rotation.y = (spin + delta) % TWO_PI;
-    const shift = (((-delta / TWO_PI) % 1) + 1) % 1;
+    if (cloudsRef.current) cloudsRef.current.rotation.y = cutP > 0.01 ? spin : (spin + delta) % TWO_PI;
+    const shift = cutP > 0.01 ? 0 : (((-delta / TWO_PI) % 1) + 1) % 1;
 
     _sunScene.copy(sceneOrigin).negate();
     const layerIdx = EARTH_LAYER_INDEX[st.earthLayer];
@@ -373,6 +514,33 @@ export function EarthHyperBody({ data }: Props) {
     auroraMat.uniforms.time.value = t;
     auroraMat.uniforms.uAurora.value = st.earthAurora;
     auroraMat.uniforms.uLayer.value = layerIdx;
+    auroraMat.uniforms.uCutaway.value = cutP;
+    su.uCutaway.value = cutP;
+    cu.uCutaway.value = cutP;
+    atmoMat.uniforms.intensity.value = st.earthAtmo * (1 - 0.55 * cutP);
+
+    if (cutGroupRef.current) cutGroupRef.current.visible = cutP > 0.005;
+    if (cutP > 0.005) {
+      const hl = st.earthCutawayLayer;
+      cutMatXY.uniforms.uTime.value = t;
+      cutMatXY.uniforms.uCutaway.value = cutP;
+      cutMatXY.uniforms.uHighlightLayer.value = hl;
+      cutMatXY.uniforms.sunPos.value.copy(_sunScene);
+      cutMatZY.uniforms.uTime.value = t;
+      cutMatZY.uniforms.uCutaway.value = cutP;
+      cutMatZY.uniforms.uHighlightLayer.value = hl;
+      cutMatZY.uniforms.sunPos.value.copy(_sunScene);
+      cutMatXZ.uniforms.uTime.value = t;
+      cutMatXZ.uniforms.uCutaway.value = cutP;
+      cutMatXZ.uniforms.uHighlightLayer.value = hl;
+      cutMatXZ.uniforms.sunPos.value.copy(_sunScene);
+      if (cutZYRef.current) cutZYRef.current.rotation.y = -cutP * (Math.PI / 2);
+      innerCoreMat.uniforms.uTime.value = t;
+      innerCoreMat.uniforms.uHighlightLayer.value = hl;
+      coreCoronaMat.uniforms.uTime.value = t;
+      coreCoronaMat.uniforms.uOpacity.value = Math.min(1, cutP * 1.4);
+      if (innerCoreRef.current) innerCoreRef.current.rotation.y = t * 0.22;
+    }
   }, -20);
 
   // Landmark flight animation (runs after CameraRig -10)
@@ -460,6 +628,58 @@ export function EarthHyperBody({ data }: Props) {
               </mesh>
             );
           })}
+
+          {/* 3D Quarter-Wedge Earth Cutaway (PREM / NASA / USGS exact proportions) */}
+          <group ref={cutGroupRef} visible={false}>
+            {/* XY Vertical Cut Face (z = 0, spans +X, +Y) */}
+            <mesh geometry={cutFaceGeo} material={cutMatXY} />
+            {/* Sweeping ZY Vertical Cut Face (rotates smoothly 0 -> -90 deg as wedge opens) */}
+            <mesh ref={cutZYRef} geometry={cutFaceGeo} material={cutMatZY} />
+            {/* XZ Equatorial Cut Face (y = 0, spans +X, +Z) */}
+            <mesh geometry={cutFaceGeo} material={cutMatXZ} rotation={[Math.PI / 2, 0, 0]} />
+            {/* Protruding Solid Crystalline Iron-Nickel Inner Core (r = 0.192 R_E = 1,221 km) */}
+            <mesh ref={innerCoreRef} geometry={innerCoreGeo} material={innerCoreMat} />
+            {/* Volumetric Incandescent Heat Corona Halo around Inner Core */}
+            <mesh geometry={coreCoronaGeo} material={coreCoronaMat} renderOrder={2} />
+            {/* Interactive 3D layer callouts pinned cleanly along the radial cutaway strata */}
+            {earthCutaway && focus === "earth" && viewMode === "orbit"
+              ? EARTH_INTERIOR_LAYERS.map((layer) => {
+                  const active = earthCutawayLayer === layer.index;
+                  return (
+                    <Html
+                      key={layer.id}
+                      position={layer.pinPos}
+                      center
+                      distanceFactor={3.9}
+                      zIndexRange={[6, 0]}
+                      style={{ pointerEvents: "auto" }}
+                    >
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEarthCutawayLayer(active ? -1 : layer.index);
+                        }}
+                        onMouseEnter={() => setEarthCutawayLayer(layer.index)}
+                        onMouseLeave={() => setEarthCutawayLayer(-1)}
+                        className={`whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.14em] backdrop-blur-md transition ${
+                          active
+                            ? "border-amber-200/85 bg-black/85 text-white shadow-[0_0_14px_rgba(251,191,36,0.5)]"
+                            : "border-white/18 bg-black/50 text-white/82 hover:border-white/45 hover:bg-black/75 hover:text-white"
+                        }`}
+                      >
+                        <span
+                          className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle"
+                          style={{ background: layer.color, boxShadow: `0 0 6px ${layer.color}` }}
+                        />
+                        {layer.shortName}
+                        {active ? <span className="ml-1.5 text-amber-200/90">{layer.tempC}</span> : null}
+                      </button>
+                    </Html>
+                  );
+                })
+              : null}
+          </group>
         </mesh>
 
         {/* 4K Volumetric-Feel Self-Shadowed Cloud Deck */}
