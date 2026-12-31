@@ -58,6 +58,32 @@ vec4 sampleBicubic4K(sampler2D tex, vec2 uv, vec2 texSize) {
 }
 `;
 
+const EARTH_CLOUD_FLOW = /* glsl */ `
+// Subtle, single-sample organic cloud breathing (zero dual-phase doubling/ghosting)
+vec2 earthCloudUv(vec2 uv, vec3 P, float t) {
+  float aLat = abs((uv.y - 0.5) * 3.14159265);
+  float polarDamp = smoothstep(1.52, 1.15, aLat);
+  float wx = sin(P.y * 5.0 + P.z * 4.0 + t * 0.08) * 0.0007 * polarDamp;
+  float wy = cos(P.x * 5.0 - P.z * 4.0 - t * 0.06) * 0.0005 * polarDamp;
+  return vec2(fract(uv.x + wx), clamp(uv.y + wy, 0.002, 0.998));
+}
+
+float sampleEarthCloudsNatural(sampler2D cmap, vec2 uv, vec3 P, float t, float zoomClose, bool withMicro) {
+  vec2 cuv = earthCloudUv(uv, P, t);
+  vec4 tex = sampleBicubic4K(cmap, cuv, vec2(4096.0, 2048.0));
+  float base = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
+
+  if (!withMicro) return base;
+
+  // Resolution-independent 3D spherical wispy cumulus & cirrus micro-structure drifting gently
+  vec3 windDrift = vec3(t * 0.014, t * 0.004, -t * 0.010);
+  float wisp1 = snoise(P * 85.0 + windDrift);
+  float wisp2 = snoise(P * 240.0 - windDrift * 1.3);
+  float micro = (wisp1 * 0.65 + wisp2 * 0.35) * zoomClose;
+  return clamp(base + micro * 0.18 * smoothstep(0.06, 0.5, base), 0.0, 1.0);
+}
+`;
+
 export const EARTH_VERT = /* glsl */ `
 uniform sampler2D normalMap; // alpha channel carries 4K continental elevation (0..1)
 uniform float uRelief;       // vertex displacement scale (0..0.015)
@@ -124,6 +150,7 @@ varying float vElev;
 
 ${SIMPLEX_NOISE_3D}
 ${BICUBIC_SAMPLER_4K}
+${EARTH_CLOUD_FLOW}
 
 // 3D spherical ridged multifractal micro-terrain (seamless, zero polar pinch)
 float ridged3D(vec3 p) {
@@ -276,7 +303,7 @@ void main() {
   // ---------- Parallax-Accurate 4K Cloud Shadows on the Ground ----------
   vec2 cloudUv = vec2(fract(vUv.x + cloudShift), vUv.y);
   vec2 sunParallax = vec2(dot(L, T), dot(L, B)) * 0.0028;
-  float cloudShadowSamp = dot(sampleBicubic4K(cloudMap, cloudUv + sunParallax, tex4K).rgb, vec3(0.333));
+  float cloudShadowSamp = sampleEarthCloudsNatural(cloudMap, vec2(fract(cloudUv.x + sunParallax.x), clamp(cloudUv.y + sunParallax.y, 0.002, 0.998)), P, time, 0.0, false);
   float cloudShadow = smoothstep(0.12, 0.78, cloudShadowSamp) * cloudOpacity * 0.58 * dayMask;
   color *= 1.0 - cloudShadow;
 
@@ -289,7 +316,7 @@ void main() {
   float cityLum = dot(nightCol, vec3(0.299, 0.587, 0.114));
   vec3 cityTinted = mix(nightCol * vec3(1.18, 0.76, 0.38), nightCol * vec3(1.15, 1.02, 0.85), smoothstep(0.15, 0.75, cityLum));
   float nightMask = 1.0 - smoothstep(-0.18, 0.06, NdotLg);
-  float cloudOverCity = dot(sampleBicubic4K(cloudMap, cloudUv, tex4K).rgb, vec3(0.333)) * cloudOpacity;
+  float cloudOverCity = sampleEarthCloudsNatural(cloudMap, cloudUv, P, time, 0.0, false) * cloudOpacity;
   // Clouds dim sharp city lights while diffusing a faint warm metropolitan glow underneath
   vec3 directLights = cityTinted * (1.0 - smoothstep(0.12, 0.82, cloudOverCity) * 0.74);
   vec3 scatteredGlow = vec3(0.95, 0.62, 0.30) * cityLum * smoothstep(0.15, 0.75, cloudOverCity) * 0.22;
@@ -398,15 +425,10 @@ varying vec3 vUnitPos;
 
 ${SIMPLEX_NOISE_3D}
 ${BICUBIC_SAMPLER_4K}
+${EARTH_CLOUD_FLOW}
 
 float cloudDensity(vec2 uv, vec3 P, float zoomClose) {
-  vec4 tex = sampleBicubic4K(cloudMap, uv, vec2(4096.0, 2048.0));
-  float base = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
-  // Resolution-independent 3D spherical wispy cumulus & cirrus micro-structure (zero pixelation close up!)
-  float wisp1 = snoise(P * 85.0 + vec3(time * 0.015, 0.0, -time * 0.01));
-  float wisp2 = snoise(P * 240.0 - vec3(time * 0.025, time * 0.015, 0.0));
-  float micro = (wisp1 * 0.65 + wisp2 * 0.35) * zoomClose;
-  return clamp(base + micro * 0.22 * smoothstep(0.06, 0.5, base), 0.0, 1.0);
+  return sampleEarthCloudsNatural(cloudMap, uv, P, time, zoomClose, true);
 }
 
 void main() {
@@ -428,7 +450,7 @@ void main() {
 
   // Directional self-shadowing: sample cloud height slightly sunward to give cumulus tops crisp 3D relief
   vec2 sunStep = vec2(dot(L, T), dot(L, B)) * 0.0012;
-  float densSun = dot(sampleBicubic4K(cloudMap, vUv + sunStep, vec2(4096.0, 2048.0)).rgb, vec3(0.299, 0.587, 0.114));
+  float densSun = sampleEarthCloudsNatural(cloudMap, vec2(fract(vUv.x + sunStep.x), clamp(vUv.y + sunStep.y, 0.002, 0.998)), P, time, zoomClose, false);
   float selfShadow = clamp(1.0 - max(densSun - dens, 0.0) * 2.4, 0.52, 1.12);
 
   float NdotL = dot(Ng, L);

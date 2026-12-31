@@ -336,7 +336,10 @@ export function MarsHyperBody({ data }: Props) {
     const cloudScale = 1.011 + 0.0095 * st.marsRelief;
     const auroraScale = cloudScale + 0.012;
     const atmoScale = Math.max(1.052, cloudScale + 0.036);
-    if (cloudsRef.current) cloudsRef.current.scale.setScalar(cloudScale);
+    if (cloudsRef.current) {
+      cloudsRef.current.scale.setScalar(cloudScale);
+      cloudsRef.current.visible = st.marsClouds > 0.01 || st.marsDust > 0.35;
+    }
     if (auroraRef.current) auroraRef.current.scale.setScalar(auroraScale);
     if (atmoRef.current) atmoRef.current.scale.setScalar(atmoScale);
 

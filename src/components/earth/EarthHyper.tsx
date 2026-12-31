@@ -333,7 +333,7 @@ export function EarthHyperBody({ data }: Props) {
     spinRef.current.rotation.y = spin;
     if (auroraRef.current) auroraRef.current.rotation.y = spin;
 
-    const delta = (data.clouds?.speed ?? 0.25) * days;
+    const delta = (data.clouds?.speed ?? 0.25) * days + t * 0.009;
     if (cloudsRef.current) cloudsRef.current.rotation.y = (spin + delta) % TWO_PI;
     const shift = (((-delta / TWO_PI) % 1) + 1) % 1;
 

@@ -4,7 +4,7 @@
  * Techniques (researched from NASA CGI Moon Kit community builds):
  * - Vertex displacement from base-albedo luminance (maria low/highlands high)
  *   + procedural LOLA-style detail height (true silhouette relief).
- * - Tangent-space detail normals + base-map gradient normals (aligned to REAL
+ * - Tangent-space detail normals + 4K base-map gradient normals (aligned to REAL
  *   visible maria/craters) + tiled micro normals for close-up grain.
  * - Hapke-inspired BRDF: opposition surge at zero phase + rough diffuse.
  * - Per-pixel roughness + cavity AO, soft terminator, faint blue earthshine.
@@ -102,7 +102,7 @@ void main() {
   vec3 T = normalize(vTangentW - Ng * dot(vTangentW, Ng));
   vec3 B = cross(Ng, T);
 
-  // --- UVs (parallax removed) ---
+  // --- UVs ---
   vec2 uv = vec2(fract(vUv.x), clamp(vUv.y, 0.0, 1.0));
   vec2 microUv = vec2(fract(vUv.x * uMicroScale), fract(vUv.y * uMicroScale * 0.5 + 0.37));
 
@@ -110,22 +110,29 @@ void main() {
   float hDetail = texture2D(heightMap, uv).r;
   float hMicro = texture2D(heightMap, microUv).r;
 
-  // --- albedo with micro grain (breaks banding at high zoom) ---
-  vec3 albedo = texel * tint;
+  // --- 4K 1-texel neighborhood (4096x2048 equirectangular) for crisp crater edges & subtle relief ---
+  float ex = 1.0 / 4096.0;
+  float ey = 1.0 / 2048.0;
+  vec3 tx1 = texture2D(map, vec2(fract(uv.x + ex), uv.y)).rgb;
+  vec3 tx0 = texture2D(map, vec2(fract(uv.x - ex), uv.y)).rgb;
+  vec3 ty1 = texture2D(map, vec2(uv.x, clamp(uv.y + ey, 0.0, 1.0))).rgb;
+  vec3 ty0 = texture2D(map, vec2(uv.x, clamp(uv.y - ey, 0.0, 1.0))).rgb;
+
+  // Subtle 4K unsharp contrast on real NASA craters (no artificial procedural noise)
+  vec3 blur4 = 0.25 * (tx1 + tx0 + ty1 + ty0);
+  vec3 crispTexel = clamp(texel + (texel - blur4) * 0.28, 0.0, 1.0);
+
+  // --- albedo with optional micro grain ---
+  vec3 albedo = crispTexel * tint;
   albedo *= 1.0 + (hDetail - 0.5) * 0.10 * uDetail + (hMicro - 0.5) * 0.09 * uDetail;
 
-  // --- normals: detail + base-aligned gradient + micro ---
+  // --- normals: authentic 4K crater-rim relief always active + optional procedural detail ---
   vec3 dn = texture2D(normalMap, uv).xyz * 2.0 - 1.0;
   vec3 mn = texture2D(normalMap, microUv).xyz * 2.0 - 1.0;
-  float e = 1.0 / 2048.0;
-  float lx1 = luma(texture2D(map, vec2(fract(uv.x + e), uv.y)).rgb);
-  float lx0 = luma(texture2D(map, vec2(fract(uv.x - e), uv.y)).rgb);
-  float ly1 = luma(texture2D(map, vec2(uv.x, clamp(uv.y + e, 0.0, 1.0))).rgb);
-  float ly0 = luma(texture2D(map, vec2(uv.x, clamp(uv.y - e, 0.0, 1.0))).rgb);
-  vec2 baseGrad = vec2(lx1 - lx0, ly1 - ly0) * 22.0;
+  vec2 baseGrad = vec2(luma(tx1) - luma(tx0), luma(ty1) - luma(ty0)) * 22.0;
   vec2 nxy = dn.xy * (uNormalScale * uDetail)
     + mn.xy * (0.28 * uDetail)
-    + baseGrad * (0.5 * uDetail);
+    + baseGrad * (0.24 + 0.45 * uDetail);
   vec3 N = normalize(T * nxy.x + B * nxy.y + Ng * max(dn.z, 0.35));
 
   float rough = clamp(texture2D(roughnessMap, uv).r * uRoughness + (hMicro - 0.5) * 0.08, 0.05, 1.0);
@@ -154,7 +161,7 @@ void main() {
 
   // --- debug layer views ---
   if (uLayer > 0.5 && uLayer < 1.5) {
-    gl_FragColor = vec4(texel * tint, 1.0);
+    gl_FragColor = vec4(crispTexel * tint, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     return;

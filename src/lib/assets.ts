@@ -16,6 +16,7 @@ const STANDALONE_PROTOCOL =
     window.location.protocol === "about:");
 
 let externalAssetsUnavailable = STANDALONE_PROTOCOL;
+let externalProbePromise: Promise<boolean> | null = null;
 
 export function areExternalAssetsUnavailable(): boolean {
   return externalAssetsUnavailable;
@@ -23,6 +24,48 @@ export function areExternalAssetsUnavailable(): boolean {
 
 export function markExternalAssetsUnavailable(): void {
   externalAssetsUnavailable = true;
+}
+
+/**
+ * Single-flight check for whether external `/textures/` files are actually
+ * hosted alongside this HTML (real web domain / dev server) versus a
+ * standalone single-file HTML build (Canvas / offline).
+ * Never flips unavailable due to a single concurrent texture timing out.
+ */
+export function hasExternalAssets(sampleUrl?: string): Promise<boolean> {
+  if (STANDALONE_PROTOCOL) {
+    externalAssetsUnavailable = true;
+    return Promise.resolve(false);
+  }
+  if (externalProbePromise) return externalProbePromise;
+
+  const probeUrl = sampleUrl || `${import.meta.env.BASE_URL}textures/sun.webp`;
+  externalProbePromise = (async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      let res = await fetch(probeUrl, { method: "HEAD", signal: controller.signal, cache: "default" });
+      if (res.status === 405 || res.status === 501) {
+        res = await fetch(probeUrl, {
+          method: "GET",
+          headers: { Range: "bytes=0-63" },
+          signal: controller.signal,
+          cache: "default",
+        });
+      }
+      const ct = (res.headers.get("content-type") ?? "").toLowerCase();
+      const ok = res.ok && !ct.includes("text/html");
+      externalAssetsUnavailable = !ok;
+      return ok;
+    } catch {
+      externalAssetsUnavailable = true;
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  })();
+
+  return externalProbePromise;
 }
 
 export function track(name: string, status: "start" | "done" | "failed" | "cancel") {
@@ -53,7 +96,7 @@ export async function download(url: string, signal?: AbortSignal) {
   const cancel = () => controller.abort();
   if (signal?.aborted) throw new Error("Cancelled");
   signal?.addEventListener("abort", cancel);
-  const timer = setTimeout(cancel, 10000);
+  const timer = setTimeout(cancel, 30000);
   try {
     const response = await fetch(url, { signal: controller.signal, cache: "default" });
     if (!response.ok) throw new Error(String(response.status));
