@@ -784,7 +784,8 @@ export function Pulsar() {
           </div>
 
           {/* ───────────── Physics Dossier ───────────── */}
-          <aside className="hud-panel absolute right-4 top-28 hidden max-h-[calc(100vh-14rem)] w-[278px] overflow-y-auto border-l border-blue-300/30 bg-black/55 p-3 backdrop-blur-md lg:block">
+          <aside className="hud-panel absolute right-4 top-28 hidden max-h-[calc(100vh-14rem)] w-[282px] flex-col lg:flex">
+            <div className="hud-scroll p-3.5">
             <div className="mb-2 font-mono text-[0.5625rem] uppercase tracking-[0.28em] text-blue-200/90">
               Spin &amp; Relativistic Kinematics
             </div>
@@ -827,6 +828,7 @@ export function Pulsar() {
                 True optical · Rayleigh–Jeans #9BB8FF
               </span>
             </div>
+          </div>
           </aside>
 
           {/* ───────────── Controls ───────────── */}

@@ -84,10 +84,10 @@ canvas {
 .hud-panel {
   background: var(--liquid-glass-fill);
   border: 0;
-  border-radius: 26px;
+  border-radius: 24px;
+  overflow: hidden;
   box-shadow:
-    inset 0 0 18px rgba(255, 255, 255, .10),
-    inset 0 1px 0 rgba(255, 255, 255, .34),
+    inset 0 0 16px rgba(255, 255, 255, .07),
     0 2px 8px rgba(0, 0, 0, .32),
     0 24px 48px -16px rgba(0, 0, 0, .72);
   -webkit-backdrop-filter: blur(30px) saturate(1.75) brightness(0.68);
@@ -99,34 +99,62 @@ canvas {
   position: relative;
 }
 
-/* Conic-gradient razor light-catching bevel (masked 1.25px border) */
+/* Conic-gradient razor light-catching bevel (single clean 1px border) */
 .hud-panel::before,
 .vg-pill::before,
 .vg-stat::before {
   content: "";
   position: absolute;
   inset: 0;
-  padding: 1.25px;
+  padding: 1px;
   border-radius: inherit;
   background: var(--dock-edge);
   pointer-events: none;
-  z-index: 2;
+  z-index: 10;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 
+/* Inner scrollport for Liquid Glass cards — keeps scrollbar strictly inside rounded corners */
+.hud-scroll {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+.hud-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.hud-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  margin-block: 14px;
+}
+.hud-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  background-clip: content-box;
+}
+.hud-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.36);
+  border: 1.5px solid transparent;
+  background-clip: content-box;
+}
+
 /* Planet-adaptive Liquid Glass lens aura for Info & Visual Callout cards */
 .vg-accent-card {
   box-shadow:
-    inset 0 0 22px color-mix(in srgb, var(--accent, #7dd3fc) 14%, rgba(255, 255, 255, .10)),
-    inset 0 1px 0 color-mix(in srgb, var(--accent, #7dd3fc) 42%, rgba(255, 255, 255, .42)),
-    0 0 42px -6px color-mix(in srgb, var(--accent, #7dd3fc) 24%, transparent),
+    inset 0 0 20px color-mix(in srgb, var(--accent, #7dd3fc) 12%, rgba(255, 255, 255, .07)),
+    0 0 42px -6px color-mix(in srgb, var(--accent, #7dd3fc) 22%, transparent),
     0 24px 54px -16px rgba(0, 0, 0, .74);
   background:
     radial-gradient(
       110% 48% at 88% 0%,
-      color-mix(in srgb, var(--accent, #7dd3fc) 20%, transparent) 0%,
+      color-mix(in srgb, var(--accent, #7dd3fc) 18%, transparent) 0%,
       transparent 60%
     ),
     var(--liquid-glass-fill);
@@ -366,10 +394,18 @@ summary {
   justify-content: space-between;
   pointer-events: none;
 }
-.mobile-head button, .mobile-dock, .mobile-hud .hud-panel {
+.mobile-head button, .mobile-dock {
   background-color: rgb(10 16 28 / .82);
   border: 1px solid rgba(255,255,255,.18);
   border-radius: 18px;
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+}
+.mobile-hud .hud-panel {
+  background-color: rgb(10 16 28 / .82);
+  border: 0;
+  border-radius: 20px;
+  overflow: hidden;
   backdrop-filter: blur(22px) saturate(150%);
   -webkit-backdrop-filter: blur(22px) saturate(150%);
 }

@@ -142,9 +142,9 @@ function SettingsGroup({ title, children }: { title: string; children: ReactNode
 
 function Row({ k, v }: { k: string; v: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-white/[0.06] py-1.5">
-      <span className="font-mono text-[0.625rem] uppercase tracking-[0.2em] text-white/40">{k}</span>
-      <span className="text-right text-[0.75rem] text-white/85">{v}</span>
+    <div className="flex items-baseline justify-between gap-3 border-b border-white/[0.06] py-1.5 last:border-b-0">
+      <span className="shrink-0 whitespace-nowrap font-mono text-[0.59375rem] uppercase tracking-[0.16em] text-white/45">{k}</span>
+      <span className="min-w-0 text-right text-[0.75rem] leading-snug tabular-nums text-white/88">{v}</span>
     </div>
   );
 }
@@ -714,8 +714,9 @@ export function HUD() {
         {settingsOpen && (
           <div
             id="settings-panel"
-            className="hud-panel pointer-events-auto flex max-h-[calc(100dvh-155px)] w-[min(352px,calc(100vw-24px))] flex-col gap-4 overflow-y-auto rounded-xl border border-white/12 bg-black/80 p-4 backdrop-blur-xl"
+            className="hud-panel pointer-events-auto flex max-h-[calc(100dvh-155px)] w-[min(352px,calc(100vw-24px))] flex-col"
           >
+            <div className="hud-scroll flex flex-col gap-4 p-4 sm:p-5">
             <Preferences />
             <div className="sol-tabs">
               {(["View","Graphics"] as const).map(tab =>
@@ -803,6 +804,7 @@ export function HUD() {
                 ))}
               </div>
             </SettingsGroup>}
+            </div>
           </div>
         )}
       </div>
@@ -815,10 +817,10 @@ export function HUD() {
           compact || hudCards.nav ? "opacity-100" : "-translate-x-6 opacity-0 pointer-events-none"
         }`}
       >
-        <div className="hud-panel flex max-h-full w-[212px] flex-col rounded-xl border border-white/12 bg-black/55 p-2 backdrop-blur-xl sm:w-[250px]">
+        <div className="hud-panel flex max-h-full w-[224px] flex-col p-2.5 sm:w-[258px]">
           {/* Search input */}
-          <div className="relative mb-1.5 shrink-0">
-            <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-white/40">
+          <div className="relative mb-2 shrink-0">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/45">
               {Icon.search}
             </span>
             <input
@@ -851,7 +853,7 @@ export function HUD() {
               }}
               placeholder={`Search ${allSearchItems.length} objects…`}
               aria-label="Search Sun, planets, moons, dwarf planets, telescopes, ISS and probes"
-              className="w-full rounded-xl border border-white/12 bg-white/[0.05] py-1.5 pl-8 pr-7 font-mono text-[0.625rem] tracking-[0.06em] text-white placeholder:text-white/35 focus:border-sky-300/55 focus:bg-white/[0.08] focus:outline-none"
+              className="w-full rounded-[14px] border border-white/12 bg-white/[0.06] py-2 pl-9 pr-8 font-mono text-[0.65625rem] tracking-[0.04em] text-white placeholder:text-white/40 transition focus:border-sky-300/55 focus:bg-white/[0.09] focus:outline-none"
             />
             {searchQuery ? (
               <button
@@ -861,21 +863,37 @@ export function HUD() {
                   setSearchQuery("");
                   searchInputRef.current?.focus();
                 }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl p-0.5 font-mono text-[0.6875rem] leading-none text-white/45 transition hover:text-white"
+                className="absolute right-2.5 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full font-mono text-[0.75rem] leading-none text-white/50 transition hover:bg-white/10 hover:text-white"
               >
                 ×
               </button>
             ) : (
-              <span className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded-xl border border-white/15 px-1 py-0.5 font-mono text-[0.5rem] leading-none text-white/35 sm:inline">
+              <span className="pointer-events-none absolute right-2.5 top-1/2 hidden h-5 w-5 -translate-y-1/2 items-center justify-center rounded-md border border-white/15 bg-white/[0.04] font-mono text-[0.5625rem] leading-none text-white/40 sm:flex">
                 /
               </span>
             )}
           </div>
 
           {/* Search results OR the 6 collapsible dropdowns */}
-          <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pr-0.5">
-            {showLight && <button type="button" className="flex w-full shrink-0 items-center justify-between border-y border-sky-300/25 py-2 text-left font-mono text-xs text-sky-100 hover:bg-sky-400/10" onClick={() => usePhoton.getState().start()}><span>☀ Light travel</span><span className="text-sky-200/70">1:1 scale · Sun → Earth</span></button>}
-            <button type="button" className="flex w-full shrink-0 items-center justify-between border-y border-emerald-300/25 py-2 text-left font-mono text-xs text-emerald-200 hover:bg-emerald-400/10" onClick={() => useStore.getState().enterGenesis()}><span>✦ Genesis Sim</span><span className="text-emerald-200/70">Rust WASM · 20k</span></button>
+          <div className="hud-scroll flex flex-col gap-1 pr-1">
+            {showLight && (
+              <button
+                type="button"
+                className="flex w-full shrink-0 items-center justify-between gap-2 rounded-[12px] border border-sky-300/20 bg-sky-400/[0.08] px-2.5 py-2 text-left font-mono text-[0.65625rem] text-sky-100 transition hover:border-sky-300/40 hover:bg-sky-400/15"
+                onClick={() => usePhoton.getState().start()}
+              >
+                <span className="shrink-0 whitespace-nowrap font-medium">☀ Light travel</span>
+                <span className="truncate text-[0.5625rem] text-sky-200/75">1:1 · Sun → Earth</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="mb-0.5 flex w-full shrink-0 items-center justify-between gap-2 rounded-[12px] border border-emerald-300/20 bg-emerald-400/[0.08] px-2.5 py-2 text-left font-mono text-[0.65625rem] text-emerald-100 transition hover:border-emerald-300/40 hover:bg-emerald-400/15"
+              onClick={() => useStore.getState().enterGenesis()}
+            >
+              <span className="shrink-0 whitespace-nowrap font-medium">✦ Genesis Sim</span>
+              <span className="truncate text-[0.5625rem] text-emerald-200/75">WASM · 20k</span>
+            </button>
             {isSearching ? (
               searchResults.length > 0 || showLight ? (
                 <>
@@ -1112,7 +1130,7 @@ export function HUD() {
 
       {/* ---------- Bottom: time controls ---------- */}
       {hudCards.time && (!compact || sheet === "Time") ? (
-      <div className="time-controls hud-panel pointer-events-auto absolute bottom-6 left-1/2 flex w-[min(720px,calc(100vw-48px))] -translate-x-1/2 flex-col gap-2 rounded-xl border border-white/10 bg-black/45 px-5 py-3 backdrop-blur-md">
+      <div className="time-controls hud-panel pointer-events-auto absolute bottom-6 left-1/2 flex w-[min(720px,calc(100vw-48px))] -translate-x-1/2 flex-col gap-2 px-5 py-3">
         <div className="flex items-center gap-4">
           <button
             type="button"
@@ -1191,18 +1209,19 @@ export function HUD() {
             panelOpen && !settingsOpen ? "translate-x-0 opacity-100" : "translate-x-[110%] opacity-0"
           }`}
         >
-          <div ref={infoScrollRef} style={{ "--accent": focused.color } as Record<string, string>} className="hud-panel vg-accent-card max-h-[46vh] overflow-y-auto p-4 sm:p-5 lg:max-h-full">
-            <div className="mb-3 flex items-start justify-between">
-              <div>
-                <div className="font-mono text-[0.625rem] uppercase tracking-[0.28em] text-white/65">{focused.info.type}</div>
-                <h2 className="font-display mt-1 text-3xl font-light tracking-[0.15em]" style={{ color: focused.color }}>
+          <div style={{ "--accent": focused.color } as Record<string, string>} className="hud-panel vg-accent-card flex max-h-[46vh] flex-col lg:max-h-full">
+            <div ref={infoScrollRef} className="hud-scroll p-4 sm:p-5">
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-mono text-[0.625rem] uppercase tracking-[0.26em] text-white/65">{focused.info.type}</div>
+                <h2 className="font-display mt-1 text-3xl font-light tracking-[0.14em]" style={{ color: focused.color }}>
                   {focused.name}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => compact ? setSheet(null) : setPanelOpen(false)}
-                className="rounded-full border border-white/15 bg-white/[0.06] p-1.5 text-white/70 transition hover:border-white/40 hover:text-white"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-white/70 transition hover:border-white/40 hover:bg-white/[0.12] hover:text-white"
                 title="Close panel"
               >
                 {Icon.close}
@@ -1322,6 +1341,7 @@ export function HUD() {
             >
               Exit focus · Esc
             </button>
+            </div>
           </div>
         </aside>
       )}
@@ -1342,20 +1362,21 @@ export function HUD() {
             panelOpen && !settingsOpen ? "translate-x-0 opacity-100" : "translate-x-[110%] opacity-0"
           }`}
         >
-          <div ref={infoScrollRef} style={{ "--accent": probe.accent } as Record<string, string>} className="hud-panel vg-accent-card max-h-[46vh] overflow-y-auto p-4 sm:p-5 lg:max-h-full">
-            <div className="mb-3 flex items-start justify-between">
-              <div>
-                <div className="font-mono text-[0.625rem] uppercase tracking-[0.28em] text-white/45">
+          <div style={{ "--accent": probe.accent } as Record<string, string>} className="hud-panel vg-accent-card flex max-h-[46vh] flex-col lg:max-h-full">
+            <div ref={infoScrollRef} className="hud-scroll p-4 sm:p-5">
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-mono text-[0.59375rem] uppercase leading-relaxed tracking-[0.22em] text-white/50">
                   {probe.orbitBadge} · {probe.agency}
                 </div>
-                <h2 className="font-display mt-1 text-2xl font-light tracking-[0.12em] sm:text-3xl" style={{ color: probe.accent }}>
+                <h2 className="font-display mt-1 text-2xl font-light tracking-[0.1em] sm:text-[1.75rem] sm:leading-tight" style={{ color: probe.accent }}>
                   {probe.name}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => compact ? setSheet(null) : setPanelOpen(false)}
-                className="rounded-full border border-white/15 bg-white/[0.06] p-1.5 text-white/70 transition hover:border-white/40 hover:text-white"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-white/70 transition hover:border-white/40 hover:bg-white/[0.12] hover:text-white"
                 title="Close panel"
               >
                 {Icon.close}
@@ -1429,6 +1450,7 @@ export function HUD() {
             >
               Exit focus · Esc
             </button>
+            </div>
           </div>
         </aside>
       )}
@@ -1444,16 +1466,18 @@ export function HUD() {
 
       {/* ---------- 1P/Halley Comet Dossier Panel ---------- */}
       {(!compact || sheet === "Info") && hudCards.info && focus === HALLEY_ID && (compact || panelOpen) && (
-        <aside className="hud-panel pointer-events-auto absolute bottom-20 left-3 right-3 top-auto max-h-[60dvh] overflow-y-auto rounded-xl border border-white/12 bg-black/65 p-5 backdrop-blur-xl lg:bottom-auto lg:left-auto lg:right-6 lg:top-1/2 lg:max-h-[82vh] lg:w-[320px] lg:-translate-y-1/2">
-          <HalleyInfoPanel
-            onClose={() => { setSheet(null); setPanelOpen(false); }}
-            onExit={() => { setSheet(null); setFocus(null); }}
-            onViewFromEarth={(days) => {
-              clock.days = days;
-              setSheet(null);
-              enterPov("earth");
-            }}
-          />
+        <aside className="hud-panel pointer-events-auto absolute bottom-20 left-3 right-3 top-auto flex max-h-[60dvh] flex-col lg:bottom-auto lg:left-auto lg:right-6 lg:top-1/2 lg:max-h-[82vh] lg:w-[332px] lg:-translate-y-1/2">
+          <div className="hud-scroll p-5">
+            <HalleyInfoPanel
+              onClose={() => { setSheet(null); setPanelOpen(false); }}
+              onExit={() => { setSheet(null); setFocus(null); }}
+              onViewFromEarth={(days) => {
+                clock.days = days;
+                setSheet(null);
+                enterPov("earth");
+              }}
+            />
+          </div>
         </aside>
       )}
       {(!compact || sheet === "Info") && hudCards.info && focus === HALLEY_ID && !compact && !panelOpen && (
@@ -1468,11 +1492,13 @@ export function HUD() {
 
       {/* ---------- 1I/'Oumuamua Dossier Panel ---------- */}
       {(!compact || sheet === "Info") && hudCards.info && focus === OUMUAMUA_ID && (compact || panelOpen) && (
-        <aside className="hud-panel pointer-events-auto absolute bottom-20 left-3 right-3 top-auto max-h-[60dvh] overflow-y-auto rounded-xl border border-white/12 bg-black/65 p-5 backdrop-blur-xl lg:bottom-auto lg:left-auto lg:right-6 lg:top-1/2 lg:max-h-[82vh] lg:w-[320px] lg:-translate-y-1/2">
-          <OumuamuaInfoPanel
-            onClose={() => { setSheet(null); setPanelOpen(false); }}
-            onExit={() => { setSheet(null); setFocus(null); }}
-          />
+        <aside className="hud-panel pointer-events-auto absolute bottom-20 left-3 right-3 top-auto flex max-h-[60dvh] flex-col lg:bottom-auto lg:left-auto lg:right-6 lg:top-1/2 lg:max-h-[82vh] lg:w-[332px] lg:-translate-y-1/2">
+          <div className="hud-scroll p-5">
+            <OumuamuaInfoPanel
+              onClose={() => { setSheet(null); setPanelOpen(false); }}
+              onExit={() => { setSheet(null); setFocus(null); }}
+            />
+          </div>
         </aside>
       )}
       {(!compact || sheet === "Info") && hudCards.info && focus === OUMUAMUA_ID && !compact && !panelOpen && (
@@ -1601,8 +1627,8 @@ function SpacecraftLiveRows({ probe }: { probe: ProbeData }) {
   }, [probe.id]);
   const tel = getSpacecraftLiveTelemetry(probe.id, clock.days);
   return (
-    <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
-      <div className="mb-1 flex items-center justify-between font-mono text-[0.5625rem] uppercase tracking-[0.22em] text-sky-200/70">
+    <div className="mt-4 rounded-[16px] border border-white/10 bg-white/[0.035] px-3.5 py-2.5">
+      <div className="mb-1.5 flex items-center justify-between font-mono text-[0.5625rem] uppercase tracking-[0.22em] text-sky-200/75">
         <span>Live orbital telemetry</span>
         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
       </div>
@@ -1610,10 +1636,7 @@ function SpacecraftLiveRows({ probe }: { probe: ProbeData }) {
       <Row k="Velocity" v={tel.speedValue} />
       <Row k="From Sun" v={tel.sunDistValue} />
       <Row k="Light time" v={tel.signalValue} />
-      <div className="flex items-baseline justify-between gap-4 pt-1.5">
-        <span className="font-mono text-[0.625rem] uppercase tracking-[0.2em] text-white/40">Sunlight</span>
-        <span className="text-right text-[0.71875rem] text-white/85">{tel.illuminationValue}</span>
-      </div>
+      <Row k="Sunlight" v={tel.illuminationValue} />
     </div>
   );
 }

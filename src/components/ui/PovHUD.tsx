@@ -263,7 +263,7 @@ export function PovHUD() {
       </div>
 
       {/* ---------- bottom-right: telemetry ---------- */}
-      <aside className="hud-panel pointer-events-auto absolute bottom-6 right-6 hidden w-[280px] rounded-none border border-white/10 bg-black/55 p-5 backdrop-blur-xl lg:block">
+      <aside className="hud-panel pointer-events-auto absolute bottom-6 right-6 hidden w-[280px] p-5 lg:block">
         <div className="mb-2 flex items-center justify-between">
           <span className="font-mono text-[0.625rem] uppercase tracking-[0.3em] text-white/40">In-situ telemetry</span>
           <button
@@ -373,7 +373,7 @@ export function PovHUD() {
 
       {/* ---------- mobile bottom sheet ---------- */}
       <div className="pointer-events-auto absolute bottom-4 left-4 right-4 lg:hidden">
-        <div className="hud-panel rounded-none border border-white/10 bg-black/55 p-4 backdrop-blur-xl">
+        <div className="hud-panel p-4">
           <div className="font-mono text-[0.5625rem] uppercase tracking-[0.25em] text-white/40">
             {isCloud ? "Cloud-top POV" : "Surface POV"} · {parent ? `${parent.name} system` : body.name}
           </div>

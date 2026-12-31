@@ -38,6 +38,24 @@ export type DiagramKind =
   | "saturn_ice_particles"
   | "saturn_float_water"
   | "saturn_hexagon"
+  | "uranus_methane"
+  | "uranus_orbit_84"
+  | "uranus_seasons"
+  | "uranus_rings_moons"
+  | "neptune_distance"
+  | "neptune_internal_heat"
+  | "neptune_orbit_165"
+  | "neptune_triton"
+  | "moon_volcano"
+  | "moon_subsurface_ocean"
+  | "moon_binary_orbit"
+  | "moon_methane_rain"
+  | "scope_mirror_focus"
+  | "scope_transit_dip"
+  | "scope_lagrange_l2"
+  | "scope_all_sky_scan"
+  | "probe_flyby_slingshot"
+  | "probe_solar_dive"
   | "temp_swing"
   | "greenhouse"
   | "magnetosphere"
@@ -64,6 +82,12 @@ export interface VisualCue {
   accent: string;
   diagram: DiagramKind;
 }
+
+type CueTuple = [number, number, string, string, string, string, string, DiagramKind];
+const expandCues = (rows: CueTuple[]): VisualCue[] =>
+  rows.map(([at, until, tag, stat, title, detail, accent, diagram]) => ({
+    at, until, tag, stat, title, detail, accent, diagram,
+  }));
 
 export const VOICE_VISUAL_CUES: Record<string, VisualCue[]> = {
   // 7 bespoke, phrase-synced Sun flashcards covering every clause of Kore's narration
@@ -487,14 +511,111 @@ export const VOICE_VISUAL_CUES: Record<string, VisualCue[]> = {
       diagram: "saturn_hexagon",
     },
   ],
+  // 5 bespoke, phrase-synced Uranus flashcards
   uranus: [
-    { at: 0.05, until: 0.45, tag: "EXTREME TILT", stat: "98° Sideways", title: "Rolling Ice Giant", detail: "Tinted pale cyan by atmospheric methane", accent: "#7ee8fa", diagram: "axial_tilt" },
-    { at: 0.46, until: 1.00, tag: "POLAR SEASONS", stat: "42 yr Daylight", title: "84-Year Solar Orbit", detail: "42 yrs of sun, 42 yrs of night per pole", accent: "#a5f3fc", diagram: "orbit_earth" },
+    {
+      at: 0.0,
+      until: 0.275,
+      tag: "METHANE ICE GIANT",
+      stat: "Pale Cyan CH₄",
+      title: "Methane-Filtered Glow",
+      detail: "Atmospheric methane absorbs red sunlight and reflects serene cyan",
+      accent: "#7ee8fa",
+      diagram: "uranus_methane",
+    },
+    {
+      at: 0.275,
+      until: 0.509,
+      tag: "EXTREME AXIAL TILT",
+      stat: "98° Sideways",
+      title: "Rolling on Its Side",
+      detail: "Spins nearly flat along its orbital path — likely from a giant impact",
+      accent: "#67e8f9",
+      diagram: "axial_tilt",
+    },
+    {
+      at: 0.509,
+      until: 0.612,
+      tag: "OUTER ICE ORBIT",
+      stat: "84 Earth Years",
+      title: "2.9B km From the Sun",
+      detail: "Orbits at 19.2 AU — taking an entire human lifetime per lap",
+      accent: "#a5f3fc",
+      diagram: "uranus_orbit_84",
+    },
+    {
+      at: 0.612,
+      until: 0.847,
+      tag: "POLAR SEASONS",
+      stat: "42 yr Day / Night",
+      title: "Decades of Sun & Shadow",
+      detail: "Each pole faces continuous sunlight for 42 years, then 42 years of dark",
+      accent: "#fde68a",
+      diagram: "uranus_seasons",
+    },
+    {
+      at: 0.847,
+      until: 1.0,
+      tag: "RINGS & MOONS",
+      stat: "13 Rings · 28 Moons",
+      title: "Vertical Dark Rings",
+      detail: "Encircled by faint charcoal rings and 28 icy Shakespeare-named moons",
+      accent: "#7ee8fa",
+      diagram: "uranus_rings_moons",
+    },
   ],
+  // 5 bespoke, phrase-synced Neptune flashcards
   neptune: [
-    { at: 0.05, until: 0.36, tag: "OUTERMOST MAJOR", stat: "4.5B km", title: "Deep Azure Ice Giant", detail: "30× farther from the Sun than Earth", accent: "#4b7bec", diagram: "orbit_earth" },
-    { at: 0.37, until: 0.72, tag: "FASTEST WINDS", stat: "2,100 km/h", title: "Supersonic Storms", detail: "Driven by internal planetary heat", accent: "#60a5fa", diagram: "supersonic_wind" },
-    { at: 0.73, until: 1.00, tag: "RETROGRADE MOON", stat: "165 yr Orbit", title: "Accompanied by Triton", detail: "Triton orbits backward around Neptune", accent: "#93c5fd", diagram: "tides" },
+    {
+      at: 0.0,
+      until: 0.329,
+      tag: "OUTERMOST MAJOR",
+      stat: "4.5B km · 30 AU",
+      title: "Farthest Major Planet",
+      detail: "30× farther from the Sun than Earth — sunlight is 900× dimmer",
+      accent: "#4b7bec",
+      diagram: "neptune_distance",
+    },
+    {
+      at: 0.329,
+      until: 0.493,
+      tag: "INTERNAL HEAT",
+      stat: "2.6× Heat Output",
+      title: "Deep Planetary Furnace",
+      detail: "Radiates over twice the energy it receives from the distant Sun",
+      accent: "#60a5fa",
+      diagram: "neptune_internal_heat",
+    },
+    {
+      at: 0.493,
+      until: 0.736,
+      tag: "FASTEST WINDS",
+      stat: "2,100+ km/h",
+      title: "Supersonic Azure Storms",
+      detail: "Fastest sustained winds in the Solar System — faster than sound",
+      accent: "#38bdf8",
+      diagram: "supersonic_wind",
+    },
+    {
+      at: 0.736,
+      until: 0.872,
+      tag: "LONGEST ORBIT",
+      stat: "165 Earth Years",
+      title: "One Full Lap Since 1846",
+      detail: "Completed its very first observed orbit since discovery in 2011",
+      accent: "#818cf8",
+      diagram: "neptune_orbit_165",
+    },
+    {
+      at: 0.872,
+      until: 1.0,
+      tag: "RETROGRADE MOON",
+      stat: "Backward Orbit",
+      title: "Accompanied by Triton",
+      detail: "Captured Kuiper Belt moon orbiting opposite Neptune's rotation",
+      accent: "#93c5fd",
+      diagram: "neptune_triton",
+    },
   ],
   // 5 bespoke, phrase-synced Moon flashcards
   moon: [
@@ -549,26 +670,184 @@ export const VOICE_VISUAL_CUES: Record<string, VisualCue[]> = {
       diagram: "moon_apollo",
     },
   ],
-  iss: [
-    { at: 0.05, until: 0.54, tag: "LOW EARTH ORBIT", stat: "27,600 km/h", title: "16 Sunrises Daily", detail: "Circling 400 km above Earth's surface", accent: "#38bdf8", diagram: "orbit_earth" },
-    { at: 0.55, until: 1.00, tag: "ORBITAL LAB", stat: "Since 2000", title: "5 Space Agencies", detail: "Continuously inhabited microgravity outpost", accent: "#7dd3fc", diagram: "deep_probe" },
-  ],
-  hubble: [
-    { at: 0.05, until: 0.52, tag: "ABOVE ATMOSPHERE", stat: "2.4m Mirror", title: "UV · Visible · IR", detail: "Zero atmospheric blur since 1990", accent: "#60a5fa", diagram: "light_beam" },
-    { at: 0.53, until: 1.00, tag: "COSMIC MILESTONES", stat: "13.8B yr", title: "Pillars of Creation", detail: "Pinpointed cosmic age & black holes", accent: "#93c5fd", diagram: "deep_probe" },
-  ],
-  jwst: [
-    { at: 0.05, until: 0.55, tag: "L2 LAGRANGE POINT", stat: "6.5m Gold Mirror", title: "5-Layer Sunshield", detail: "Stationed 1.5M km from Earth in deep cold", accent: "#facc15", diagram: "ring_plane" },
-    { at: 0.56, until: 1.00, tag: "DEEP INFRARED", stat: "First Galaxies", title: "Exoplanet Atmospheres", detail: "Peers through cosmic dust to dawn of time", accent: "#fde047", diagram: "light_beam" },
-  ],
-  voyager: [
-    { at: 0.05, until: 0.56, tag: "INTERSTELLAR SPACE", stat: "24B+ km", title: "Farthest Human Craft", detail: "Cruising beyond the heliopause since 1977", accent: "#fbbf24", diagram: "deep_probe" },
-    { at: 0.57, until: 1.00, tag: "GOLDEN RECORD", stat: "Pale Blue Dot", title: "Message to the Stars", detail: "Iconic portrait of Earth from 6B km away", accent: "#fde68a", diagram: "light_beam" },
-  ],
-  parker: [
-    { at: 0.05, until: 0.50, tag: "CARBON HEAT SHIELD", stat: "1,300 °C", title: "Touching the Sun", detail: "Dives straight through the solar corona", accent: "#fb923c", diagram: "solar_corona_loops" },
-    { at: 0.51, until: 1.00, tag: "SPEED RECORD", stat: "700,000 km/h", title: "Fastest Craft Ever", detail: "Unraveling how solar wind accelerates", accent: "#fdba74", diagram: "supersonic_wind" },
-  ],
+  // ── 9 REMAINING MOONS ──
+  phobos: expandCues([
+    [0.00, 0.22, "INNER MARS MOON", "22 km Wide", "Tiny Captured-Like World", "Larger and closer of Mars's two rugged moons", "#c8b7a6", "mercury_size"],
+    [0.22, 0.44, "ULTRA-LOW ORBIT", "6,000 km High", "Skims Martian Skies", "Closest moon to its planet in the entire Solar System", "#e0a96d", "orbit_earth"],
+    [0.44, 0.62, "FASTEST LAP", "7.6 hr Orbit", "Rises in the West", "Orbits Mars faster than the Red Planet itself rotates", "#fb923c", "mercury_orbit"],
+    [0.62, 0.80, "STICKNEY CRATER", "9 km Crater", "Giant Impact Scar", "Massive impact crater spans nearly half of Phobos", "#d6a77a", "mercury_iron_core"],
+    [0.80, 1.00, "INWARD SPIRAL", "Future Ring", "Doomed Martian Moon", "Spiraling inward to shatter into a planetary ring", "#f08c5c", "ring_plane"],
+  ]),
+  deimos: expandCues([
+    [0.00, 0.28, "OUTER MARS MOON", "12 km Across", "Smaller Martian Moon", "Dim, potato-shaped outer companion of Mars", "#b8b0a8", "mercury_size"],
+    [0.28, 0.54, "SMOOTH REGOLITH", "Carbon-Rich", "Blanketed in Fine Dust", "Thick dusty layer softens its ancient crater rims", "#cbd5e1", "mars_rust_dust"],
+    [0.54, 0.76, "GENTLE GRAVITY", "30 hr Orbit", "Higher Quiet Path", "Orbits far outside Phobos's fast low-altitude lane", "#94a3b8", "orbit_earth"],
+    [0.76, 1.00, "OUTWARD DRIFT", "Escaping Mars", "Slowly Drifting Away", "Tidal forces gradually push Deimos farther into space", "#a5f3fc", "moon_distance"],
+  ]),
+  io: expandCues([
+    [0.00, 0.24, "INNERMOST GALILEAN", "Most Volcanic", "Fiery Jovian Moon", "Most volcanically active world in the Solar System", "#facc15", "moon_volcano"],
+    [0.24, 0.48, "TIDAL FLEXING", "100m Land Tides", "Squeezed by Jupiter", "Relentless gravitational flexing melts Io's interior", "#fb923c", "tides"],
+    [0.48, 0.70, "400+ VOLCANOES", "Active Eruptions", "Constant Resurfacing", "Over 400 vents erase craters with fresh lava flows", "#f97316", "moon_volcano"],
+    [0.70, 0.85, "SULFUR PLAINS", "Yellow-Orange", "Silicate & Sulfur", "Bright sulfur frost & molten silicate coat its crust", "#fde047", "solar_granulation"],
+    [0.85, 1.00, "SPACE PLUMES", "300+ km High", "Umbrella Eruptions", "Volcanic geysers blast material hundreds of km up", "#ff8c42", "moon_volcano"],
+  ]),
+  europa: expandCues([
+    [0.00, 0.22, "ICY GALILEAN", "Fractured Ice", "Smooth Frozen Shell", "Criss-crossed by reddish tectonic ice ridges", "#bae6fd", "saturn_ice_particles"],
+    [0.22, 0.48, "SUBSURFACE SEA", "Global Ocean", "Salty Liquid Water", "Vast hidden ocean flows beneath its icy crust", "#38bdf8", "moon_subsurface_ocean"],
+    [0.48, 0.68, "TIDAL WARMTH", "Heated Below", "Jupiter's Tidal Engine", "Orbital flexing keeps the deep ocean liquid & warm", "#60a5fa", "tides"],
+    [0.68, 0.84, "WATER VOLUME", "2× Earth Oceans", "More Water Than Earth", "Holds over twice all of Earth's liquid ocean volume", "#0ea5e9", "earth_oceans"],
+    [0.84, 1.00, "ASTROBIOLOGY", "Life Candidate", "Prime Search Target", "Water, heat & chemistry make it a top target for life", "#4ade80", "earth_biosphere"],
+  ]),
+  ganymede: expandCues([
+    [0.00, 0.26, "LARGEST MOON", "5,268 km Ø", "Bigger Than Mercury", "Largest moon in the entire Solar System", "#cbd5e1", "mercury_size"],
+    [0.26, 0.46, "JOVIAN ORBIT", "7-Day Lap", "Galilean Giant", "Locked in a 1:2:4 resonance with Europa and Io", "#94a3b8", "orbit_earth"],
+    [0.46, 0.68, "LUNAR DYNAMO", "Own Magnetosphere", "Only Magnetic Moon", "Generates its own intrinsic magnetic shield", "#38bdf8", "magnetosphere"],
+    [0.68, 0.84, "POLAR AURORAS", "Glowing Ribbons", "Shifting Auroral Oval", "Magnetic field creates glowing UV auroras at its poles", "#818cf8", "jupiter_metallic_h"],
+    [0.84, 1.00, "DUAL TERRAIN", "Grooved Ice", "Dark & Bright Plains", "Ancient cratered regions beside bright tectonic grooves", "#e2e8f0", "moon_subsurface_ocean"],
+  ]),
+  callisto: expandCues([
+    [0.00, 0.22, "OUTER GALILEAN", "4,821 km Ø", "Farthest Galilean Moon", "Nearly the size of Mercury in Jupiter's outer system", "#94a3b8", "orbit_earth"],
+    [0.22, 0.48, "ANCIENT CRUST", "4B+ Years Old", "Most Cratered World", "Oldest, most impact-scarred surface in the Solar System", "#cbd5e1", "mercury_iron_core"],
+    [0.48, 0.72, "VALHALLA BASIN", "3,800 km Rings", "Multi-Ring Impact Scar", "Colossal concentric shock ripples frozen in ancient ice", "#a5f3fc", "moon_binary_orbit"],
+    [0.72, 0.86, "SAFE HAVEN", "Low Radiation", "Outside Radiation Belts", "Far from Jupiter's lethal belt — ideal for future bases", "#60a5fa", "magnetosphere"],
+    [0.86, 1.00, "DEEP OCEAN", "Subsurface Sea", "Possible Salty Layer", "Magnetic readings hint at a deep salty ocean below", "#38bdf8", "moon_subsurface_ocean"],
+  ]),
+  titan: expandCues([
+    [0.00, 0.24, "SATURN'S LARGEST", "5,150 km Ø", "Shrouded Giant Moon", "Larger than Mercury and wrapped in thick golden haze", "#f5c77e", "venus_pressure"],
+    [0.24, 0.48, "DENSE SKY", "Nitrogen Haze", "Only Moon With Air", "Thick golden nitrogen atmosphere 1.5× Earth's pressure", "#eab308", "earth_atmosphere"],
+    [0.48, 0.68, "DEEP FREEZE", "−179 °C", "Cryogenic Water Rock", "So cold that solid water ice acts as hard bedrock", "#7dd3fc", "temp_swing"],
+    [0.68, 0.84, "METHANE RAIN", "Liquid Fuel Sky", "Hydrocarbon Weather", "Liquid methane & ethane fall as slow, heavy rain", "#fbbf24", "moon_methane_rain"],
+    [0.84, 1.00, "LIQUID SEAS", "Rivers & Lakes", "Hydrocarbon Oceans", "Carved river deltas feed vast seas like Kraken Mare", "#f59e0b", "moon_methane_rain"],
+  ]),
+  triton: expandCues([
+    [0.00, 0.24, "NEPTUNE'S LARGEST", "2,707 km Ø", "Frozen Outer Giant", "Dominates Neptune's entire satellite system", "#93c5fd", "neptune_distance"],
+    [0.24, 0.50, "RETROGRADE ORBIT", "Backward Spin", "Orbits Opposite Neptune", "Only large moon orbiting backward around its planet", "#60a5fa", "neptune_triton"],
+    [0.50, 0.68, "CAPTURED KBO", "Kuiper Origin", "Stolen Dwarf World", "Strong evidence Triton was captured from the Kuiper Belt", "#818cf8", "probe_flyby_slingshot"],
+    [0.68, 0.84, "CANTALOUPE ICE", "−235 °C", "Dimpled Frozen Crust", "One of the coldest measured surfaces in the Solar System", "#bae6fd", "temp_swing"],
+    [0.84, 1.00, "CRYO-GEYSERS", "Nitrogen Plumes", "8 km Dark Geysers", "Pressurized nitrogen jets erupt into its tenuous sky", "#7dd3fc", "moon_volcano"],
+  ]),
+  charon: expandCues([
+    [0.00, 0.24, "PLUTO'S PARTNER", "Half Pluto Ø", "Colossal Companion", "1,212 km wide — unusually huge next to Pluto", "#cbd5e1", "venus_twin_size"],
+    [0.24, 0.50, "BINARY SYSTEM", "Empty Center", "Shared Barycenter", "Both worlds orbit a gravity point in empty space", "#93c5fd", "moon_binary_orbit"],
+    [0.50, 0.68, "MUTUAL LOCK", "Face to Face", "Double Tidal Lock", "Pluto and Charon show the same face to each other", "#e2e8f0", "moon_tidal_lock"],
+    [0.68, 0.84, "CRUSTAL RIFT", "1,000 km Canyon", "Serenity Chasma Belt", "Deep icy canyon belt wraps across Charon's equator", "#f08c5c", "mars_canyon"],
+    [0.84, 1.00, "MORDOR MACULA", "Red Polar Cap", "Escaped Pluto Gas", "Trapped methane from Pluto stains its north pole red", "#e86a42", "mars_rust_dust"],
+  ]),
+
+  // ── 11 SPACE TELESCOPES & ISS ──
+  iss: expandCues([
+    [0.00, 0.24, "ORBITAL OUTPOST", "400 km High", "Microgravity Laboratory", "Humanity's permanent research home in low Earth orbit", "#38bdf8", "orbit_earth"],
+    [0.24, 0.48, "ORBITAL SPEED", "27,600 km/h", "7.66 km Every Second", "Laps Earth once every 90 minutes in continuous freefall", "#7dd3fc", "supersonic_wind"],
+    [0.48, 0.68, "FAST DAY-NIGHT", "16 Sunrises/Day", "16 Sunsets Every Day", "Astronauts see a new sunrise every 90 minutes", "#fde047", "venus_retrograde"],
+    [0.68, 0.84, "CONTINUOUS CREW", "Since Nov 2000", "25+ Years Inhabited", "Unbroken human presence in space for over two decades", "#60a5fa", "deep_probe"],
+    [0.84, 1.00, "GLOBAL SCIENCE", "5 Agencies", "International Unity", "NASA, Roscosmos, ESA, JAXA & CSA working in orbit", "#4ade80", "earth_biosphere"],
+  ]),
+  hubble: expandCues([
+    [0.00, 0.22, "ORBITAL EYE", "Since 1990", "Above Atmospheric Blur", "Orbits 540 km up for razor-sharp deep-space views", "#60a5fa", "orbit_earth"],
+    [0.22, 0.48, "PRIMARY OPTICS", "2.4m Mirror", "UV · Visible · Near-IR", "Ultra-polished mirror captures crystal-clear starlight", "#93c5fd", "scope_mirror_focus"],
+    [0.48, 0.68, "COSMIC CLOCK", "13.8B Years", "Pinpointed Cosmic Age", "Measured expansion rate to nail the universe's age", "#fde68a", "scope_all_sky_scan"],
+    [0.68, 0.84, "DARK GIANTS", "Black Holes", "Supermassive Cores", "Proved monster black holes sit inside most galaxies", "#f5b971", "event_horizon"],
+    [0.84, 1.00, "ICONIC VIEWS", "Pillars of Creation", "Cosmic Masterpieces", "Revealed star-forming nebulae & deep-field galaxies", "#a5f3fc", "light_beam"],
+  ]),
+  jwst: expandCues([
+    [0.00, 0.26, "L2 HALO ORBIT", "1.5M km Out", "Sun-Earth L2 Point", "Stationed in deep cold far beyond the Moon's orbit", "#facc15", "scope_lagrange_l2"],
+    [0.26, 0.48, "GOLD OPTICS", "6.5m Mirror", "18 Gold Hex Segments", "Gold-coated beryllium mirror collects 6× Hubble's light", "#fde047", "scope_mirror_focus"],
+    [0.48, 0.68, "THERMAL ARMOR", "5-Layer Shield", "Tennis-Court Sunshield", "Blocks solar heat so optics stay at −233 °C", "#fbbf24", "saturn_razor_thin"],
+    [0.68, 0.84, "DEEP INFRARED", "First Galaxies", "Cosmic Time Machine", "Peers through dust to light from 13.5B years ago", "#fb923c", "light_beam"],
+    [0.84, 1.00, "EXOPLANET AIR", "Spectroscopy", "Reads Alien Skies", "Detects water, CO₂ & methane in distant atmospheres", "#34d399", "scope_transit_dip"],
+  ]),
+  kepler: expandCues([
+    [0.00, 0.26, "SOLAR ORBIT", "Earth-Trailing", "Steady Star-Watcher", "Trailed Earth around the Sun for vibration-free views", "#60a5fa", "orbit_earth"],
+    [0.26, 0.50, "STAR FIELD", "150,000+ Stars", "Unblinking Gaze", "Monitored brightness of over 150,000 stars at once", "#fde047", "scope_all_sky_scan"],
+    [0.50, 0.74, "TRANSIT METHOD", "Starlight Dips", "Shadow Planet Hunter", "Spotted tiny periodic dips as planets crossed stars", "#38bdf8", "scope_transit_dip"],
+    [0.74, 1.00, "EXOPLANET BOOM", "2,600+ Worlds", "More Planets Than Stars", "Proved planets outnumber stars across the Milky Way", "#4ade80", "earth_goldilocks"],
+  ]),
+  chandra: expandCues([
+    [0.00, 0.28, "HIGH ELLIPSE", "1/3 to Moon", "High X-Ray Orbit", "Climbs 139,000 km up — clear of Earth's radiation", "#818cf8", "orbit_earth"],
+    [0.28, 0.54, "X-RAY OPTICS", "4 Nested Mirrors", "Grazing-Incidence Focus", "Smoothest mirrors ever made skim high-energy X-rays", "#a78bfa", "scope_mirror_focus"],
+    [0.54, 0.78, "EXTREME GRAVITY", "Black Hole Disks", "Pulsars & Supernovas", "Images superheated plasma spiraling into singularities", "#f5b971", "event_horizon"],
+    [0.78, 1.00, "HOT COSMOS", "Galaxy Clusters", "Million-Degree Gas", "Maps invisible superheated gas binding cosmic clusters", "#38bdf8", "starquake"],
+  ]),
+  spitzer: expandCues([
+    [0.00, 0.28, "CRYO-COOLED", "Near 0 Kelvin", "Liquid Helium Chill", "Cooled near absolute zero to detect faint heat glow", "#fb7185", "temp_swing"],
+    [0.28, 0.52, "DUST PIERCER", "Infrared Vision", "Sees Through Nebulae", "Infrared light cuts straight through opaque dust clouds", "#fb923c", "scope_mirror_focus"],
+    [0.52, 0.76, "MILKY WAY MAP", "Star Nurseries", "Spiral Arm Cartographer", "Revealed newborn stars & mapped our galaxy's arms", "#f59e0b", "scope_all_sky_scan"],
+    [0.76, 1.00, "TRAPPIST-1", "7 Earth Worlds", "Compact Alien System", "Helped discover 7 Earth-sized planets around one star", "#34d399", "scope_transit_dip"],
+  ]),
+  fermi: expandCues([
+    [0.00, 0.26, "ALL-SKY SWEEP", "Every 3 Hours", "Full Gamma Sky Scan", "Continuously surveys the entire sky from low Earth orbit", "#c084fc", "scope_all_sky_scan"],
+    [0.26, 0.52, "COSMIC FURY", "Gamma Bursts", "Most Violent Events", "Tracks titanic star collapses & colliding neutron stars", "#f472b6", "starquake"],
+    [0.52, 0.76, "RELATIVISTIC", "Blazars & Pulsars", "Cosmic Particle Jets", "Watches spinning pulsars & supermassive blazar beams", "#9bb8ff", "pulsar_beams"],
+    [0.76, 1.00, "FERMI BUBBLES", "50,000 ly Tall", "Galactic Core Lobes", "Discovered colossal gamma bubbles above Milky Way core", "#e879f9", "event_horizon"],
+  ]),
+  roman: expandCues([
+    [0.00, 0.28, "SHARP OPTICS", "2.4m Mirror", "Hubble-Grade Clarity", "Matches Hubble's resolution in crisp infrared vision", "#38bdf8", "scope_mirror_focus"],
+    [0.28, 0.52, "PANORAMIC VIEW", "100× Wider", "Giant Cosmic Camera", "Captures 100× more sky per snapshot than Hubble", "#7dd3fc", "scope_all_sky_scan"],
+    [0.52, 0.76, "L2 SURVEYOR", "Billions of Galaxies", "Deep L2 Observatory", "Maps cosmic structure from the Sun-Earth L2 point", "#818cf8", "scope_lagrange_l2"],
+    [0.76, 1.00, "DARK UNIVERSE", "Dark Energy", "Matter & Rogue Worlds", "Probes cosmic acceleration & free-floating exoplanets", "#a78bfa", "scope_transit_dip"],
+  ]),
+  soho: expandCues([
+    [0.00, 0.28, "L1 SENTINEL", "1.5M km Sunward", "Sun-Earth L1 Point", "Balanced between Earth and Sun for non-stop solar view", "#ffb347", "scope_lagrange_l2"],
+    [0.28, 0.52, "HELIOSEISMOLOGY", "Solar Quakes", "Watches Sun Vibrate", "Listens to acoustic waves revealing the Sun's interior", "#ff9234", "solar_layers"],
+    [0.52, 0.76, "SPACE WEATHER", "Corona & CMEs", "Tracks Solar Storms", "Spots coronal mass ejections heading toward Earth", "#ffd27d", "solar_corona_loops"],
+    [0.76, 1.00, "COMET HUNTER", "5,000+ Comets", "Sungrazing Discoveries", "Most prolific comet-discovering observatory in history", "#38bdf8", "comet_tails"],
+  ]),
+  tess: expandCues([
+    [0.00, 0.28, "LUNAR RESONANCE", "2:1 Moon Orbit", "Ultra-Stable Path", "Two orbits per lunar month for uninterrupted viewing", "#7dd3fc", "orbit_earth"],
+    [0.28, 0.52, "4 WIDE CAMERAS", "All-Sky Survey", "Scans Nearly Full Sky", "Stares at huge sky sectors to catch nearby transits", "#60a5fa", "scope_all_sky_scan"],
+    [0.52, 0.76, "BRIGHT STARS", "Nearby Worlds", "Rocky Exoplanet Hunt", "Finds small planets around bright, close solar neighbors", "#34d399", "scope_transit_dip"],
+    [0.76, 1.00, "JWST FEEDER", "Prime Targets", "Hand-Off to Webb", "Pins down the best nearby atmospheres for Webb to scan", "#facc15", "scope_mirror_focus"],
+  ]),
+  wmap: expandCues([
+    [0.00, 0.26, "L2 PROBE", "Sun-Earth L2", "Deep Microwave Eye", "Shielded from Earth & Sun noise at the L2 point", "#93c5fd", "scope_lagrange_l2"],
+    [0.26, 0.52, "ANCIENT GLOW", "Big Bang Echo", "Cosmic Microwave Map", "Captured the oldest light in the universe (380k yr old)", "#fbbf24", "scope_all_sky_scan"],
+    [0.52, 0.76, "TINY RIPPLES", "μK Fluctuations", "Seeds of Galaxies", "Measured tiny temperature ripples that grew into galaxies", "#60a5fa", "solar_granulation"],
+    [0.76, 1.00, "COSMIC AGE", "13.8B Years", "Precision Cosmology", "Pinned down the age & flat geometry of our universe", "#fde68a", "light_beam"],
+  ]),
+
+  // ── 6 DEEP SPACE PROBES ──
+  voyager: expandCues([
+    [0.00, 0.22, "LAUNCHED 1977", "Grand Tour", "Iconic Twin Explorer", "Nearly five decades of continuous deep-space telemetry", "#fbbf24", "deep_probe"],
+    [0.22, 0.44, "DISTANCE RECORD", "24B+ km Away", "Farthest Human Craft", "Over 22 light-hours away from Mission Control on Earth", "#fde68a", "neptune_distance"],
+    [0.44, 0.64, "INTERSTELLAR", "Past Heliopause", "Between the Stars", "First spacecraft to cross beyond the Sun's solar bubble", "#38bdf8", "probe_flyby_slingshot"],
+    [0.64, 0.82, "GOLDEN RECORD", "Cosmic Message", "Music & Greetings", "Gold phonograph carries Earth's sounds for eternity", "#facc15", "ring_plane"],
+    [0.82, 1.00, "PALE BLUE DOT", "6B km Portrait", "Fragile Home World", "Turned back to snap Earth as a single pixel in a sunbeam", "#60a5fa", "light_beam"],
+  ]),
+  cassini: expandCues([
+    [0.00, 0.22, "SATURN ORBITER", "13 Years", "Epic Ringed Mission", "Completed 294 orbits unveiling the Saturnian system", "#e8d29c", "ring_plane"],
+    [0.22, 0.42, "RING DYNAMICS", "Waves & Moons", "Sculpted Ice Disks", "Revealed propeller gaps, spokes & shepherd moons", "#bae6fd", "saturn_ice_particles"],
+    [0.42, 0.62, "ENCELADUS", "Water Geysers", "Hidden Ocean Plumes", "Discovered icy saltwater jets spraying from its south pole", "#38bdf8", "moon_volcano"],
+    [0.62, 0.82, "HUYGENS LANDER", "Titan Touchdown", "Hydrocarbon Shores", "First landing in the outer Solar System on hazy Titan", "#f59e0b", "moon_methane_rain"],
+    [0.82, 1.00, "GRAND FINALE", "Ring-Gap Dive", "Plunge Into Saturn", "Dived 22 times between rings & planet before vaporizing", "#fb923c", "probe_flyby_slingshot"],
+  ]),
+  juno: expandCues([
+    [0.00, 0.22, "SOLAR AT 5 AU", "3 Giant Arrays", "Farthest Solar Craft", "Three 9-meter wings harvest dim sunlight 750M km out", "#fbbf24", "deep_probe"],
+    [0.22, 0.44, "POLAR LOOPS", "Close Dives", "Skims Cloud Tops", "Elliptical polar orbit dodges Jupiter's worst radiation", "#e0a96d", "probe_solar_dive"],
+    [0.44, 0.66, "DEEP SENSORS", "Microwave Eyes", "Peers Below Clouds", "Measures deep water abundance & gravity anomalies", "#7dd3fc", "jupiter_metallic_h"],
+    [0.66, 0.84, "POLAR STORMS", "Cyclone Clusters", "Geometric Vortexes", "Discovered 8 cyclones encircling Jupiter's north pole", "#f97316", "storm_spot"],
+    [0.84, 1.00, "FUZZY CORE", "UV Auroras", "Dilute Core & Glow", "Revealed a dissolved core & dazzling polar auroras", "#818cf8", "magnetosphere"],
+  ]),
+  newhorizons: expandCues([
+    [0.00, 0.22, "SPEED RECORD", "Fastest Launch", "58,000 km/h Escape", "Passed the Moon's orbit in just 9 hours after launch", "#facc15", "supersonic_wind"],
+    [0.22, 0.44, "2015 FLYBY", "5B km Sprint", "Pluto & Charon Unveiled", "First spacecraft to explore the distant Pluto system", "#d6b89c", "probe_flyby_slingshot"],
+    [0.44, 0.64, "SPUTNIK PLANITIA", "N₂ Glacier", "Heart-Shaped Basin", "Convecting nitrogen ice sheet resurfaces Pluto's heart", "#93c5fd", "moon_subsurface_ocean"],
+    [0.64, 0.82, "ICE MOUNTAINS", "Water-Ice Peaks", "Rock-Hard Frozen Range", "Towering 3.5 km water-ice mountains frozen like granite", "#bae6fd", "volcano_scale"],
+    [0.82, 1.00, "ARROKOTH", "Kuiper Relic", "Contact Binary World", "Farthest object ever visited — two joined icy lobes", "#f08c5c", "moon_binary_orbit"],
+  ]),
+  parker: expandCues([
+    [0.00, 0.24, "CARBON ARMOR", "1,300 °C Shield", "Thermal Protection", "11.4 cm carbon-foam shield keeps instruments at room temp", "#fb923c", "probe_solar_dive"],
+    [0.24, 0.48, "TOUCHING SOL", "Inside Corona", "Dives Into Plasma Halo", "First spacecraft to fly directly through the solar corona", "#ff7b29", "solar_corona_loops"],
+    [0.48, 0.72, "FASTEST CRAFT", "700,000 km/h", "All-Time Speed Record", "Fast enough to fly from New York to Tokyo in 1 minute", "#fde047", "supersonic_wind"],
+    [0.72, 0.86, "SOLAR WIND", "Plasma Mystery", "Acceleration Secrets", "Solves how magnetic switchbacks superheat solar wind", "#ffb347", "core_fusion"],
+    [0.86, 1.00, "VENUS ASSISTS", "7 Gravity Dives", "Tightening Solar Loops", "Uses Venus flybys to spiral ever closer to the Sun", "#fdba74", "probe_flyby_slingshot"],
+  ]),
+  galileo: expandCues([
+    [0.00, 0.24, "JOVIAN PIONEER", "First Orbiter", "8 Years at Jupiter", "First spacecraft to orbit an outer giant planet", "#e0a96d", "orbit_earth"],
+    [0.24, 0.44, "ENTRY PROBE", "Cloud Plunge", "Direct Atmospheric Dive", "Dropped a titanium probe straight into Jupiter's storms", "#fb923c", "probe_flyby_slingshot"],
+    [0.44, 0.66, "EUROPA OCEAN", "Salty Sea", "Magnetic Ocean Proof", "Detected induced fields from Europa's global salt ocean", "#38bdf8", "moon_subsurface_ocean"],
+    [0.66, 0.84, "GANYMEDE FIELD", "Lunar Dynamo", "First Magnetic Moon", "Discovered Ganymede's own intrinsic magnetosphere", "#818cf8", "magnetosphere"],
+    [0.84, 1.00, "IO VOLCANISM", "Silicate Lava", "Superheated Eruptions", "Tracked lava hotter than any volcano on modern Earth", "#facc15", "moon_volcano"],
+  ]),
   pluto: [
     { at: 0.05, until: 0.48, tag: "KUIPER BELT", stat: "6B km Out", title: "Active Icy Geology", detail: "Unveiled by New Horizons in 2015", accent: "#d6b89c", diagram: "orbit_earth" },
     { at: 0.49, until: 1.00, tag: "SPUTNIK PLANITIA", stat: "N₂ Glacier", title: "Heart-Shaped Basin", detail: "Convecting nitrogen ice & ice mountains", accent: "#93c5fd", diagram: "temp_swing" },
@@ -1538,6 +1817,383 @@ const ExplainerAnimation = memo(function ExplainerAnimation({
             <animate attributeName="r" values="5.8;7.2;5.8" dur="1.9s" repeatCount="indefinite" />
           </circle>
           <text x="74" y="85" textAnchor="middle" className={lbl}>6-SIDED POLAR JET · 29,000 km</text>
+        </svg>
+      );
+
+    /* ── URANUS CARD 1: Methane Spectral Filtering (Pale Cyan) ── */
+    case "uranus_methane":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Pale cyan Uranus haze */}
+          <circle cx="96" cy="44" r="24" fill="#22d3ee" fillOpacity="0.34" stroke="#a5f3fc" strokeWidth="1.5" />
+          <text x="96" y="46.5" textAnchor="middle" className="fill-cyan-100 font-mono text-[8px] font-bold">CH₄ HAZE</text>
+          {/* Incoming white/red sunlight ray */}
+          <line x1="12" y1="26" x2="72" y2="38" stroke="#fef08a" strokeWidth="2" strokeDasharray="5 3">
+            <animate attributeName="stroke-dashoffset" values="16;0" dur="1.3s" repeatCount="indefinite" />
+          </line>
+          <text x="38" y="21" textAnchor="middle" className="fill-amber-200 font-mono text-[6.8px]">SUNLIGHT</text>
+          {/* Red absorbed inside */}
+          <line x1="72" y1="38" x2="86" y2="41" stroke="#f87171" strokeWidth="1.8" opacity="0.7" />
+          {/* Bright cyan reflected out */}
+          <line x1="72" y1="38" x2="18" y2="60" stroke="#67e8f9" strokeWidth="2.2" strokeDasharray="6 3">
+            <animate attributeName="stroke-dashoffset" values="18;0" dur="1.2s" repeatCount="indefinite" />
+          </line>
+          <text x="38" y="69" textAnchor="middle" className="fill-cyan-200 font-mono text-[7px] font-bold">CYAN REFLECTED</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>METHANE ABSORBS RED LIGHT</text>
+        </svg>
+      );
+
+    /* ── URANUS CARD 3: 84-Year Outer Orbit (19.2 AU) ── */
+    case "uranus_orbit_84":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          <ellipse cx="74" cy="43" rx="54" ry="20" fill="none" stroke="rgba(126,232,250,0.5)" strokeWidth="1.4" strokeDasharray="4 3" />
+          <circle cx="74" cy="43" r="6" fill="#ffb347" stroke="#fff3c4" strokeWidth="1" />
+          <g>
+            <animateMotion dur="4.2s" repeatCount="indefinite" path="M 128,43 A 54,20 0 1,1 20,43 A 54,20 0 1,1 128,43" />
+            <circle r="5.5" fill="#7ee8fa" stroke="#fff" strokeWidth="1.1" />
+            <ellipse rx="2" ry="9" fill="none" stroke="#a5f3fc" strokeWidth="1" />
+          </g>
+          <text x="74" y="16" textAnchor="middle" className="fill-cyan-200 font-mono text-[8px] font-bold">84 EARTH YEARS · 19.2 AU</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>2.9 BILLION km FROM SOL</text>
+        </svg>
+      );
+
+    /* ── URANUS CARD 4: 42-Year Continuous Polar Day & Night ── */
+    case "uranus_seasons":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Incoming sun rays from left */}
+          <line x1="10" y1="30" x2="40" y2="30" stroke="#fde047" strokeWidth="1.5" strokeDasharray="5 3">
+            <animate attributeName="stroke-dashoffset" values="16;0" dur="1.2s" repeatCount="indefinite" />
+          </line>
+          <line x1="10" y1="43" x2="40" y2="43" stroke="#fde047" strokeWidth="1.5" strokeDasharray="5 3">
+            <animate attributeName="stroke-dashoffset" values="16;0" dur="1.2s" repeatCount="indefinite" />
+          </line>
+          <line x1="10" y1="56" x2="40" y2="56" stroke="#fde047" strokeWidth="1.5" strokeDasharray="5 3">
+            <animate attributeName="stroke-dashoffset" values="16;0" dur="1.2s" repeatCount="indefinite" />
+          </line>
+          {/* Sideways Uranus: sunlit pole left, dark pole right */}
+          <path d="M76 19 A24 24 0 0 0 76 67 Z" fill="#67e8f9" fillOpacity="0.72" stroke="#fde68a" strokeWidth="1.3" />
+          <path d="M76 19 A24 24 0 0 1 76 67 Z" fill="#0f172a" fillOpacity="0.82" stroke="#38bdf8" strokeWidth="1.3" />
+          {/* Horizontal 98° pole axis */}
+          <line x1="44" y1="43" x2="108" y2="43" stroke="#fff" strokeWidth="1.4" strokeDasharray="3 2" />
+          <text x="26" y="18" textAnchor="middle" className="fill-amber-200 font-mono text-[7.2px] font-bold">42 YR SUN</text>
+          <text x="122" y="18" textAnchor="middle" className="fill-sky-300 font-mono text-[7.2px] font-bold">42 YR DARK</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>EXTREME POLAR SEASONS</text>
+        </svg>
+      );
+
+    /* ── URANUS CARD 5: Faint Dark Vertical Rings & 28 Moons ── */
+    case "uranus_rings_moons":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Vertical dark concentric rings */}
+          <ellipse cx="74" cy="43" rx="10" ry="30" fill="none" stroke="rgba(203,213,225,0.45)" strokeWidth="1.2" />
+          <ellipse cx="74" cy="43" rx="15" ry="33" fill="none" stroke="rgba(148,163,184,0.38)" strokeWidth="1" strokeDasharray="4 3" />
+          <circle cx="74" cy="43" r="14" fill="#67e8f9" fillOpacity="0.72" stroke="#cffafe" strokeWidth="1.2" />
+          {/* Orbiting icy moons around vertical plane */}
+          <g>
+            <animateMotion dur="3s" repeatCount="indefinite" path="M 89,43 A 15,33 0 1,1 59,43 A 15,33 0 1,1 89,43" />
+            <circle r="2.8" fill="#fff" />
+          </g>
+          <g>
+            <animateMotion dur="4.4s" repeatCount="indefinite" path="M 54,43 A 20,30 0 1,0 94,43 A 20,30 0 1,0 54,43" />
+            <circle r="2.4" fill="#a5f3fc" />
+          </g>
+          <text x="24" y="39" textAnchor="middle" className="fill-slate-200 font-mono text-[7px] font-bold">13 DARK</text>
+          <text x="24" y="49" textAnchor="middle" className="fill-slate-300/80 font-mono text-[7px]">RINGS</text>
+          <text x="124" y="39" textAnchor="middle" className="fill-cyan-200 font-mono text-[7.2px] font-bold">28 ICY</text>
+          <text x="124" y="49" textAnchor="middle" className="fill-cyan-200/80 font-mono text-[7px]">MOONS</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>VERTICAL RING SYSTEM</text>
+        </svg>
+      );
+
+    /* ── NEPTUNE CARD 1: 4.5B km · 30 AU Outermost Major Planet ── */
+    case "neptune_distance":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Tiny distant Sun on far left */}
+          <circle cx="14" cy="43" r="6" fill="#ffb347" />
+          {/* Earth reference tick at 1 AU */}
+          <circle cx="26" cy="43" r="2.3" fill="#38bdf8" />
+          <text x="26" y="57" textAnchor="middle" className="fill-sky-300/75 font-mono text-[6.5px]">1 AU</text>
+          {/* Vast 30 AU span */}
+          <line x1="32" y1="43" x2="112" y2="43" stroke="#60a5fa" strokeWidth="1.3" strokeDasharray="4 3">
+            <animate attributeName="stroke-dashoffset" values="14;0" dur="1.5s" repeatCount="indefinite" />
+          </line>
+          {/* Deep azure Neptune */}
+          <circle cx="126" cy="43" r="11" fill="#2563eb" stroke="#93c5fd" strokeWidth="1.4">
+            <animate attributeName="r" values="10.5;11.8;10.5" dur="2.2s" repeatCount="indefinite" />
+          </circle>
+          <text x="74" y="22" textAnchor="middle" className="fill-blue-200 font-mono text-[8px] font-bold">4.5 BILLION km · 30 AU</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>OUTERMOST MAJOR PLANET</text>
+        </svg>
+      );
+
+    /* ── NEPTUNE CARD 2: Internal Planetary Heat Engine (2.6×) ── */
+    case "neptune_internal_heat":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Deep azure outer shell */}
+          <circle cx="74" cy="43" r="28" fill="#1d4ed8" fillOpacity="0.62" stroke="#60a5fa" strokeWidth="1.4" />
+          {/* Pulsing warm internal core */}
+          <circle cx="74" cy="43" r="11" fill="#fb923c" fillOpacity="0.82" stroke="#fef08a" strokeWidth="1.3">
+            <animate attributeName="r" values="9.5;12;9.5" dur="1.8s" repeatCount="indefinite" />
+          </circle>
+          {/* Expanding outward heat wave */}
+          <circle cx="74" cy="43" r="12" fill="none" stroke="#fdba74" strokeWidth="1.4">
+            <animate attributeName="r" values="11;27" dur="2s" repeatCount="indefinite" />
+            <animate attributeName="opacity" values="0.9;0" dur="2s" repeatCount="indefinite" />
+          </circle>
+          <text x="74" y="45.5" textAnchor="middle" className="fill-white font-mono text-[7.5px] font-bold">HEAT</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>RADIATES 2.6× SOLAR INPUT</text>
+        </svg>
+      );
+
+    /* ── NEPTUNE CARD 4: 165-Year Orbit (1846 → 2011) ── */
+    case "neptune_orbit_165":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          <ellipse cx="74" cy="43" rx="54" ry="20" fill="none" stroke="rgba(129,140,248,0.55)" strokeWidth="1.4" strokeDasharray="4 3" />
+          <circle cx="74" cy="43" r="6" fill="#ffb347" />
+          {/* Discovery milestone tick */}
+          <line x1="128" y1="36" x2="128" y2="50" stroke="#fde047" strokeWidth="1.4" />
+          <text x="128" y="31" textAnchor="middle" className="fill-amber-200 font-mono text-[6.5px] font-bold">1846 / 2011</text>
+          <g>
+            <animateMotion dur="4.8s" repeatCount="indefinite" path="M 128,43 A 54,20 0 1,1 20,43 A 54,20 0 1,1 128,43" />
+            <circle r="5.5" fill="#3b82f6" stroke="#bfdbfe" strokeWidth="1.2" />
+          </g>
+          <text x="74" y="16" textAnchor="middle" className="fill-indigo-200 font-mono text-[8px] font-bold">165 EARTH YEARS / LAP</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>LONGEST MAJOR ORBIT</text>
+        </svg>
+      );
+
+    /* ── NEPTUNE CARD 5: Retrograde Moon Triton ── */
+    case "neptune_triton":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Neptune spinning counter-clockwise */}
+          <circle cx="74" cy="43" r="14" fill="#2563eb" stroke="#93c5fd" strokeWidth="1.4" />
+          <circle cx="74" cy="43" r="9" fill="none" stroke="#bfdbfe" strokeWidth="1.2" strokeDasharray="12 8">
+            <animateTransform attributeName="transform" type="rotate" from="360 74 43" to="0 74 43" dur="2.8s" repeatCount="indefinite" />
+          </circle>
+          {/* Triton's retrograde (clockwise) orbit */}
+          <ellipse cx="74" cy="43" rx="46" ry="20" fill="none" stroke="rgba(147,197,253,0.48)" strokeWidth="1.3" strokeDasharray="4 3" />
+          <g>
+            <animateMotion dur="3.2s" repeatCount="indefinite" path="M 120,43 A 46,20 0 1,0 28,43 A 46,20 0 1,0 120,43" />
+            <circle r="4.5" fill="#e2e8f0" stroke="#93c5fd" strokeWidth="1.1" />
+          </g>
+          <text x="74" y="15" textAnchor="middle" className="fill-sky-200 font-mono text-[7.5px] font-bold">NEPTUNE ↺ · TRITON ↻</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>BACKWARD RETROGRADE MOON</text>
+        </svg>
+      );
+
+    /* ── MOON/PROBE: Active Volcano / Cryo-Geyser Plume ── */
+    case "moon_volcano":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Curved moon surface + volcanic cone */}
+          <path d="M10 72 Q74 56 138 72 L138 78 L10 78 Z" fill={accent} fillOpacity="0.32" stroke={accent} strokeWidth="1.3" />
+          <polygon points="56,64 70,46 78,46 92,64" fill={accent} fillOpacity="0.55" stroke="#fff3c4" strokeWidth="1.2" />
+          {/* Rising umbrella eruption plume */}
+          <path d="M74 46 L74 18" stroke="#fff" strokeWidth="2.4" strokeDasharray="5 4" strokeLinecap="round">
+            <animate attributeName="stroke-dashoffset" values="18;0" dur="0.9s" repeatCount="indefinite" />
+          </path>
+          <path d="M74 20 Q46 14 34 38" fill="none" stroke={accent} strokeWidth="1.8" strokeDasharray="6 4">
+            <animate attributeName="stroke-dashoffset" values="20;0" dur="1.3s" repeatCount="indefinite" />
+          </path>
+          <path d="M74 20 Q102 14 114 38" fill="none" stroke={accent} strokeWidth="1.8" strokeDasharray="6 4">
+            <animate attributeName="stroke-dashoffset" values="20;0" dur="1.3s" repeatCount="indefinite" />
+          </path>
+          <text x="74" y="86" textAnchor="middle" className={lbl}>ACTIVE SPACE PLUME</text>
+        </svg>
+      );
+
+    /* ── MOON: Fractured Ice Crust Over Global Subsurface Ocean ── */
+    case "moon_subsurface_ocean":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Fractured icy shell top */}
+          <rect x="12" y="18" width="124" height="14" rx="4" fill="#e0f2fe" fillOpacity="0.65" stroke="#fff" strokeWidth="1.1" />
+          <path d="M44 18 L50 26 L46 32 M94 18 L89 25 L96 32" stroke="#38bdf8" strokeWidth="1.1" fill="none" />
+          <text x="74" y="27.5" textAnchor="middle" className="fill-slate-900 font-mono text-[6.8px] font-bold">ICE CRUST</text>
+          {/* Deep salty subsurface ocean */}
+          <rect x="12" y="34" width="124" height="24" rx="3" fill="#0284c7" fillOpacity="0.62" stroke="#38bdf8" strokeWidth="1" />
+          <path d="M16 46 Q42 40 68 46 T120 46 T134 46" fill="none" stroke="#bae6fd" strokeWidth="1.5">
+            <animateTransform attributeName="transform" type="translate" values="-5 0;5 0;-5 0" dur="2.4s" repeatCount="indefinite" />
+          </path>
+          <text x="74" y="51" textAnchor="middle" className="fill-sky-100 font-mono text-[7px] font-bold">SALTY OCEAN</text>
+          {/* Warm tidal rocky core */}
+          <rect x="12" y="60" width="124" height="12" rx="3" fill="#9a3412" fillOpacity="0.65" stroke="#fb923c" strokeWidth="1" />
+          <text x="74" y="68.5" textAnchor="middle" className="fill-orange-200 font-mono text-[6.5px] font-bold">WARM TIDAL CORE</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>HIDDEN GLOBAL OCEAN</text>
+        </svg>
+      );
+
+    /* ── MOON: Mutual Binary Barycenter Orbit (Pluto–Charon) ── */
+    case "moon_binary_orbit":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          <circle cx="74" cy="42" r="24" fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="1.2" strokeDasharray="3 3" />
+          {/* Shared barycenter cross in empty space */}
+          <line x1="70" y1="42" x2="78" y2="42" stroke="#fde047" strokeWidth="1.4" />
+          <line x1="74" y1="38" x2="74" y2="46" stroke="#fde047" strokeWidth="1.4" />
+          {/* Orbiting binary pair */}
+          <g>
+            <animateTransform attributeName="transform" type="rotate" from="0 74 42" to="360 74 42" dur="4.2s" repeatCount="indefinite" />
+            <line x1="56" y1="42" x2="98" y2="42" stroke="rgba(255,255,255,0.35)" strokeWidth="1" strokeDasharray="2 2" />
+            <circle cx="56" cy="42" r="8.5" fill="#d6b89c" stroke="#fff" strokeWidth="1.1" />
+            <circle cx="98" cy="42" r="5" fill={accent} stroke="#fff" strokeWidth="1" />
+          </g>
+          <text x="74" y="13" textAnchor="middle" className="fill-amber-200 font-mono text-[7px] font-bold">EMPTY-SPACE BARYCENTER</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>MUTUAL BINARY ORBIT</text>
+        </svg>
+      );
+
+    /* ── MOON: Titan Golden Haze & Liquid Methane Rain ── */
+    case "moon_methane_rain":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Thick golden nitrogen cloud deck */}
+          <path d="M12 24 Q44 14 74 24 T136 24" fill="none" stroke="#f59e0b" strokeWidth="6" strokeLinecap="round" opacity="0.6" />
+          <text x="74" y="14" textAnchor="middle" className="fill-amber-200 font-mono text-[7.2px] font-bold">GOLDEN N₂ CLOUDS</text>
+          {/* Falling methane droplets */}
+          {[36, 62, 88, 112].map((x, i) => (
+            <line key={x} x1={x} y1="28" x2={x - 3} y2="37" stroke="#fde047" strokeWidth="1.8" strokeLinecap="round">
+              <animateTransform attributeName="transform" type="translate" values="0 0;-4 24" dur="1.2s" begin={`${(i * 0.28).toFixed(2)}s`} repeatCount="indefinite" />
+              <animate attributeName="opacity" values="0;1;0" dur="1.2s" begin={`${(i * 0.28).toFixed(2)}s`} repeatCount="indefinite" />
+            </line>
+          ))}
+          {/* Hydrocarbon sea */}
+          <rect x="12" y="58" width="124" height="14" rx="4" fill="#78350f" fillOpacity="0.72" stroke="#f59e0b" strokeWidth="1.2" />
+          <text x="74" y="67.5" textAnchor="middle" className="fill-amber-200 font-mono text-[6.8px] font-bold">METHANE / ETHANE SEA</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>LIQUID HYDROCARBON CYCLE</text>
+        </svg>
+      );
+
+    /* ── TELESCOPE: Primary Mirror Optical Focus ── */
+    case "scope_mirror_focus":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Incoming parallel starlight rays */}
+          <line x1="12" y1="24" x2="104" y2="24" stroke={accent} strokeWidth="1.4" strokeDasharray="6 4">
+            <animate attributeName="stroke-dashoffset" values="20;0" dur="1.2s" repeatCount="indefinite" />
+          </line>
+          <line x1="12" y1="60" x2="104" y2="60" stroke={accent} strokeWidth="1.4" strokeDasharray="6 4">
+            <animate attributeName="stroke-dashoffset" values="20;0" dur="1.2s" repeatCount="indefinite" />
+          </line>
+          {/* Curved primary mirror on right */}
+          <path d="M100 18 Q116 42 100 66" fill="none" stroke="#fde047" strokeWidth="4" strokeLinecap="round" />
+          {/* Converging focus rays to detector */}
+          <line x1="104" y1="24" x2="54" y2="42" stroke="#fff" strokeWidth="1.5" opacity="0.85" />
+          <line x1="104" y1="60" x2="54" y2="42" stroke="#fff" strokeWidth="1.5" opacity="0.85" />
+          <circle cx="54" cy="42" r="6" fill={accent} stroke="#fff" strokeWidth="1.2">
+            <animate attributeName="r" values="5;7.5;5" dur="1.8s" repeatCount="indefinite" />
+          </circle>
+          <text x="54" y="56" textAnchor="middle" className="fill-white/80 font-mono text-[6.5px]">SENSOR</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>SPACE MIRROR OPTICS</text>
+        </svg>
+      );
+
+    /* ── TELESCOPE: Exoplanet Transit Light-Curve Dip (Kepler / TESS) ── */
+    case "scope_transit_dip":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Bright host star */}
+          <circle cx="42" cy="34" r="15" fill="#fde047" fillOpacity="0.85" stroke="#fff7d6" strokeWidth="1.2" />
+          {/* Transiting exoplanet crossing star face */}
+          <circle cx="22" cy="34" r="4.2" fill="#0f172a" stroke="#7dd3fc" strokeWidth="1">
+            <animate attributeName="cx" values="20;64;20" dur="2.8s" repeatCount="indefinite" />
+          </circle>
+          {/* Live brightness dip light-curve on right */}
+          <polyline points="74,26 92,26 98,46 112,46 118,26 136,26" fill="none" stroke="#38bdf8" strokeWidth="2" strokeLinejoin="round" />
+          <circle cx="105" cy="46" r="3" fill="#fff">
+            <animate attributeName="opacity" values="0.25;1;0.25" dur="1.4s" repeatCount="indefinite" />
+          </circle>
+          <text x="105" y="61" textAnchor="middle" className="fill-sky-200 font-mono text-[7px] font-bold">BRIGHTNESS DIP</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>TRANSIT PLANET DETECTOR</text>
+        </svg>
+      );
+
+    /* ── TELESCOPE: Sun–Earth L1 / L2 Lagrange Point Halo ── */
+    case "scope_lagrange_l2":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          <line x1="18" y1="43" x2="128" y2="43" stroke="rgba(255,255,255,0.28)" strokeWidth="1.1" strokeDasharray="3 3" />
+          {/* Sun left, Earth center */}
+          <circle cx="22" cy="43" r="11" fill="#ffb347" stroke="#fff3c4" strokeWidth="1" />
+          <text x="22" y="64" textAnchor="middle" className={lbl}>SUN</text>
+          <circle cx="72" cy="43" r="7" fill="#2563eb" stroke="#7dd3fc" strokeWidth="1.2" />
+          <text x="72" y="64" textAnchor="middle" className={lbl}>EARTH</text>
+          {/* Halo orbit around L-point */}
+          <ellipse cx="116" cy="43" rx="14" ry="18" fill="none" stroke={accent} strokeWidth="1.4" strokeDasharray="4 3" />
+          <g>
+            <animateMotion dur="2.8s" repeatCount="indefinite" path="M 130,43 A 14,18 0 1,1 102,43 A 14,18 0 1,1 130,43" />
+            <circle r="3.8" fill="#fff" stroke={accent} strokeWidth="1.2" />
+          </g>
+          <text x="116" y="18" textAnchor="middle" className="fill-amber-200 font-mono text-[7.5px] font-bold">1.5M km</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>LAGRANGE HALO STATION</text>
+        </svg>
+      );
+
+    /* ── TELESCOPE: All-Sky 360° Cosmic Survey Sweep ── */
+    case "scope_all_sky_scan":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          <ellipse cx="74" cy="42" rx="52" ry="26" fill={accent} fillOpacity="0.14" stroke={accent} strokeWidth="1.3" />
+          {/* Radar sweep sector */}
+          <g>
+            <animateTransform attributeName="transform" type="rotate" from="0 74 42" to="360 74 42" dur="3.6s" repeatCount="indefinite" />
+            <path d="M74 42 L100 22 A34 26 0 0 1 108 42 Z" fill={accent} fillOpacity="0.42" />
+          </g>
+          {/* Detected cosmic beacons */}
+          <circle cx="48" cy="34" r="2.2" fill="#fff" />
+          <circle cx="96" cy="32" r="2.6" fill="#fde047" />
+          <circle cx="88" cy="54" r="2.2" fill="#7dd3fc" />
+          <circle cx="56" cy="52" r="2" fill="#f472b6" />
+          <text x="74" y="85" textAnchor="middle" className={lbl}>360° ALL-SKY SURVEY</text>
+        </svg>
+      );
+
+    /* ── PROBE: Deep-Space Flyby & Slingshot Trajectory ── */
+    case "probe_flyby_slingshot":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          <circle cx="74" cy="46" r="14" fill={accent} fillOpacity="0.5" stroke={accent} strokeWidth="1.4" />
+          {/* Hyperbolic flyby curve */}
+          <path d="M12 62 Q74 8 136 44" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="1.4" strokeDasharray="4 3" />
+          <g>
+            <animateMotion dur="2.6s" repeatCount="indefinite" path="M 12,62 Q 74,8 136,44" />
+            <circle r="4.5" fill="#fff" stroke={accent} strokeWidth="1.3" />
+            <circle r="8.5" fill={accent} fillOpacity="0.28" />
+          </g>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>DEEP SPACE TRAJECTORY</text>
+        </svg>
+      );
+
+    /* ── PROBE: Parker Solar Corona Heat-Shield Dive ── */
+    case "probe_solar_dive":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Blazing Sun limb left */}
+          <path d="M10 14 Q36 43 10 72 Z" fill="#ffb347" stroke="#fff3c4" strokeWidth="1.4" />
+          {/* Fierce solar plasma rays hitting heat shield */}
+          <line x1="26" y1="28" x2="72" y2="28" stroke="#fb923c" strokeWidth="1.8" strokeDasharray="8 5">
+            <animate attributeName="stroke-dashoffset" values="26;0" dur="0.7s" repeatCount="indefinite" />
+          </line>
+          <line x1="30" y1="43" x2="72" y2="43" stroke="#fde047" strokeWidth="2" strokeDasharray="10 5">
+            <animate attributeName="stroke-dashoffset" values="30;0" dur="0.6s" repeatCount="indefinite" />
+          </line>
+          <line x1="26" y1="58" x2="72" y2="58" stroke="#fb923c" strokeWidth="1.8" strokeDasharray="8 5">
+            <animate attributeName="stroke-dashoffset" values="26;0" dur="0.7s" repeatCount="indefinite" />
+          </line>
+          {/* Carbon-composite heat shield + cool shaded spacecraft behind */}
+          <rect x="74" y="22" width="6" height="42" rx="2" fill="#f97316" stroke="#fff7d6" strokeWidth="1.2" />
+          <rect x="82" y="34" width="26" height="18" rx="3" fill="#1e293b" stroke="#7dd3fc" strokeWidth="1.2" />
+          <text x="95" y="45.5" textAnchor="middle" className="fill-sky-200 font-mono text-[6.5px] font-bold">COOL</text>
+          <text x="116" y="24" textAnchor="middle" className="fill-amber-200 font-mono text-[7px] font-bold">1,300 °C</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>CARBON HEAT-SHIELD DIVE</text>
         </svg>
       );
 

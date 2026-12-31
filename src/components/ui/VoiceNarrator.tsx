@@ -112,7 +112,7 @@ export function startGrandTour() {
   const firstId = TOUR_STOPS[0];
   useStore.getState().setFocus(firstId);
   // Give the 2.5s "Initiating grand solar system tour" callout room to finish cleanly
-  triggerFocusNarration(firstId, 2800);
+  triggerFocusNarration(firstId, 1900);
 }
 
 export function nextGrandTourStop() {
@@ -130,7 +130,7 @@ export function nextGrandTourStop() {
   const nextId = TOUR_STOPS[nextIdx];
   useVoice.setState({ tourIndex: nextIdx });
   useStore.getState().setFocus(nextId);
-  triggerFocusNarration(nextId, DEFAULT_NARRATION_DELAY_MS);
+  triggerFocusNarration(nextId, 1000);
 }
 
 /**
@@ -206,7 +206,7 @@ export function VoiceNarrator() {
         if (useVoice.getState().tourActive) {
           nextGrandTourStop();
         }
-      }, 2400);
+      }, 400);
     });
     return () => {
       setOnNarrationComplete(null);
