@@ -17,6 +17,7 @@ import { CameraRig } from "./CameraRig";
 import { Effects } from "./Effects";
 import { FlareTracker, SimulationClock, TourDriver } from "./Simulation";
 import { PovStage } from "./pov/PovStage";
+import { GenesisStage } from "./genesis/GenesisStage";
 import { ProbesInScene } from "./probes/ProbesInScene";
 import { HalleyComet } from "./HalleyComet";
 import { Oumuamua } from "./Oumuamua";
@@ -189,6 +190,13 @@ export function Scene() {
       <Suspense fallback={null}>
         <PovStage />
       </Suspense>
+
+      {viewMode === "genesis" && (
+        <Suspense fallback={null}>
+          <Skybox />
+          <GenesisStage />
+        </Suspense>
+      )}
       <CameraRig />
       {!(flight && followPhoton) && viewMode === "orbit" ? <FlareTracker /> : null}
       <TourDriver />

@@ -16,6 +16,13 @@ import { computeSpacecraftQuaternion } from "@/lib/spacecraftOrbit";
 import { clampPovLook, ensurePovSite, POV_ORIGIN, povLook } from "@/lib/pov";
 import { usePhoton } from "@/lib/photon";
 import { registry, useStore } from "@/store";
+import { genesisTrackPos, useGenesisStore, type GenesisCameraPreset } from "@/lib/genesis/genesisStore";
+
+const GENESIS_PRESET_POS: Record<GenesisCameraPreset, [number, number, number]> = {
+  overview: [0, 145, 310],
+  edge: [0, 22, 220],
+  closeup: [40, 18, 82],
+};
 
 export { OVERVIEW_POS };
 
@@ -47,6 +54,30 @@ export function CameraRig() {
   const anim = useRef<FlyAnim | null>(null);
   const pending = useRef<{ id: string | null; dur: number } | null>(null);
   const wasPov = useRef(false);
+  const wasGenesis = useRef(false);
+  const genesisCameraPreset = useGenesisStore((s) => s.cameraPreset);
+  const genesisCameraNonce = useGenesisStore((s) => s.cameraNonce);
+  const genesisTrackTarget = useGenesisStore((s) => s.trackTarget);
+  const genesisTrackNonce = useGenesisStore((s) => s.trackNonce);
+  const prevGenesisTrack = useRef(new THREE.Vector3());
+  const wasTrackingGenesis = useRef(false);
+  const genesisFly = useRef<{
+    active: boolean;
+    t: number;
+    dur: number;
+    fromPos: THREE.Vector3;
+    toPos: THREE.Vector3;
+    fromTarget: THREE.Vector3;
+    toTarget: THREE.Vector3;
+  }>({
+    active: false,
+    t: 0,
+    dur: 1.15,
+    fromPos: new THREE.Vector3(),
+    toPos: new THREE.Vector3(0, 74, 162),
+    fromTarget: new THREE.Vector3(),
+    toTarget: new THREE.Vector3(0, 0, 0),
+  });
   const wasFollowing = useRef(false);
   const wasChasing = useRef(false);
   const chaseIntro = useRef<{ t: number; dur: number; active: boolean }>({ t: 0, dur: 2.6, active: false });
@@ -236,12 +267,93 @@ export function CameraRig() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewMode, camera]);
 
+  /* ---------------- enter / leave Genesis simulation ---------------- */
+  useEffect(() => {
+    const ctr = controlsRef.current;
+    if (!ctr) return;
+    if (viewMode === "genesis") {
+      if (!wasGenesis.current) {
+        savedPose.current = {
+          pos: camera.position.clone(),
+          quat: camera.quaternion.clone(),
+          target: ctr.target.clone(),
+        };
+        anim.current = null;
+        pending.current = null;
+        wasGenesis.current = true;
+        camera.fov = 44;
+        camera.near = 0.2;
+        camera.far = 30000;
+        camera.position.set(0, 145, 310);
+        camera.up.set(0, 1, 0);
+        camera.updateProjectionMatrix();
+        ctr.target.set(0, 0, 0);
+        ctr.minDistance = 12;
+        ctr.maxDistance = 1250;
+        ctr.enabled = true;
+        ctr.update();
+      }
+    } else if (wasGenesis.current) {
+      wasGenesis.current = false;
+      const p = savedPose.current;
+      if (p) {
+        camera.position.copy(p.pos);
+        camera.quaternion.copy(p.quat);
+        ctr.target.copy(p.target);
+      }
+      savedPose.current = null;
+      const ts = useStore.getState().trueScale;
+      camera.fov = 42;
+      camera.near = ts ? 0.05 : 0.1;
+      camera.far = ts ? 600000 : 30000;
+      camera.updateProjectionMatrix();
+      ctr.enabled = true;
+      ctr.update();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewMode, camera]);
+
+  /* ---------------- Genesis camera preset glide ---------------- */
+  useEffect(() => {
+    if (viewMode !== "genesis" || genesisCameraNonce === 0) return;
+    const ctr = controlsRef.current;
+    if (!ctr) return;
+    const [x, y, z] = GENESIS_PRESET_POS[genesisCameraPreset];
+    genesisFly.current.active = true;
+    genesisFly.current.t = 0;
+    genesisFly.current.dur = 1.1;
+    genesisFly.current.fromPos.copy(camera.position);
+    genesisFly.current.toPos.set(x, y, z);
+    genesisFly.current.fromTarget.copy(ctr.target);
+    genesisFly.current.toTarget.set(0, 0, 0);
+  }, [viewMode, genesisCameraPreset, genesisCameraNonce, camera]);
+
+  /* ---------------- Genesis world-track glide ---------------- */
+  useEffect(() => {
+    if (viewMode !== "genesis" || genesisTrackNonce === 0) return;
+    const ctr = controlsRef.current;
+    if (!ctr) return;
+    if (genesisTrackTarget === "free") {
+      wasTrackingGenesis.current = false;
+      genesisFly.current.active = true;
+      genesisFly.current.t = 0;
+      genesisFly.current.dur = 1.0;
+      genesisFly.current.fromPos.copy(camera.position);
+      genesisFly.current.toPos.set(0, 145, 310);
+      genesisFly.current.fromTarget.copy(ctr.target);
+      genesisFly.current.toTarget.set(0, 0, 0);
+      return;
+    }
+    wasTrackingGenesis.current = false; // triggers clean glide on next frame once genesisTrackPos.active
+  }, [viewMode, genesisTrackTarget, genesisTrackNonce, camera]);
+
   /* ---------------- escape key ---------------- */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       const s = useStore.getState();
       if (s.viewMode === "pov") s.exitPov();
+      else if (s.viewMode === "genesis") s.exitGenesis();
       else s.setFocus(null);
     };
     window.addEventListener("keydown", onKey);
@@ -375,6 +487,64 @@ export function CameraRig() {
     if (!ctr) return;
     const dt = Math.min(rawDt, 0.25);
     const state = useStore.getState();
+
+    if (state.viewMode === "genesis") {
+      const gs = useGenesisStore.getState();
+      const gf = genesisFly.current;
+      if (gs.trackTarget !== "free" && genesisTrackPos.active) {
+        _target.set(genesisTrackPos.x, genesisTrackPos.y, genesisTrackPos.z);
+        if (!wasTrackingGenesis.current) {
+          wasTrackingGenesis.current = true;
+          prevGenesisTrack.current.copy(_target);
+          // Hero 3/4 framing offset slightly toward the outer disk so the Sun backlights the crescent!
+          const dist = Math.max(genesisTrackPos.rad * 5.2, 10.5);
+          const radDir = _dir.copy(_target).normalize();
+          if (radDir.lengthSq() < 0.01) radDir.set(1, 0, 0);
+          gf.active = true;
+          gf.t = 0;
+          gf.dur = 1.15;
+          gf.fromPos.copy(camera.position);
+          gf.toPos.set(
+            _target.x + radDir.x * dist * 0.72 - radDir.z * dist * 0.58,
+            _target.y + dist * 0.36,
+            _target.z + radDir.z * dist * 0.72 + radDir.x * dist * 0.58
+          );
+          gf.fromTarget.copy(ctr.target);
+          gf.toTarget.copy(_target);
+          ctr.minDistance = Math.max(genesisTrackPos.rad * 2.2, 4.0);
+        } else {
+          _delta.copy(_target).sub(prevGenesisTrack.current);
+          prevGenesisTrack.current.copy(_target);
+          if (gf.active) {
+            gf.toPos.add(_delta);
+            gf.toTarget.copy(_target);
+          } else {
+            camera.position.add(_delta);
+            ctr.target.copy(_target);
+          }
+        }
+      } else {
+        wasTrackingGenesis.current = false;
+        ctr.minDistance = 12;
+      }
+
+      if (gf.active) {
+        gf.t = Math.min(gf.dur, gf.t + dt);
+        const k = easeInOutCubic(gf.t / gf.dur);
+        camera.position.lerpVectors(gf.fromPos, gf.toPos, k);
+        ctr.target.lerpVectors(gf.fromTarget, gf.toTarget, k);
+        if (gf.t >= gf.dur) gf.active = false;
+      }
+      // Smooth distance-proportional logarithmic zoom + subtle IMAX probe drift during Cinema Tour
+      const camDist = camera.position.distanceTo(ctr.target);
+      ctr.zoomSpeed = THREE.MathUtils.clamp(0.45 + Math.log10(Math.max(camDist, 4.0)) * 0.42, 0.55, 1.35);
+      ctr.dampingFactor = 0.055;
+      ctr.autoRotate = gs.cinemaTour && !gf.active;
+      ctr.autoRotateSpeed = 0.38;
+      ctr.enabled = true;
+      ctr.update();
+      return;
+    }
 
     if (state.viewMode === "pov") {
       const id = state.povBody;
@@ -641,7 +811,7 @@ export function CameraRig() {
   return (
     <OrbitControls
       ref={controlsRef}
-      onStart={() => { chaseIntro.current.active = false; }}
+      onStart={() => { chaseIntro.current.active = false; genesisFly.current.active = false; }}
       makeDefault
       enabled={viewMode === "orbit"}
       enableDamping

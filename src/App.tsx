@@ -10,6 +10,7 @@ import { HUD } from "@/components/ui/HUD";
 import { LensFlare } from "@/components/ui/LensFlare";
 import { Loader } from "@/components/ui/Loader";
 import { PovHUD } from "@/components/ui/PovHUD";
+import { GenesisHUD } from "@/components/ui/GenesisHUD";
 import { useStore } from "@/store";
 
 export default function App() {
@@ -29,7 +30,7 @@ export default function App() {
         <Scene />
       </ErrorBoundary>
       {!(flight && follow) && viewMode === "orbit" && !solarFocus ? <LensFlare /> : null}
-      {viewMode === "pov" ? <PovHUD /> : <HUD />}
+      {viewMode === "pov" ? <PovHUD /> : viewMode === "genesis" ? <GenesisHUD /> : <HUD />}
       {flight && viewMode === "orbit" ? <PhotonHUD /> : null}
       <Loader />
     </div>

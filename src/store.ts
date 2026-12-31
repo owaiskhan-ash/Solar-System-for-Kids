@@ -8,7 +8,7 @@ import type { EarthLayerMode } from "@/data/earth";
 import type { MarsLayerMode } from "@/data/mars";
 
 export type Quality = "ultra" | "high" | "balanced";
-export type ViewMode = "orbit" | "pov";
+export type ViewMode = "orbit" | "pov" | "genesis";
 export type ToggleKey = "showGravity" | "showOrbits" | "showLabels" | "showAsteroids" | "showEffects" | "showFlare";
 export type HudCardKey = "title" | "nav" | "time" | "info" | "labs" | "credits";
 export type HudCards = Record<HudCardKey, boolean>;
@@ -102,6 +102,8 @@ interface SolarState {
   povBody: string | null;
   enterPov: (id: string) => void;
   exitPov: () => void;
+  enterGenesis: () => void;
+  exitGenesis: () => void;
 
   /** Moon-only hyper-real controls */
   moonRelief: number;
@@ -302,6 +304,18 @@ export const useStore = create<SolarState>((set, get) => ({
     } else {
       set({ viewMode: "orbit", panelOpen: true });
     }
+  },
+  enterGenesis: () => {
+    set({
+      viewMode: "genesis",
+      panelOpen: false,
+      tour: false,
+      hovered: null,
+    });
+  },
+  exitGenesis: () => {
+    if (get().viewMode !== "genesis") return;
+    set({ viewMode: "orbit", panelOpen: true });
   },
 
   moonRelief: 0,
