@@ -46,72 +46,150 @@ canvas {
   outline: none;
 }
 
-/* VisionOS Liquid Glass: sculpted translucency, specular rim, and deep cosmic frost */
-.hud-panel {
-  background: linear-gradient(
-    158deg,
-    rgba(255, 255, 255, 0.095) 0%,
-    rgba(18, 24, 38, 0.56) 36%,
-    rgba(8, 12, 22, 0.72) 100%
+/* Apple Liquid Glass — Optical Frost + Conic Light-Catching Bevel + Spring Physics */
+:root {
+  --liquid: cubic-bezier(.3, 1.4, .45, 1);
+  --bounce: cubic-bezier(.3, 1.7, .4, 1);
+  --dock-edge: conic-gradient(
+    from 210deg,
+    rgba(255, 255, 255, .36),
+    rgba(255, 255, 255, .88) 24%,
+    rgba(255, 255, 255, .42) 40%,
+    rgba(255, 255, 255, .82) 62%,
+    rgba(255, 255, 255, .24) 82%,
+    rgba(255, 255, 255, .36)
   );
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 20px;
-  box-shadow:
-    0 22px 54px rgba(0, 0, 0, 0.52),
-    0 2px 10px rgba(0, 0, 0, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(28px) saturate(165%);
-  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  --liquid-glass-fill: linear-gradient(
+    168deg,
+    rgba(255, 255, 255, .13) 0%,
+    rgba(10, 14, 24, .56) 36%,
+    rgba(7, 10, 18, .66) 78%,
+    rgba(255, 255, 255, .09) 100%
+  );
+  --liquid-pill-fill: linear-gradient(
+    168deg,
+    rgba(255, 255, 255, .17) 0%,
+    rgba(10, 14, 24, .58) 48%,
+    rgba(255, 255, 255, .11) 100%
+  );
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --liquid: linear(0, 0.038, 0.132, 0.258, 0.396, 0.532, 0.658, 0.768, 0.859, 0.931, 0.984, 1.022, 1.046, 1.059, 1.063, 1.062, 1.056, 1.049, 1.04, 1.031, 1.023, 1.016, 1.01, 1.005, 1.002, 0.999, 0.997, 0.996, 0.996, 0.996, 0.996, 0.997, 0.997, 0.998, 1);
+    --bounce: linear(0, 0.036, 0.128, 0.257, 0.405, 0.557, 0.703, 0.832, 0.942, 1.029, 1.092, 1.134, 1.157, 1.163, 1.157, 1.141, 1.12, 1.096, 1.071, 1.048, 1.026, 1.009, 0.995, 0.985, 0.978, 0.974, 0.973, 0.975, 0.977, 0.981, 0.985, 0.989, 0.992, 0.996, 0.999, 1.001, 1.003, 1.004, 1.004, 1.004, 1);
+  }
 }
 
-/* Planet-adaptive luminous glass aura for Info HUD cards */
-.vg-accent-card {
+/* Primary Liquid Glass Cards (Navigator, Info Panels, Visual Callouts, Time Dock, Settings) */
+.hud-panel {
+  background: var(--liquid-glass-fill);
+  border: 0;
+  border-radius: 26px;
+  box-shadow:
+    inset 0 0 18px rgba(255, 255, 255, .10),
+    inset 0 1px 0 rgba(255, 255, 255, .34),
+    0 2px 8px rgba(0, 0, 0, .32),
+    0 24px 48px -16px rgba(0, 0, 0, .72);
+  -webkit-backdrop-filter: blur(30px) saturate(1.75) brightness(0.68);
+  backdrop-filter: blur(30px) saturate(1.75) brightness(0.68);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .88);
+  isolation: isolate;
+}
+.hud-panel:not(.fixed):not(.absolute) {
   position: relative;
-  border-color: color-mix(in srgb, var(--accent, #7dd3fc) 34%, rgba(255, 255, 255, 0.16));
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.58),
-    0 0 38px color-mix(in srgb, var(--accent, #7dd3fc) 16%, transparent),
-    inset 0 1px 0 color-mix(in srgb, var(--accent, #7dd3fc) 45%, rgba(255, 255, 255, 0.28)),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
-  background-image:
-    radial-gradient(
-      120% 55% at 85% 0%,
-      color-mix(in srgb, var(--accent, #7dd3fc) 18%, transparent) 0%,
-      transparent 62%
-    ),
-    linear-gradient(
-      158deg,
-      rgba(255, 255, 255, 0.09) 0%,
-      rgba(16, 22, 36, 0.58) 38%,
-      rgba(7, 11, 20, 0.76) 100%
-    );
 }
 
-/* Floating VisionOS glass pill container */
+/* Conic-gradient razor light-catching bevel (masked 1.25px border) */
+.hud-panel::before,
+.vg-pill::before,
+.vg-stat::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.25px;
+  border-radius: inherit;
+  background: var(--dock-edge);
+  pointer-events: none;
+  z-index: 2;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* Planet-adaptive Liquid Glass lens aura for Info & Visual Callout cards */
+.vg-accent-card {
+  box-shadow:
+    inset 0 0 22px color-mix(in srgb, var(--accent, #7dd3fc) 14%, rgba(255, 255, 255, .10)),
+    inset 0 1px 0 color-mix(in srgb, var(--accent, #7dd3fc) 42%, rgba(255, 255, 255, .42)),
+    0 0 42px -6px color-mix(in srgb, var(--accent, #7dd3fc) 24%, transparent),
+    0 24px 54px -16px rgba(0, 0, 0, .74);
+  background:
+    radial-gradient(
+      110% 48% at 88% 0%,
+      color-mix(in srgb, var(--accent, #7dd3fc) 20%, transparent) 0%,
+      transparent 60%
+    ),
+    var(--liquid-glass-fill);
+}
+.vg-accent-card::before {
+  background: conic-gradient(
+    from 210deg,
+    color-mix(in srgb, var(--accent, #7dd3fc) 55%, rgba(255, 255, 255, .42)),
+    rgba(255, 255, 255, .92) 24%,
+    color-mix(in srgb, var(--accent, #7dd3fc) 48%, rgba(255, 255, 255, .45)) 42%,
+    rgba(255, 255, 255, .86) 62%,
+    rgba(255, 255, 255, .26) 82%,
+    color-mix(in srgb, var(--accent, #7dd3fc) 55%, rgba(255, 255, 255, .42))
+  );
+}
+
+/* Floating Liquid Glass Capsule Pill (Top toolbars + SOL AI Voice Player) */
 .vg-pill {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(14, 20, 34, 0.64));
-  border: 1px solid rgba(255, 255, 255, 0.17);
+  position: relative;
+  background: var(--liquid-pill-fill);
+  border: 0;
   border-radius: 9999px;
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.26);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
+    inset 0 0 14px rgba(255, 255, 255, .18),
+    inset 0 1px 0 rgba(255, 255, 255, .42),
+    0 2px 8px rgba(0, 0, 0, .32),
+    0 18px 34px -14px rgba(0, 0, 0, .68);
+  -webkit-backdrop-filter: blur(26px) saturate(1.85) brightness(0.66);
+  backdrop-filter: blur(26px) saturate(1.85) brightness(0.66);
+  text-shadow: 0 1px 5px rgba(0, 0, 0, .82);
+  isolation: isolate;
+}
+.vg-pill.fixed {
+  position: fixed;
 }
 
-/* 2x2 Visual Telemetry Stat Card */
+.vg-pill button {
+  transition: transform .42s var(--liquid), background .2s ease, color .2s ease, box-shadow .2s ease;
+}
+.vg-pill button:active {
+  transform: scale(0.92);
+  transition-duration: .1s;
+}
+
+/* 2x2 Optical Liquid Glass Telemetry Stat Tile */
 .vg-stat {
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.02));
-  padding: 9px 11px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  transition: border-color 180ms ease, background 180ms ease;
+  position: relative;
+  border-radius: 18px;
+  border: 0;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .13), rgba(8, 12, 22, .48) 55%, rgba(255, 255, 255, .07));
+  padding: 10px 12px;
+  box-shadow:
+    inset 0 0 12px rgba(255, 255, 255, .09),
+    0 8px 18px -10px rgba(0, 0, 0, .55);
+  transition: transform .48s var(--liquid), background .2s ease;
+}
+.vg-stat::before {
+  padding: 1px;
+  opacity: .62;
 }
 .vg-stat:hover {
-  border-color: color-mix(in srgb, var(--accent, #7dd3fc) 42%, rgba(255, 255, 255, 0.16));
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.095), rgba(255, 255, 255, 0.03));
+  transform: translateY(-1.5px) scale(1.015);
+  background: linear-gradient(160deg, rgba(255, 255, 255, .20), rgba(10, 15, 26, .44) 55%, rgba(255, 255, 255, .12));
 }
 
 /* Consistent, restrained interaction focus for keyboard and assistive input. */
@@ -227,6 +305,8 @@ summary {
 /* ------------------------------------------------------------------ */
 /*  "1:1 True scale" button hint — a soft glow pulse, no popup        */
 /* ------------------------------------------------------------------ */
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-6px) scale(0.975); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
 @keyframes tipGlow {
   0%, 100% {
@@ -347,7 +427,7 @@ summary {
 .mobile-hud aside > div, .mobile-hud .lab-controls .hud-panel > div { max-height: none; overflow: visible }
 .mobile-hud aside { display: block }
 .mobile-hud #settings-panel > * { flex-shrink: 0 }
-.mobile-hud .hud-panel { backdrop-filter: none; -webkit-backdrop-filter: none }
+.mobile-hud .hud-panel { backdrop-filter: blur(32px) saturate(190%); -webkit-backdrop-filter: blur(32px) saturate(190%); }
 .mobile-hud button, .mobile-pov button, .deep-space button { touch-action: manipulation }
 @media (max-height: 480px) and (orientation: landscape) {
   .mobile-hud { --panel-height: calc(var(--hud-height, 100dvh) - var(--top) - var(--bottom) - 66px) }
