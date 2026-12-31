@@ -20,6 +20,7 @@ import { alignedBodyPosition, usePhoton } from "@/lib/photon";
 import { registry, useStore } from "@/store";
 import { MOON_FRAG, MOON_VERT } from "@/shaders/moon";
 import { prepTexture, SUN_COLOR } from "../shared";
+import { InteriorCutaway } from "../InteriorCutaway";
 
 const _v = new THREE.Vector3();
 const _sunScene = new THREE.Vector3();
@@ -122,6 +123,7 @@ export function MoonHyperBody({ data, parent }: Props) {
         uResolution: { value: new THREE.Vector2(1280, 720) },
         uMicroScale: { value: 28 },
         uBaseRelief: { value: 0.55 },
+        uCutaway: { value: 0 },
       },
     });
     m.name = "moon-hyper";
@@ -293,6 +295,14 @@ export function MoonHyperBody({ data, parent }: Props) {
           onPointerOver={onOver}
           onPointerOut={onOut}
         >
+          <InteriorCutaway
+            bodyId="moon"
+            groupRef={groupRef}
+            spinRef={spinRef}
+            getRadius={() => bodyRadiusUnits(data, useStore.getState().trueScale, useStore.getState().planetScale)}
+            surfaceMap={baseTex}
+            surfaceMat={material}
+          />
           {/* 3D landmark pins ride the rotating mesh — always glued to real surface points */}
           {MOON_LANDMARKS.map((lm) => {
             const pos = moonLatLonToLocal(lm.lat, lm.lon, 1.02);

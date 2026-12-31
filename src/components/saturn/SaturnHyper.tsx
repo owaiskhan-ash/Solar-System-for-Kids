@@ -26,6 +26,7 @@ import {
 } from "@/shaders/saturn";
 import { Body } from "../Body";
 import { createRingGeometry, prepTexture } from "../shared";
+import { InteriorCutaway } from "../InteriorCutaway";
 
 const _sunScene = new THREE.Vector3();
 const _saturnWorld = new THREE.Vector3();
@@ -128,6 +129,7 @@ export function SaturnHyperBody({ data }: Props) {
           uOblateness: { value: SATURN_OBLATENESS },
           uRingInner: { value: ringInner },
           uRingOuter: { value: ringOuter },
+          uCutaway: { value: 0 },
         },
       }),
     [colorMap, ringMap, ringInner, ringOuter],
@@ -286,7 +288,16 @@ export function SaturnHyperBody({ data }: Props) {
             onClick={onClick}
             onPointerOver={onOver}
             onPointerOut={onOut}
-          />
+          >
+            <InteriorCutaway
+              bodyId="saturn"
+              groupRef={groupRef}
+              spinRef={spinRef}
+              getRadius={() => bodyRadiusUnits(data, useStore.getState().trueScale, useStore.getState().planetScale)}
+              surfaceMap={colorMap}
+              surfaceMat={surfaceMat}
+            />
+          </mesh>
           <mesh geometry={sphereGeo} material={atmoMat} scale={1.042} renderOrder={2} />
         </group>
 

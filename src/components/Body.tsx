@@ -29,6 +29,8 @@ import { JupiterHyperBody } from "./jupiter/JupiterHyper";
 import { SaturnHyperBody } from "./saturn/SaturnHyper";
 import { VenusHyperBody } from "./venus/VenusHyper";
 import { MercuryHyperBody } from "./mercury/MercuryHyper";
+import { InteriorCutaway } from "./InteriorCutaway";
+import { hasPlanetCutaway } from "@/data/planetInteriors";
 
 const _m = new THREE.Matrix4();
 const _v = new THREE.Vector3();
@@ -185,6 +187,7 @@ function BodyGeneric({ data, parent }: Props) {
           ringRadii: { value: new THREE.Vector2(data.ring?.inner ?? 0, data.ring?.outer ?? 0) },
           ringMatrixInv: { value: new THREE.Matrix4() },
           time: { value: 0 },
+          uCutaway: { value: 0 },
         },
       }),
     [tex, data, atm],
@@ -225,6 +228,7 @@ function BodyGeneric({ data, parent }: Props) {
         ringRadii: { value: new THREE.Vector2() },
         ringMatrixInv: { value: new THREE.Matrix4() },
         time: { value: 0 },
+        uCutaway: { value: 0 },
       },
     });
   }, [tex, data]);
@@ -400,7 +404,21 @@ function BodyGeneric({ data, parent }: Props) {
           onClick={onClick}
           onPointerOver={onOver}
           onPointerOut={onOut}
-        />
+        >
+          {hasPlanetCutaway(data.id) ? (
+            <InteriorCutaway
+              bodyId={data.id}
+              groupRef={groupRef}
+              spinRef={spinRef}
+              getRadius={() => bodyRadiusUnits(data, useStore.getState().trueScale, useStore.getState().planetScale)}
+              surfaceMap={tex.map}
+              surfaceMat={surfaceMat}
+              cloudMat={cloudMat}
+              atmoMat={atmMat}
+              atmoBase={atm?.intensity}
+            />
+          ) : null}
+        </mesh>
         {data.clouds && cloudMat ? (
           <mesh ref={cloudsRef} geometry={sphereGeo} material={cloudMat} scale={data.clouds.height} renderOrder={1} />
         ) : null}
