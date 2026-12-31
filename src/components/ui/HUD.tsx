@@ -1,5 +1,5 @@
 import { usePhoton } from "@/lib/photon";
-import { playCallout, triggerFocusNarration, unlockVoiceAudio, useVoice } from "@/lib/voice";
+import { triggerFocusNarration, unlockVoiceAudio, useVoice } from "@/lib/voice";
 import { startGrandTour, stopGrandTour } from "./VoiceNarrator";
 import { useCompact } from "./useCompact";
 import { Preferences, usePreferences } from "@/components/Preferences";
@@ -557,7 +557,7 @@ export function HUD() {
           <button onClick={() => { setSheet(null); setFocus(null); }} aria-label="Solar system overview">
             {focus ? "← " + (focused?.name ?? probe?.shortName ?? "Overview") : "SOL"}
           </button>
-          <button onClick={() => { const next = !trueScale; setTrueScale(next); playCallout(next ? "truescale" : "sightseeing"); }} aria-pressed={trueScale} aria-label="Toggle true scale">
+          <button onClick={() => setTrueScale(!trueScale)} aria-pressed={trueScale} aria-label="Toggle true scale">
             {trueScale ? "1:1 True scale" : "Sightseeing"}
           </button>
         </div>
@@ -622,7 +622,7 @@ export function HUD() {
           <button
             type="button"
             aria-pressed={!trueScale}
-            onClick={() => { if (trueScale) { setTrueScale(false); playCallout("sightseeing"); } }}
+            onClick={() => setTrueScale(false)}
             className={`px-3 py-2 font-mono text-[0.5625rem] uppercase tracking-[0.16em] transition sm:text-[0.625rem] ${
               !trueScale ? "bg-white/15 text-white" : "text-white/50 hover:text-white"
             }`}
@@ -632,7 +632,7 @@ export function HUD() {
           <button
             type="button"
             aria-pressed={trueScale}
-            onClick={() => { if (!trueScale) { setTrueScale(true); playCallout("truescale"); } }}
+            onClick={() => setTrueScale(true)}
             className={`px-3 py-2 font-mono text-[0.5625rem] uppercase tracking-[0.16em] transition sm:text-[0.625rem] ${
               trueScale
                 ? "bg-sky-400/25 text-sky-100 shadow-[0_0_12px_rgba(80,170,255,0.3)]"
