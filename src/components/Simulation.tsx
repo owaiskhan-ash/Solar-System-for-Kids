@@ -1,11 +1,9 @@
 import { advancePhoton, usePhoton } from "@/lib/photon";
-import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { clock, flareState } from "@/lib/clock";
 import { sceneOrigin, sunRadiusUnits } from "@/lib/orbit";
 import { registry, useStore } from "@/store";
-import { ALL_BODIES } from "@/data/bodies";
 
 const _sun = new THREE.Vector3();
 const _p = new THREE.Vector3();
@@ -68,41 +66,7 @@ export function FlareTracker() {
   return null;
 }
 
-/** Automatic guided tour through the system. */
+/** Legacy placeholder — guided tour is now voice-synchronized in VoiceNarrator. */
 export function TourDriver() {
-  const tour = useStore((s) => s.tour);
-  const viewMode = useStore((s) => s.viewMode);
-  const idxRef = useRef(0);
-  useEffect(() => {
-    if (!tour || viewMode !== "orbit") return;
-    const ids = [
-      "sun",
-      "earth",
-      "iss",
-      "hubble",
-      "jwst",
-      "chandra",
-      "roman",
-      "soho",
-      "kepler",
-      ...ALL_BODIES.filter((b) => b.kind !== "moon" && b.id !== "earth").map((b) => b.id),
-      "parker",
-      "juno",
-      "galileo",
-      "cassini",
-      "newhorizons",
-      "voyager",
-      "moon",
-      "titan",
-      "io",
-    ];
-    const go = () => {
-      useStore.getState().setFocus(ids[idxRef.current % ids.length]);
-      idxRef.current += 1;
-    };
-    go();
-    const h = window.setInterval(go, 11000);
-    return () => window.clearInterval(h);
-  }, [tour, viewMode]);
   return null;
 }

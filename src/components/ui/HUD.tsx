@@ -229,8 +229,6 @@ export function HUD() {
   const setTrueScale = useStore((s) => s.setTrueScale);
   const quality = useStore((s) => s.quality);
   const setQuality = useStore((s) => s.setQuality);
-  const tour = useStore((s) => s.tour);
-  const setTour = useStore((s) => s.setTour);
   const panelOpen = useStore((s) => s.panelOpen);
   const setPanelOpen = useStore((s) => s.setPanelOpen);
   const hudCards = useStore((s) => s.hudCards);
@@ -650,7 +648,7 @@ export function HUD() {
             type="button"
             onClick={() => (tourActive ? stopGrandTour() : startGrandTour())}
             aria-pressed={tourActive}
-            title={tourActive ? "Stop Auto-Guided Solar System Tour" : "Start Auto-Guided Solar System Tour (Sun → Neptune)"}
+            title={tourActive ? "Stop Auto-Guided Solar System Tour" : "Start Auto-Guided Tour (Sun → Mercury → Venus → Earth → Moon → ISS → Mars → Jupiter → Saturn → Uranus → Neptune)"}
             className={`flex items-center gap-1.5 rounded-none border px-2.5 py-2 font-mono text-[0.625rem] uppercase tracking-[0.16em] backdrop-blur-md transition ${
               tourActive
                 ? "border-amber-300/60 bg-amber-400/20 text-amber-100 shadow-[0_0_14px_rgba(251,191,36,0.22)]"
@@ -1153,14 +1151,14 @@ export function HUD() {
           </button>
           <button
             type="button"
-            onClick={() => setTour(!tour)}
+            onClick={() => (tourActive ? stopGrandTour() : startGrandTour())}
             className={`shrink-0 rounded-none border px-3 py-1 font-mono text-[0.625rem] uppercase tracking-[0.2em] transition ${
-              tour
+              tourActive
                 ? "border-amber-300/50 bg-amber-400/15 text-amber-100"
                 : "border-white/10 text-white/60 hover:border-white/40 hover:text-white"
             }`}
           >
-            {tour ? "Stop tour" : "Tour"}
+            {tourActive ? "Stop tour" : "Tour"}
           </button>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">

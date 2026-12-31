@@ -332,6 +332,8 @@ export const TOUR_STOPS = [
   "mercury",
   "venus",
   "earth",
+  "moon",
+  "iss",
   "mars",
   "jupiter",
   "saturn",
@@ -975,7 +977,7 @@ export function scheduleFocusNarration(
   delayMs = DEFAULT_NARRATION_DELAY_MS,
   explicit = false,
 ) {
-  if (!explicit && focusId && focusId === lastTriggeredId && performance.now() - lastTriggeredAt < 300) {
+  if (!explicit && focusId && focusId === lastTriggeredId && performance.now() - lastTriggeredAt < 600) {
     return;
   }
 
