@@ -19,6 +19,7 @@ import {
   spin as defaultSpin,
 } from "./kerrPhysics.mjs";
 import { usePreferences } from "./Preferences";
+import { DossierRow, SmoothSlider } from "./DeepSpaceUI";
 
 import { rayShader, finishShader } from "./kerr";
 
@@ -261,50 +262,6 @@ export function DeepSpace() {
   const lBz = useMemo(() => jetLuminosity(spin), [spin]);
   const iscoHours = (period(rIn, spin) * massSeconds) / 3600;
 
-  const Row = ({ k, v, accent }: { k: string; v: string; accent?: string }) => (
-    <div className="flex items-baseline justify-between gap-4 border-b border-white/[0.07] py-1">
-      <span className="font-mono text-[0.5625rem] uppercase tracking-[0.18em] text-white/40">{k}</span>
-      <span className="text-right text-[0.6875rem] tabular-nums" style={{ color: accent ?? "rgba(255,255,255,0.88)" }}>
-        {v}
-      </span>
-    </div>
-  );
-
-  const Slider = ({
-    label,
-    value,
-    min,
-    max,
-    step,
-    display,
-    onChange,
-    hint,
-  }: {
-    label: string;
-    value: number;
-    min: number;
-    max: number;
-    step: number;
-    display: string;
-    onChange: (v: number) => void;
-    hint?: string;
-  }) => (
-    <label className="block" title={hint}>
-      <div className="flex items-baseline justify-between">
-        <span className="font-mono text-[0.5625rem] uppercase tracking-[0.18em] text-white/45">{label}</span>
-        <span className="font-mono text-[0.625rem] tabular-nums text-white/80">{display}</span>
-      </div>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(parseFloat(e.target.value))}
-        className="mt-1 w-full accent-amber-300"
-      />
-    </label>
-  );
 
   return (
     <main className="deep-space fixed inset-0 bg-black font-mono text-xs text-white">
@@ -355,12 +312,26 @@ export function DeepSpace() {
                 10⁸ M☉ supermassive · spin a* = {spin.toFixed(3)} · 100 million ly · Fictional
               </p>
             </div>
-            <button
-              className="border border-white/25 bg-black/60 px-3 py-2 text-[0.625rem] uppercase tracking-[0.2em] transition hover:border-amber-300/60 hover:text-amber-100"
-              onClick={exit}
-            >
-              ← Solar system
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                className="border border-cyan-300/35 bg-black/60 px-3 py-2 text-[0.625rem] uppercase tracking-[0.18em] text-cyan-200 transition hover:border-cyan-300/80 hover:bg-cyan-300/10"
+                onClick={() => usePreferences.setState({ deepSpace: "magnetar" })}
+              >
+                ✦ Magnetar
+              </button>
+              <button
+                className="border border-blue-300/35 bg-black/60 px-3 py-2 text-[0.625rem] uppercase tracking-[0.18em] text-blue-200 transition hover:border-blue-300/80 hover:bg-blue-300/10"
+                onClick={() => usePreferences.setState({ deepSpace: "pulsar" })}
+              >
+                ◉ Pulsar
+              </button>
+              <button
+                className="border border-white/25 bg-black/60 px-3 py-2 text-[0.625rem] uppercase tracking-[0.2em] transition hover:border-amber-300/60 hover:text-amber-100"
+                onClick={exit}
+              >
+                ← Solar system
+              </button>
+            </div>
           </header>
 
           {/* ───────────── Physics dossier ───────────── */}
@@ -368,26 +339,26 @@ export function DeepSpace() {
             <div className="mb-2 font-mono text-[0.5625rem] uppercase tracking-[0.28em] text-amber-200/80">
               Kerr geometry
             </div>
-            <Row k="Mass" v={`${massSolar.toLocaleString("en-US")} M☉`} />
-            <Row k="Spin a*" v={spin.toFixed(3)} />
-            <Row k="Horizon r₊" v={`${horizon(spin).toFixed(4)} r_g`} />
-            <Row k="ISCO" v={`${rIn.toFixed(4)} r_g`} />
-            <Row k="r_g" v={`${rgAu.toFixed(3)} AU`} />
-            <Row k="Shadow (H×V)" v={`${axes.horizontal.toFixed(2)} × ${axes.vertical.toFixed(2)} r_g`} />
-            <Row k="Shadow radius" v={`${(axes.horizontal * rgAu).toFixed(2)} AU`} />
-            <Row k="Photon b₊" v={`${axes.prograde.toFixed(3)} r_g`} />
-            <Row k="Photon b₋" v={`${axes.retrograde.toFixed(3)} r_g`} />
-            <Row k="ISCO period" v={`${iscoHours.toFixed(2)} h (far observer)`} />
+            <DossierRow k="Mass" v={`${massSolar.toLocaleString("en-US")} M☉`} />
+            <DossierRow k="Spin a*" v={spin.toFixed(3)} />
+            <DossierRow k="Horizon r₊" v={`${horizon(spin).toFixed(4)} r_g`} />
+            <DossierRow k="ISCO" v={`${rIn.toFixed(4)} r_g`} />
+            <DossierRow k="r_g" v={`${rgAu.toFixed(3)} AU`} />
+            <DossierRow k="Shadow (H×V)" v={`${axes.horizontal.toFixed(2)} × ${axes.vertical.toFixed(2)} r_g`} />
+            <DossierRow k="Shadow radius" v={`${(axes.horizontal * rgAu).toFixed(2)} AU`} />
+            <DossierRow k="Photon b₊" v={`${axes.prograde.toFixed(3)} r_g`} />
+            <DossierRow k="Photon b₋" v={`${axes.retrograde.toFixed(3)} r_g`} />
+            <DossierRow k="ISCO period" v={`${iscoHours.toFixed(2)} h (far observer)`} />
             <div className="my-2 border-t border-white/10" />
             <div className="mb-2 font-mono text-[0.5625rem] uppercase tracking-[0.28em] text-amber-200/80">
               Disk &amp; jet
             </div>
-            <Row k="T peak" v={`${Math.round(tPeakActual).toLocaleString("en-US")} K`} accent={innerSwatch.css} />
-            <Row k="T outer" v={`${Math.round(tOuter).toLocaleString("en-US")} K`} accent={outerSwatch.css} />
-            <Row k="Disk inner" v={innerSwatch.hex} accent={innerSwatch.css} />
-            <Row k="Disk outer" v={outerSwatch.hex} accent={outerSwatch.css} />
-            <Row k="B–Z jet power" v={`${pBz.toExponential(2).replace("e+", "×10^")} erg/s`} />
-            <Row k="Jet luminosity" v={`${lBz.toExponential(2).replace("e+", "×10^")} L☉`} />
+            <DossierRow k="T peak" v={`${Math.round(tPeakActual).toLocaleString("en-US")} K`} accent={innerSwatch.css} />
+            <DossierRow k="T outer" v={`${Math.round(tOuter).toLocaleString("en-US")} K`} accent={outerSwatch.css} />
+            <DossierRow k="Disk inner" v={innerSwatch.hex} accent={innerSwatch.css} />
+            <DossierRow k="Disk outer" v={outerSwatch.hex} accent={outerSwatch.css} />
+            <DossierRow k="B–Z jet power" v={`${pBz.toExponential(2).replace("e+", "×10^")} erg/s`} />
+            <DossierRow k="Jet luminosity" v={`${lBz.toExponential(2).replace("e+", "×10^")} L☉`} />
             <div className="mt-2 flex items-center gap-2">
               <span
                 className="h-3 w-3 shrink-0 rounded-full border border-white/20"
@@ -405,71 +376,78 @@ export function DeepSpace() {
               {controls ? "Close controls" : "Controls"}
             </button>
             <div className="mx-auto grid max-w-5xl grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3 lg:grid-cols-4">
-              <Slider
+              <SmoothSlider
+                accentClass="accent-amber-300"
                 label="Spin a*"
                 value={spin}
                 min={0}
                 max={0.999}
-                step={0.001}
+                step="any"
                 display={spin < 0.005 ? "0.000 (Schwarzschild)" : spin.toFixed(3)}
                 onChange={setSpin}
                 hint="Dimensionless Kerr spin: 0 = circular Schwarzschild shadow, 0.999 = D-shaped extremal Kerr"
               />
-              <Slider
+              <SmoothSlider
+                accentClass="accent-amber-300"
                 label="Disk peak T"
                 value={tempPeak}
                 min={3000}
                 max={30000}
-                step={250}
+                step="any"
                 display={`${Math.round(tempPeak).toLocaleString("en-US")} K`}
                 onChange={setTempPeak}
                 hint="Shakura–Sunyaev peak blackbody temperature of the inner disk"
               />
-              <Slider
+              <SmoothSlider
+                accentClass="accent-amber-300"
                 label="Jet power"
                 value={jet}
                 min={0}
                 max={2.5}
-                step={0.05}
+                step="any"
                 display={jet === 0 ? "Off" : `${jet.toFixed(2)}×`}
                 onChange={setJet}
                 hint="Blandford–Znajek relativistic jet extracted from the black hole's spin"
               />
-              <Slider
+              <SmoothSlider
+                accentClass="accent-amber-300"
                 label="Beaming"
                 value={beaming}
                 min={0}
                 max={2}
-                step={0.05}
+                step="any"
                 display={`${beaming.toFixed(2)}×`}
                 onChange={setBeaming}
                 hint="Relativistic Doppler beaming exponent g^n on the approaching limb"
               />
-              <Slider
+              <SmoothSlider
+                accentClass="accent-amber-300"
                 label="Disk extent"
                 value={diskOuter}
                 min={12}
                 max={64}
-                step={1}
-                display={`${diskOuter} r_g`}
+                step="any"
+                display={`${Math.round(diskOuter)} r_g`}
                 onChange={setDiskOuter}
                 hint="Outer radius of the accretion disk"
               />
-              <Slider
+              <SmoothSlider
+                accentClass="accent-amber-300"
                 label="Bloom"
                 value={bloom}
                 min={0}
                 max={2.5}
-                step={0.05}
+                step="any"
                 display={`${bloom.toFixed(2)}×`}
                 onChange={setBloom}
               />
-              <Slider
+              <SmoothSlider
+                accentClass="accent-amber-300"
                 label="Exposure"
                 value={exposure}
                 min={0.2}
                 max={2.2}
-                step={0.05}
+                step="any"
                 display={`${exposure.toFixed(2)}×`}
                 onChange={setExposure}
               />
