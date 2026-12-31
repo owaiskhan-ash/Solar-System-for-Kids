@@ -249,6 +249,38 @@ export const VOICE_SCRIPTS: Record<string, VoiceEntry> = {
       "Deep space telemetry locked on Galileo. The first spacecraft to orbit Jupiter, studying the Jovian system for nearly 8 years and releasing an atmospheric entry probe into its clouds. Galileo discovered strong evidence of Europa's global subsurface saltwater ocean, Ganymede's magnetic field, and Io's relentless silicate volcanism.",
   },
 
+  /* ---------- Dwarf Planets ---------- */
+  ceres: {
+    label: "Ceres",
+    mp3Url: "/audio/ceres.mp3",
+    fallbackText:
+      "Dwarf planet telemetry locked on Ceres. Orbiting inside the main asteroid belt between Mars and Jupiter, Ceres is the only dwarf planet in the inner solar system and makes up nearly a third of the belt's total mass. NASA's Dawn spacecraft revealed bright sodium carbonate salt deposits inside Occator Crater, pointing to a salty briny ocean that once flowed beneath its cratered icy crust.",
+  },
+  pluto: {
+    label: "Pluto",
+    mp3Url: "/audio/pluto.mp3",
+    fallbackText:
+      "Dwarf planet telemetry locked on Pluto. Orbiting in the icy Kuiper Belt nearly 6 billion kilometers from the Sun, Pluto surprised astronomers during New Horizons' flyby with a surprisingly active geology. A vast heart-shaped glacier of convecting nitrogen ice called Sputnik Planitia sits beside towering mountains of water ice as hard as rock, all beneath a delicate blue haze of nitrogen and methane.",
+  },
+  haumea: {
+    label: "Haumea",
+    mp3Url: "/audio/haumea.mp3",
+    fallbackText:
+      "Dwarf planet telemetry locked on Haumea. One of the fastest-spinning large bodies in the solar system, Haumea completes a full rotation in less than 4 hours, stretching itself into a sleek, elongated ellipsoid shaped like a cosmic rugby ball. Coated in bright crystalline water ice, this distant Kuiper Belt world is also encircled by its own slender ring system and two small moons.",
+  },
+  makemake: {
+    label: "Makemake",
+    mp3Url: "/audio/makemake.mp3",
+    fallbackText:
+      "Dwarf planet telemetry locked on Makemake. Named after the creator deity of Rapa Nui, Makemake is the second-brightest object in the Kuiper Belt after Pluto, completing one distant orbit around the Sun every 306 Earth years. Its reddish-brown frozen surface is blanketed in pellets of methane and ethane ice at temperatures plummeting to minus 240 degrees Celsius.",
+  },
+  eris: {
+    label: "Eris",
+    mp3Url: "/audio/eris.mp3",
+    fallbackText:
+      "Dwarf planet telemetry locked on Eris. Orbiting in the far scattered disk up to 14 billion kilometers from the Sun, Eris is one of the most massive known dwarf planets, rivaling Pluto in size yet significantly denser and rockier. Its highly reflective surface gleams like fresh snow from frozen nitrogen and methane, taking 559 Earth years to complete a single orbit alongside its moon Dysnomia.",
+  },
+
   /* ---------- Comets & Interstellar Visitors ---------- */
   halley: {
     label: "Halley's Comet",
@@ -348,7 +380,7 @@ interface VoiceState {
 
 export const useVoice = create<VoiceState>((set, get) => ({
   enabled: readBoolPref("sol.voice", true),
-  ambientEnabled: readBoolPref("sol.ambient", true),
+  ambientEnabled: readBoolPref("sol.ambient.v2", false),
   subtitlesEnabled: readBoolPref("sol.cc", true),
   speaking: false,
   paused: false,
@@ -371,11 +403,12 @@ export const useVoice = create<VoiceState>((set, get) => ({
   toggleEnabled: () => get().setEnabled(!get().enabled),
   setAmbientEnabled: (ambientEnabled) => {
     try {
-      localStorage.setItem("sol.ambient", ambientEnabled ? "1" : "0");
+      localStorage.setItem("sol.ambient.v2", ambientEnabled ? "1" : "0");
     } catch {
       /* ignore */
     }
     set({ ambientEnabled });
+    if (ambientEnabled) ensureAmbientBed();
     updateAmbientGain();
   },
   toggleAmbient: () => {
@@ -412,8 +445,8 @@ let freqBuf: Uint8Array | null = null;
 let ambientGain: GainNode | null = null;
 let ambientStarted = false;
 let calloutPlaying = false;
-const AMBIENT_FULL = 0.042;
-const AMBIENT_DUCKED = 0.011;
+const AMBIENT_FULL = 0.022;
+const AMBIENT_DUCKED = 0.006;
 
 function ensureAudioCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -462,7 +495,7 @@ function ensureAmbientBed() {
 
     // Two softly detuned deep space oscillators (A1 + E2 fifth)
     const freqs = [55.0, 82.41, 110.25];
-    const types: OscillatorType[] = ["sine", "triangle", "sine"];
+    const types: OscillatorType[] = ["sine", "sine", "sine"];
     const gains = [0.55, 0.24, 0.16];
     freqs.forEach((f, i) => {
       const osc = ctx.createOscillator();
@@ -521,6 +554,13 @@ function connectAnalyser(audio: HTMLAudioElement) {
 /**
  * Returns live normalized [0..1] frequency bar heights for the SOL AI waveform visualizer.
  */
+export function getLivePlaybackTime(): number {
+  if (activeMode === "audio" && sharedAudio) {
+    return sharedAudio.currentTime || 0;
+  }
+  return useVoice.getState().currentTime;
+}
+
 export function getVoiceWaveformBins(barCount = 12): number[] {
   const out = new Array<number>(barCount).fill(0.14);
   const st = useVoice.getState();
@@ -585,23 +625,25 @@ function getCalloutAudio(): HTMLAudioElement {
 export function unlockVoiceAudio() {
   if (typeof window === "undefined") return;
   ensureAudioCtx();
-  ensureAmbientBed();
+  if (useVoice.getState().ambientEnabled) ensureAmbientBed();
 
   if (!audioUnlocked) {
     audioUnlocked = true;
     const silence = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
     try {
       const a = getSharedAudio();
-      connectAnalyser(a);
+      a.muted = true;
+      a.volume = 0;
       a.src = silence;
-      a.volume = 0.001;
       const p = a.play();
       if (p) {
         p.then(() => {
           a.pause();
           a.currentTime = 0;
+          a.muted = false;
           a.volume = 0.96;
         }).catch(() => {
+          a.muted = false;
           audioUnlocked = false;
         });
       }
@@ -610,15 +652,19 @@ export function unlockVoiceAudio() {
     }
     try {
       const c = getCalloutAudio();
+      c.muted = true;
+      c.volume = 0;
       c.src = silence;
-      c.volume = 0.001;
       const pc = c.play();
       if (pc) {
         pc.then(() => {
           c.pause();
           c.currentTime = 0;
+          c.muted = false;
           c.volume = 0.92;
-        }).catch(() => {});
+        }).catch(() => {
+          c.muted = false;
+        });
       }
     } catch {
       /* ignore */

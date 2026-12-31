@@ -3,6 +3,7 @@ import { useStore } from "@/store";
 import { usePreferences } from "@/components/Preferences";
 import {
   DEFAULT_NARRATION_DELAY_MS,
+  getLivePlaybackTime,
   getVoiceWaveformBins,
   playCallout,
   scheduleFocusNarration,
@@ -21,25 +22,59 @@ function fmtTime(sec: number): string {
   return `${m}:${r < 10 ? "0" : ""}${r}`;
 }
 
+function wordWeight(w: string): number {
+  let wt = Math.max(2.4, w.replace(/[^a-zA-Z0-9]/g, "").length * 0.9 + 1.4);
+  if (/[,;:]$/.test(w)) wt += 2.6;
+  else if (/[.!?]$/.test(w)) wt += 4.2;
+  return wt;
+}
+
+interface SyncedCaption {
+  words: string[];
+  activeWordIdx: number;
+}
+
 /**
- * Split narration text into clean sentences and return the active sentence
- * proportional to current playback progress (accounting for the ~1.6s hall reverb tail).
+ * Split narration into sentences & words and map live playback time to the exact
+ * active sentence and currently spoken word index (accounting for ~1.6s hall reverb tail).
  */
-function getSyncedSentence(text: string | null, currentTime: number, duration: number, usingAudio: boolean): string {
-  if (!text) return "";
+function getSyncedCaption(
+  text: string | null,
+  liveTime: number,
+  duration: number,
+  usingAudio: boolean,
+): SyncedCaption | null {
+  if (!text) return null;
   const sentences = text.match(/[^.!?]+[.!?]+/g)?.map((s) => s.trim()).filter(Boolean) ?? [text];
-  if (sentences.length <= 1 || !usingAudio || duration <= 0) {
-    return sentences[0] ?? text;
+  const sWords = sentences.map((s) => s.split(/\s+/).filter(Boolean));
+  const sWeights = sWords.map((ws) => ws.reduce((acc, w) => acc + wordWeight(w), 0) || 1);
+  const totalWeight = sWeights.reduce((a, b) => a + b, 0) || 1;
+
+  // Estimate duration for speech fallback (~14.5 chars/sec)
+  const estDur = usingAudio && duration > 0 ? Math.max(1.5, duration - 1.65) : Math.max(4, text.length / 14.5);
+  const frac = Math.min(0.9999, Math.max(0, liveTime / estDur));
+  const targetW = frac * totalWeight;
+
+  let accS = 0;
+  for (let si = 0; si < sWords.length; si++) {
+    const sw = sWeights[si];
+    if (targetW <= accS + sw || si === sWords.length - 1) {
+      const localW = targetW - accS;
+      const ws = sWords[si];
+      let accW = 0;
+      let activeIdx = ws.length - 1;
+      for (let wi = 0; wi < ws.length; wi++) {
+        accW += wordWeight(ws[wi]);
+        if (localW <= accW) {
+          activeIdx = wi;
+          break;
+        }
+      }
+      return { words: ws, activeWordIdx: activeIdx };
+    }
+    accS += sw;
   }
-  const speechDur = Math.max(1.5, duration - 1.6);
-  const frac = Math.min(0.999, Math.max(0, currentTime / speechDur));
-  const totalChars = sentences.reduce((acc, s) => acc + s.length, 0) || 1;
-  let acc = 0;
-  for (let i = 0; i < sentences.length; i++) {
-    acc += sentences[i].length / totalChars;
-    if (frac <= acc) return sentences[i];
-  }
-  return sentences[sentences.length - 1];
+  return { words: sWords[0] ?? [text], activeWordIdx: 0 };
 }
 
 /* ---------- Auto-Guided Grand Solar System Tour Controls ---------- */
@@ -214,9 +249,32 @@ export function VoiceNarrator() {
     stopNarration();
   }, []);
 
-  const subtitle = useMemo(
-    () => getSyncedSentence(activeText, currentTime, duration, usingAudio),
-    [activeText, currentTime, duration, usingAudio],
+  const [liveTime, setLiveTime] = useState(0);
+  const speechStartRef = useRef<number>(0);
+
+  useEffect(() => {
+    speechStartRef.current = performance.now();
+    setLiveTime(0);
+  }, [activeText]);
+
+  useEffect(() => {
+    if (!speaking || paused || !subtitlesEnabled) return;
+    let raf = 0;
+    const tick = () => {
+      if (usingAudio) {
+        setLiveTime(getLivePlaybackTime());
+      } else {
+        setLiveTime((performance.now() - speechStartRef.current) / 1000);
+      }
+      raf = window.requestAnimationFrame(tick);
+    };
+    raf = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(raf);
+  }, [speaking, paused, subtitlesEnabled, usingAudio]);
+
+  const caption = useMemo(
+    () => getSyncedCaption(activeText, usingAudio ? (liveTime || currentTime) : liveTime, duration, usingAudio),
+    [activeText, liveTime, currentTime, duration, usingAudio],
   );
 
   const showPill = (speaking || paused) && Boolean(activeLabel);
@@ -343,18 +401,32 @@ export function VoiceNarrator() {
         )}
       </div>
 
-      {/* Synchronized Sci-Fi Subtitles HUD bar */}
-      {showPill && subtitlesEnabled && subtitle && (
+      {/* Synchronized Sci-Fi Subtitles HUD bar (positioned cleanly above bottom time bar) */}
+      {showPill && subtitlesEnabled && caption && (
         <div
           aria-live="off"
-          className="pointer-events-none fixed bottom-[86px] left-1/2 z-30 w-[min(640px,calc(100vw-32px))] -translate-x-1/2 border border-sky-300/25 border-t-sky-300/60 bg-black/75 px-4 py-2.5 text-center backdrop-blur-md shadow-[0_0_24px_rgba(0,0,0,0.65)]"
+          className="pointer-events-none fixed bottom-[148px] left-1/2 z-30 w-[min(660px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden border border-sky-300/20 bg-black/72 px-5 py-3 text-center backdrop-blur-xl shadow-[0_12px_36px_rgba(0,0,0,0.65)] sm:bottom-[162px]"
         >
-          <div className="mb-1 flex items-center justify-center gap-2 font-mono text-[0.55rem] uppercase tracking-[0.26em] text-sky-300/75">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-300/75 to-transparent" />
+          <div className="mb-1.5 flex items-center justify-center gap-2 font-mono text-[0.5625rem] uppercase tracking-[0.3em] text-sky-300/80">
             <span>SOL AI · {activeLabel}</span>
             {paused && <span className="text-amber-200/90">· PAUSED</span>}
           </div>
-          <p className="text-[0.8125rem] leading-relaxed tracking-[0.015em] text-white/92 sm:text-[0.875rem]">
-            {subtitle}
+          <p className="font-display text-[1rem] font-light leading-[1.55] tracking-[0.04em] sm:text-[1.125rem]">
+            {caption.words.map((w, idx) => (
+              <span
+                key={idx}
+                className={
+                  idx === caption.activeWordIdx
+                    ? "font-medium text-sky-200 drop-shadow-[0_0_10px_rgba(56,189,248,0.85)] transition-colors duration-100"
+                    : idx < caption.activeWordIdx
+                      ? "text-white/95 transition-colors duration-150"
+                      : "text-white/38 transition-colors duration-150"
+                }
+              >
+                {w}{idx < caption.words.length - 1 ? " " : ""}
+              </span>
+            ))}
           </p>
         </div>
       )}
