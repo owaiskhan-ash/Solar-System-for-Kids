@@ -219,7 +219,7 @@ export const GENESIS_DISK_FRAG = /* glsl */ `
     if (r < 6.0 || r > rMax) discard;
 
     float ang = atan(xz.y, xz.x);
-    float omega = 0.50 / pow(max(r * 0.055, 0.35), 1.5);
+    float omega = 0.50 / pow(max(r * 0.055, 0.35), 1.35);
     float swirlAng = ang - uTime * omega + 3.6 * log(max(r * 0.045, 0.22));
 
     vec2 p1 = vec2(cos(swirlAng), sin(swirlAng)) * (r * 0.044);
@@ -266,11 +266,6 @@ export const GENESIS_DISK_FRAG = /* glsl */ `
     col = mix(col, darkDust, darkLane * (0.48 + 0.28 * frost));
     col *= mix(0.52, 1.42, wisps);
 
-    // Forward scattering brightens near-side grains at grazing angles.
-    vec3 sight = normalize(cameraPosition - vWorldPos);
-    float mu = dot(normalize(vWorldPos), sight);
-    float phaseHG = 0.84 / pow(1.16 - 0.8 * mu, 1.5);
-    col *= mix(1.0, phaseHG, 0.32 * ignite);
     float layerWeight = mix(0.38, 0.16, abs(uLayer));
     float alpha = innerEdge * outerEdge * (0.24 + 0.70 * wisps) * (0.28 + 0.72 * radialFalloff) * gaps * diskPresence * layerWeight;
     if (alpha < 0.005) discard;

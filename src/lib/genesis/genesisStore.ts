@@ -135,7 +135,7 @@ export const GENESIS_CHAPTERS: GenesisChapter[] = [
   {
     index: 8,
     id: "today",
-    t: 0.86,
+    t: 0.84,
     ageGa: 0.0,
     shortLabel: "Today",
     title: "Present Day (SOL)",
@@ -240,7 +240,7 @@ export const useGenesisStore = create<GenesisStore>((set) => ({
   togglePlaying: () => set((s) => ({ playing: !s.playing })),
   autoAdvance: false,
   toggleAutoAdvance: () => set((s) => ({ autoAdvance: !s.autoAdvance })),
-  speed: 0.5,
+  speed: 1,
   setSpeed: (speed) => set({ speed }),
   cameraPreset: "overview",
   cameraNonce: 0,
@@ -255,13 +255,11 @@ export const useGenesisStore = create<GenesisStore>((set) => ({
   setTrackTarget: (trackTarget) =>
     set((s) => ({
       trackTarget,
-      // Returning to free mode resumes the last selected camera preset.
-      cameraNonce: s.cameraNonce + (trackTarget === "free" ? 1 : 0),
       trackNonce: s.trackNonce + 1,
     })),
   showOverlays: false,
   toggleShowOverlays: () => set((s) => ({ showOverlays: !s.showOverlays })),
-  showLabels: false,
+  showLabels: true,
   toggleShowLabels: () => set((s) => ({ showLabels: !s.showLabels })),
   colorGrade: "imax",
   cycleColorGrade: () =>
