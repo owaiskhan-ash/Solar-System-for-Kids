@@ -6,16 +6,13 @@ import { hasExternalAssets } from "@/lib/assets";
  * SOL AI Voice Engine — Studio-mastered futuristic female voice (Kore)
  * with Stereo widening, subtle ping-pong Echo, and Hall reverb FX.
  *
- * Covers 36 voiced objects:
- *  - Sun (1)
- *  - All 8 Planets (Mercury -> Neptune)
- *  - All 10 Moons (Moon, Phobos, Deimos, Io, Europa, Ganymede, Callisto, Titan, Triton, Charon)
- *  - All 11 Telescopes & Satellites (ISS, Hubble, JWST, Kepler, Chandra, Spitzer, Fermi, Roman, SOHO, TESS, WMAP)
- *  - All 6 Deep Space Probes (Voyager 1, Cassini, Juno, New Horizons, Parker, Galileo)
- *
- * Uses a single persistent, gesture-unlocked HTMLAudioElement so 1-second delayed playback
- * works reliably on every browser whether clicked in 3D, from the side menu, or via search.
+ * Covers 36 voiced objects (Sun, 8 Planets, 10 Moons, 11 Telescopes/ISS, 6 Probes).
+ * - Waits 2.0 seconds after selecting an object so the camera finishes flying to it.
+ * - Supports Pause / Resume, Rewind 5 seconds, Scrubbing, and Stop.
+ * - Uses a single persistent gesture-unlocked HTMLAudioElement for reliable side-menu & 3D clicks.
  */
+
+export const DEFAULT_NARRATION_DELAY_MS = 2000;
 
 export interface VoiceEntry {
   label: string;
@@ -251,85 +248,352 @@ export const VOICE_SCRIPTS: Record<string, VoiceEntry> = {
     fallbackText:
       "Deep space telemetry locked on Galileo. The first spacecraft to orbit Jupiter, studying the Jovian system for nearly 8 years and releasing an atmospheric entry probe into its clouds. Galileo discovered strong evidence of Europa's global subsurface saltwater ocean, Ganymede's magnetic field, and Io's relentless silicate volcanism.",
   },
+
+  /* ---------- Comets & Interstellar Visitors ---------- */
+  halley: {
+    label: "Halley's Comet",
+    mp3Url: "/audio/halley.mp3",
+    fallbackText:
+      "Halley's Comet telemetry locked. This famous short-period comet is a dark, peanut-shaped mountain of ice and primordial dust left over from the birth of the solar system, returning to the inner planets roughly every 76 years. As it plunges toward the Sun, solar heat vaporizes its frozen surface into a glowing coma and two sweeping tails: a curved white dust tail and a razor-straight blue ion tail pushed directly away by the solar wind.",
+  },
+  oumuamua: {
+    label: "'Oumuamua",
+    mp3Url: "/audio/oumuamua.mp3",
+    fallbackText:
+      "Interstellar visitor telemetry locked. Oumuamua, meaning scout from afar in Hawaiian, is the first confirmed object ever detected passing through our solar system from another star. Tumbling end over end on a hyperbolic trajectory, this elongated, reddish body sped past the Sun far too fast to be captured by solar gravity, accelerating slightly as it departed back into the darkness of interstellar space.",
+  },
+
+  /* ---------- Deep Space Singularities & Remnants ---------- */
+  "deep:blackhole": {
+    label: "Black Hole · Singularity",
+    mp3Url: "/audio/blackhole.mp3",
+    fallbackText:
+      "Entering deep space singularity telemetry. You are approaching a supermassive black hole, a region of spacetime where gravity is so extreme that not even light can escape beyond the event horizon. Surrounding the dark shadow is a glowing accretion disk of superheated plasma spiraling at relativistic speeds, warped by gravitational lensing so you can see both the front and the back of the disk at once. Near the photon sphere, light itself orbits in unstable rings before plunging inward forever.",
+  },
+  "deep:magnetar": {
+    label: "Magnetar · SGR 1806-20",
+    mp3Url: "/audio/magnetar.mp3",
+    fallbackText:
+      "Deep space alert. Magnetar telemetry locked. A magnetar is an ultra-dense neutron star forged in a supernova, packing more mass than our Sun into a sphere only 20 kilometers wide, with a magnetic field a quadrillion times stronger than Earth's. Twisting magnetic flux tubes stress its solid iron crust until it fractures in violent starquakes, unleashing bursts of X-rays and gamma rays bright enough to outshine an entire galaxy for a fraction of a second.",
+  },
+  "deep:pulsar": {
+    label: "Pulsar · Cosmic Lighthouse",
+    mp3Url: "/audio/pulsar.mp3",
+    fallbackText:
+      "Deep space telemetry acquired. This is a rapidly rotating pulsar, a magnetized neutron star spinning up to hundreds of times every second. Twin beams of intense electromagnetic radiation blast outward from its magnetic poles, sweeping across space like a cosmic lighthouse. Each time a beam flashes past Earth, radio telescopes detect a rhythmic pulse more precise than an atomic clock, while a turbulent wind nebula glows around its light cylinder.",
+  },
 };
 
-function readVoiceEnabled(): boolean {
+export type CalloutKey =
+  | "truescale"
+  | "sightseeing"
+  | "deepspace"
+  | "tour_start"
+  | "tour_complete";
+
+const CALLOUT_URLS: Record<CalloutKey, { mp3: string; text: string }> = {
+  truescale: { mp3: "/audio/callout_truescale.mp3", text: "True scale engaged." },
+  sightseeing: { mp3: "/audio/callout_sightseeing.mp3", text: "Sightseeing scale restored." },
+  deepspace: { mp3: "/audio/callout_deepspace.mp3", text: "Entering deep space telemetry." },
+  tour_start: { mp3: "/audio/callout_tour_start.mp3", text: "Initiating grand solar system tour." },
+  tour_complete: { mp3: "/audio/callout_tour_complete.mp3", text: "Grand tour complete. Returning to free navigation." },
+};
+
+export const TOUR_STOPS = [
+  "sun",
+  "mercury",
+  "venus",
+  "earth",
+  "mars",
+  "jupiter",
+  "saturn",
+  "uranus",
+  "neptune",
+] as const;
+
+function readBoolPref(key: string, defaultVal: boolean): boolean {
   try {
-    const saved = localStorage.getItem("sol.voice");
+    const saved = localStorage.getItem(key);
     if (saved === "0") return false;
+    if (saved === "1") return true;
   } catch {
     /* session only */
   }
-  return true;
+  return defaultVal;
 }
 
 interface VoiceState {
   enabled: boolean;
+  ambientEnabled: boolean;
+  subtitlesEnabled: boolean;
   speaking: boolean;
+  paused: boolean;
   activeLabel: string | null;
+  activeText: string | null;
+  usingAudio: boolean;
+  currentTime: number;
+  duration: number;
+  tourActive: boolean;
+  tourIndex: number;
   setEnabled: (enabled: boolean) => void;
   toggleEnabled: () => void;
+  setAmbientEnabled: (enabled: boolean) => void;
+  toggleAmbient: () => void;
+  toggleSubtitles: () => void;
+  togglePause: () => void;
+  rewind: (seconds?: number) => void;
+  seekTo: (seconds: number) => void;
   stop: () => void;
 }
 
 export const useVoice = create<VoiceState>((set, get) => ({
-  enabled: readVoiceEnabled(),
+  enabled: readBoolPref("sol.voice", true),
+  ambientEnabled: readBoolPref("sol.ambient", true),
+  subtitlesEnabled: readBoolPref("sol.cc", true),
   speaking: false,
+  paused: false,
   activeLabel: null,
+  activeText: null,
+  usingAudio: false,
+  currentTime: 0,
+  duration: 0,
+  tourActive: false,
+  tourIndex: 0,
   setEnabled: (enabled) => {
     try {
       localStorage.setItem("sol.voice", enabled ? "1" : "0");
     } catch {
-      /* session only */
+      /* ignore */
     }
     if (!enabled) stopNarration();
     set({ enabled });
   },
-  toggleEnabled: () => {
-    get().setEnabled(!get().enabled);
+  toggleEnabled: () => get().setEnabled(!get().enabled),
+  setAmbientEnabled: (ambientEnabled) => {
+    try {
+      localStorage.setItem("sol.ambient", ambientEnabled ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+    set({ ambientEnabled });
+    updateAmbientGain();
   },
+  toggleAmbient: () => {
+    unlockVoiceAudio();
+    get().setAmbientEnabled(!get().ambientEnabled);
+  },
+  toggleSubtitles: () => {
+    const next = !get().subtitlesEnabled;
+    try {
+      localStorage.setItem("sol.cc", next ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+    set({ subtitlesEnabled: next });
+  },
+  togglePause: () => togglePauseNarration(),
+  rewind: (seconds = 5) => rewindNarration(seconds),
+  seekTo: (seconds) => seekNarration(seconds),
   stop: () => stopNarration(),
 }));
 
-/* ---------- Persistent Gesture-Unlocked Audio & Web Audio Chime ---------- */
+/* ---------- Web Audio Engine: AnalyserNode Waveform + Ambient Space Ducking ---------- */
 let audioCtx: AudioContext | null = null;
 let sharedAudio: HTMLAudioElement | null = null;
+let calloutAudio: HTMLAudioElement | null = null;
 let audioUnlocked = false;
+let activeMode: "none" | "audio" | "speech" = "none";
+
+let analyser: AnalyserNode | null = null;
+let mediaSourceConnected = false;
+let freqBuf: Uint8Array | null = null;
+
+// Procedural spacecraft bridge ambient drone (auto-ducks when Kore speaks)
+let ambientGain: GainNode | null = null;
+let ambientStarted = false;
+let calloutPlaying = false;
+const AMBIENT_FULL = 0.042;
+const AMBIENT_DUCKED = 0.011;
+
+function ensureAudioCtx(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  } catch {
+    return null;
+  }
+}
+
+function ensureAmbientBed() {
+  if (ambientStarted) return;
+  const ctx = ensureAudioCtx();
+  if (!ctx) return;
+  try {
+    ambientStarted = true;
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.0001, ctx.currentTime);
+    master.connect(ctx.destination);
+    ambientGain = master;
+
+    // Warm lowpass filter for silky spacecraft bridge hum
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(170, ctx.currentTime);
+    lp.Q.setValueAtTime(0.9, ctx.currentTime);
+    lp.connect(master);
+
+    // Subtle breathing LFO modulating filter cutoff
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.type = "sine";
+    lfo.frequency.setValueAtTime(0.075, ctx.currentTime);
+    lfoGain.gain.setValueAtTime(38, ctx.currentTime);
+    lfo.connect(lfoGain);
+    lfoGain.connect(lp.frequency);
+    lfo.start();
+
+    // Two softly detuned deep space oscillators (A1 + E2 fifth)
+    const freqs = [55.0, 82.41, 110.25];
+    const types: OscillatorType[] = ["sine", "triangle", "sine"];
+    const gains = [0.55, 0.24, 0.16];
+    freqs.forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = types[i];
+      osc.frequency.setValueAtTime(f, ctx.currentTime);
+      g.gain.setValueAtTime(gains[i], ctx.currentTime);
+      osc.connect(g);
+      g.connect(lp);
+      osc.start();
+    });
+
+    updateAmbientGain();
+  } catch {
+    ambientStarted = false;
+  }
+}
+
+export function updateAmbientGain() {
+  if (!ambientGain || !audioCtx) return;
+  const st = useVoice.getState();
+  const now = audioCtx.currentTime;
+  const target = !st.ambientEnabled
+    ? 0.0001
+    : st.speaking || calloutPlaying
+      ? AMBIENT_DUCKED
+      : AMBIENT_FULL;
+  const ramp = st.speaking || calloutPlaying ? 0.35 : 0.9;
+  try {
+    ambientGain.gain.cancelScheduledValues(now);
+    ambientGain.gain.setValueAtTime(Math.max(0.0001, ambientGain.gain.value), now);
+    ambientGain.gain.linearRampToValueAtTime(target, now + ramp);
+  } catch {
+    /* ignore */
+  }
+}
+
+function connectAnalyser(audio: HTMLAudioElement) {
+  if (mediaSourceConnected) return;
+  const ctx = ensureAudioCtx();
+  if (!ctx) return;
+  try {
+    const src = ctx.createMediaElementSource(audio);
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 64;
+    analyser.smoothingTimeConstant = 0.74;
+    freqBuf = new Uint8Array(analyser.frequencyBinCount);
+    src.connect(analyser);
+    analyser.connect(ctx.destination);
+    mediaSourceConnected = true;
+  } catch {
+    /* fallback to animated waveform if browser restricts MediaElementSource */
+  }
+}
+
+/**
+ * Returns live normalized [0..1] frequency bar heights for the SOL AI waveform visualizer.
+ */
+export function getVoiceWaveformBins(barCount = 12): number[] {
+  const out = new Array<number>(barCount).fill(0.14);
+  const st = useVoice.getState();
+  if (!st.speaking || st.paused) return out;
+
+  if (analyser && freqBuf && activeMode === "audio") {
+    analyser.getByteFrequencyData(freqBuf as Uint8Array<ArrayBuffer>);
+    let sum = 0;
+    for (let i = 1; i < Math.min(22, freqBuf.length); i++) sum += freqBuf[i];
+    if (sum > 8) {
+      // Map voice vocal bins (1..20) cleanly across barCount
+      for (let b = 0; b < barCount; b++) {
+        const idx = 1 + Math.floor((b / barCount) * 18);
+        const v = (freqBuf[idx] || 0) / 255;
+        out[b] = Math.min(1, Math.max(0.14, Math.pow(v, 0.82) * 1.15));
+      }
+      return out;
+    }
+  }
+
+  // Smooth organic fallback (when SpeechSynthesis is active or audio element not yet routed)
+  const t = performance.now() * 0.0065;
+  for (let b = 0; b < barCount; b++) {
+    const wave =
+      0.42 +
+      0.32 * Math.sin(t + b * 0.75) +
+      0.22 * Math.cos(t * 1.7 - b * 1.15);
+    out[b] = Math.min(1, Math.max(0.16, wave));
+  }
+  return out;
+}
 
 function getSharedAudio(): HTMLAudioElement {
   if (!sharedAudio) {
     sharedAudio = new Audio();
     sharedAudio.preload = "auto";
+    sharedAudio.addEventListener("timeupdate", () => {
+      if (activeMode !== "audio" || !sharedAudio) return;
+      useVoice.setState({
+        currentTime: sharedAudio.currentTime || 0,
+        duration: Number.isFinite(sharedAudio.duration) ? sharedAudio.duration : 0,
+      });
+    });
+    sharedAudio.addEventListener("loadedmetadata", () => {
+      if (activeMode !== "audio" || !sharedAudio) return;
+      useVoice.setState({
+        duration: Number.isFinite(sharedAudio.duration) ? sharedAudio.duration : 0,
+      });
+    });
   }
   return sharedAudio;
 }
 
-/**
- * Unlock Web Audio & persistent HTMLAudioElement synchronously inside a user click/tap
- * so 1-second delayed playback after clicking the side menu or 3D scene is never blocked.
- */
+function getCalloutAudio(): HTMLAudioElement {
+  if (!calloutAudio) {
+    calloutAudio = new Audio();
+    calloutAudio.preload = "auto";
+  }
+  return calloutAudio;
+}
+
 export function unlockVoiceAudio() {
   if (typeof window === "undefined") return;
-  try {
-    const Ctx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (Ctx) {
-      if (!audioCtx) audioCtx = new Ctx();
-      if (audioCtx.state === "suspended") {
-        audioCtx.resume().catch(() => {});
-      }
-    }
-  } catch {
-    /* ignore */
-  }
+  ensureAudioCtx();
+  ensureAmbientBed();
 
   if (!audioUnlocked) {
     audioUnlocked = true;
+    const silence = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
     try {
       const a = getSharedAudio();
-      // Tiny silent WAV data URI primes autoplay permission without audible sound
-      a.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+      connectAnalyser(a);
+      a.src = silence;
       a.volume = 0.001;
       const p = a.play();
       if (p) {
@@ -344,6 +608,21 @@ export function unlockVoiceAudio() {
     } catch {
       audioUnlocked = false;
     }
+    try {
+      const c = getCalloutAudio();
+      c.src = silence;
+      c.volume = 0.001;
+      const pc = c.play();
+      if (pc) {
+        pc.then(() => {
+          c.pause();
+          c.currentTime = 0;
+          c.volume = 0.92;
+        }).catch(() => {});
+      }
+    } catch {
+      /* ignore */
+    }
   }
 }
 
@@ -353,27 +632,20 @@ if (typeof window !== "undefined") {
 }
 
 function playFuturisticChime() {
+  const ctx = ensureAudioCtx();
+  if (!ctx) return;
   try {
-    const Ctx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return;
-    if (!audioCtx) audioCtx = new Ctx();
-    if (audioCtx.state === "suspended") {
-      audioCtx.resume().catch(() => {});
-    }
-
-    const now = audioCtx.currentTime;
-    const master = audioCtx.createGain();
+    const now = ctx.currentTime;
+    const master = ctx.createGain();
     master.gain.setValueAtTime(0.0001, now);
     master.gain.exponentialRampToValueAtTime(0.048, now + 0.025);
     master.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
-    master.connect(audioCtx.destination);
+    master.connect(ctx.destination);
 
     const freqs = [880, 1318.5];
     freqs.forEach((f, idx) => {
-      const osc = audioCtx!.createOscillator();
-      const g = audioCtx!.createGain();
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
       osc.type = "sine";
       osc.frequency.setValueAtTime(f, now + idx * 0.07);
       g.gain.setValueAtTime(idx === 0 ? 0.7 : 0.55, now + idx * 0.07);
@@ -387,7 +659,47 @@ function playFuturisticChime() {
   }
 }
 
-/* ---------- Locked Female SpeechSynthesis Fallback (offline single-file preview) ---------- */
+/**
+ * Play a short futuristic bridge callout stinger (e.g. "True scale engaged.").
+ * Non-blocking: plays on a dedicated channel and briefly ducks the ambient space hum.
+ */
+export function playCallout(key: CalloutKey) {
+  if (!useVoice.getState().enabled) return;
+  unlockVoiceAudio();
+  const info = CALLOUT_URLS[key];
+  if (!info) return;
+
+  const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+  const url = `${base}${info.mp3}`;
+
+  hasExternalAssets(`${base}/audio/sun.mp3`).then((hosted) => {
+    if (!useVoice.getState().enabled) return;
+    if (!hosted) {
+      // Offline preview: subtle chime only so we don't collide with SpeechSynthesis
+      playFuturisticChime();
+      return;
+    }
+    const c = getCalloutAudio();
+    c.onended = () => {
+      calloutPlaying = false;
+      updateAmbientGain();
+    };
+    c.onerror = () => {
+      calloutPlaying = false;
+      updateAmbientGain();
+    };
+    c.volume = 0.92;
+    c.src = url;
+    calloutPlaying = true;
+    updateAmbientGain();
+    c.play().catch(() => {
+      calloutPlaying = false;
+      updateAmbientGain();
+    });
+  });
+}
+
+/* ---------- Locked Female SpeechSynthesis Fallback ---------- */
 const PREFERRED_FEMALE = [
   "google uk english female",
   "microsoft aria online",
@@ -423,12 +735,17 @@ function getFallbackFemaleVoice(): SpeechSynthesisVoice | null {
   return en ?? null;
 }
 
-/* ---------- Playback, 1-Second Delay & Deduplication ---------- */
+/* ---------- Playback, Pause/Resume, Rewind -5s, Tour Listener & 2-Second Camera Delay ---------- */
 let pendingTimer: number | null = null;
 let chimeOffsetTimer: number | null = null;
 let playSeq = 0;
 let lastTriggeredId: string | null = null;
 let lastTriggeredAt = 0;
+let onNaturalFinishCb: (() => void) | null = null;
+
+export function setOnNarrationComplete(cb: (() => void) | null) {
+  onNaturalFinishCb = cb;
+}
 
 function clearTimers() {
   if (pendingTimer !== null) {
@@ -448,6 +765,7 @@ function clearTimers() {
 export function stopNarration() {
   playSeq++;
   clearTimers();
+  activeMode = "none";
   if (sharedAudio) {
     try {
       sharedAudio.onended = null;
@@ -465,15 +783,81 @@ export function stopNarration() {
       /* ignore */
     }
   }
-  if (useVoice.getState().speaking || useVoice.getState().activeLabel) {
-    useVoice.setState({ speaking: false, activeLabel: null });
+  const st = useVoice.getState();
+  if (st.speaking || st.paused || st.activeLabel || st.activeText) {
+    useVoice.setState({
+      speaking: false,
+      paused: false,
+      activeLabel: null,
+      activeText: null,
+      usingAudio: false,
+      currentTime: 0,
+      duration: 0,
+    });
+  }
+  updateAmbientGain();
+}
+
+export function togglePauseNarration() {
+  const st = useVoice.getState();
+  if (!st.speaking && !st.paused) return;
+
+  if (activeMode === "audio" && sharedAudio) {
+    if (sharedAudio.paused) {
+      sharedAudio.play().catch(() => {});
+      useVoice.setState({ speaking: true, paused: false });
+    } else {
+      sharedAudio.pause();
+      useVoice.setState({ speaking: false, paused: true });
+    }
+    updateAmbientGain();
+    return;
+  }
+
+  if (activeMode === "speech" && typeof window !== "undefined" && "speechSynthesis" in window) {
+    const synth = window.speechSynthesis;
+    if (st.paused) {
+      try {
+        synth.resume();
+      } catch {
+        /* ignore */
+      }
+      useVoice.setState({ speaking: true, paused: false });
+    } else {
+      try {
+        synth.pause();
+      } catch {
+        /* ignore */
+      }
+      useVoice.setState({ speaking: false, paused: true });
+    }
+    updateAmbientGain();
+  }
+}
+
+export function rewindNarration(seconds = 5) {
+  if (activeMode === "audio" && sharedAudio) {
+    const next = Math.max(0, (sharedAudio.currentTime || 0) - seconds);
+    sharedAudio.currentTime = next;
+    useVoice.setState({ currentTime: next });
+  }
+}
+
+export function seekNarration(seconds: number) {
+  if (activeMode === "audio" && sharedAudio) {
+    const dur = Number.isFinite(sharedAudio.duration) ? sharedAudio.duration : 0;
+    const clamped = Math.max(0, dur > 0 ? Math.min(dur, seconds) : seconds);
+    sharedAudio.currentTime = clamped;
+    useVoice.setState({ currentTime: clamped });
   }
 }
 
 function speakFallback(entry: VoiceEntry, seq: number) {
   if (seq !== playSeq || !useVoice.getState().enabled) return;
   if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-    useVoice.setState({ speaking: false, activeLabel: null });
+    activeMode = "none";
+    useVoice.setState({ speaking: false, paused: false, activeLabel: null, activeText: null, usingAudio: false });
+    updateAmbientGain();
     return;
   }
   const synth = window.speechSynthesis;
@@ -482,6 +866,7 @@ function speakFallback(entry: VoiceEntry, seq: number) {
   } catch {
     /* ignore */
   }
+  activeMode = "speech";
   const utter = new SpeechSynthesisUtterance(entry.fallbackText);
   const v = getFallbackFemaleVoice();
   if (v) {
@@ -493,17 +878,34 @@ function speakFallback(entry: VoiceEntry, seq: number) {
   utter.rate = 0.96;
   utter.pitch = 1.06;
   utter.volume = 0.96;
-  const finish = () => {
+  const finish = (natural: boolean) => {
     if (seq !== playSeq) return;
     clearTimers();
-    useVoice.setState({ speaking: false, activeLabel: null });
+    activeMode = "none";
+    useVoice.setState({ speaking: false, paused: false, activeLabel: null, activeText: null, usingAudio: false });
+    updateAmbientGain();
+    if (natural && onNaturalFinishCb) onNaturalFinishCb();
   };
-  utter.onend = finish;
-  utter.onerror = finish;
-  useVoice.setState({ speaking: true, activeLabel: entry.label });
+  utter.onend = () => finish(true);
+  utter.onerror = () => finish(false);
+  useVoice.setState({
+    speaking: true,
+    paused: false,
+    activeLabel: entry.label,
+    activeText: entry.fallbackText,
+    usingAudio: false,
+    currentTime: 0,
+    duration: 0,
+  });
+  updateAmbientGain();
   synth.speak(utter);
   fallbackKeepalive = window.setInterval(() => {
-    if (seq !== playSeq || !synth.speaking) {
+    if (seq !== playSeq) {
+      clearTimers();
+      return;
+    }
+    if (useVoice.getState().paused) return;
+    if (!synth.speaking) {
       clearTimers();
       return;
     }
@@ -519,16 +921,19 @@ function speakFallback(entry: VoiceEntry, seq: number) {
  * Explicitly trigger narration from a side-menu or search click (unlocks audio synchronously
  * and works even when re-clicking an already-focused object).
  */
-export function triggerFocusNarration(focusId: string | null, delayMs = 1000) {
+export function triggerFocusNarration(focusId: string | null, delayMs = DEFAULT_NARRATION_DELAY_MS) {
   unlockVoiceAudio();
   lastTriggeredId = focusId;
   lastTriggeredAt = performance.now();
   scheduleFocusNarration(focusId, delayMs, true);
 }
 
-export function scheduleFocusNarration(focusId: string | null, delayMs = 1000, explicit = false) {
-  // Avoid double-firing when an explicit side-menu click is followed immediately by useEffect([focus])
-  if (!explicit && focusId && focusId === lastTriggeredId && performance.now() - lastTriggeredAt < 250) {
+export function scheduleFocusNarration(
+  focusId: string | null,
+  delayMs = DEFAULT_NARRATION_DELAY_MS,
+  explicit = false,
+) {
+  if (!explicit && focusId && focusId === lastTriggeredId && performance.now() - lastTriggeredAt < 300) {
     return;
   }
 
@@ -541,6 +946,7 @@ export function scheduleFocusNarration(focusId: string | null, delayMs = 1000, e
 
   const seq = ++playSeq;
 
+  // Wait 2.0 seconds so the 3D camera finishes flying to the selected world before voice starts
   pendingTimer = window.setTimeout(() => {
     pendingTimer = null;
     if (seq !== playSeq || !useVoice.getState().enabled) return;
@@ -558,6 +964,7 @@ export function scheduleFocusNarration(focusId: string | null, delayMs = 1000, e
         if (seq !== playSeq || !useVoice.getState().enabled) return;
 
         const audio = getSharedAudio();
+        connectAnalyser(audio);
         audio.volume = 0.96;
 
         const candidates: string[] = [];
@@ -576,7 +983,18 @@ export function scheduleFocusNarration(focusId: string | null, delayMs = 1000, e
           if (seq !== playSeq) return;
           audio.onended = null;
           audio.onerror = null;
-          useVoice.setState({ speaking: false, activeLabel: null });
+          activeMode = "none";
+          useVoice.setState({
+            speaking: false,
+            paused: false,
+            activeLabel: null,
+            activeText: null,
+            usingAudio: false,
+            currentTime: 0,
+            duration: 0,
+          });
+          updateAmbientGain();
+          if (onNaturalFinishCb) onNaturalFinishCb();
         };
 
         const tryNext = () => {
@@ -595,10 +1013,20 @@ export function scheduleFocusNarration(focusId: string | null, delayMs = 1000, e
             audio.onerror = null;
             tryNext();
           };
+          activeMode = "audio";
           audio.onended = finish;
           audio.onerror = onFail;
           audio.src = src;
-          useVoice.setState({ speaking: true, activeLabel: entry.label });
+          useVoice.setState({
+            speaking: true,
+            paused: false,
+            activeLabel: entry.label,
+            activeText: entry.fallbackText,
+            usingAudio: true,
+            currentTime: 0,
+            duration: 0,
+          });
+          updateAmbientGain();
           audio.play().catch(onFail);
         };
 
