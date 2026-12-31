@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 
 export type DiagramKind =
   | "solar_spectral"
@@ -8,6 +8,36 @@ export type DiagramKind =
   | "solar_granulation"
   | "solar_corona_loops"
   | "light_beam"
+  | "mercury_size"
+  | "mercury_orbit"
+  | "mercury_exosphere"
+  | "mercury_iron_core"
+  | "mercury_day_year"
+  | "venus_twin_size"
+  | "venus_pressure"
+  | "venus_melt_lead"
+  | "venus_retrograde"
+  | "earth_goldilocks"
+  | "earth_biosphere"
+  | "earth_oceans"
+  | "earth_atmosphere"
+  | "earth_orbit_365"
+  | "moon_distance"
+  | "moon_tidal_lock"
+  | "moon_tilt_lock"
+  | "moon_apollo"
+  | "mars_rust_dust"
+  | "mars_canyon"
+  | "mars_riverbeds"
+  | "mars_ancient_past"
+  | "jupiter_size"
+  | "jupiter_mass"
+  | "jupiter_spin"
+  | "jupiter_metallic_h"
+  | "saturn_razor_thin"
+  | "saturn_ice_particles"
+  | "saturn_float_water"
+  | "saturn_hexagon"
   | "temp_swing"
   | "greenhouse"
   | "magnetosphere"
@@ -109,35 +139,353 @@ export const VOICE_VISUAL_CUES: Record<string, VisualCue[]> = {
       diagram: "light_beam",
     },
   ],
+  // 6 bespoke, phrase-synced Mercury flashcards covering every clause of Kore's narration
   mercury: [
-    { at: 0.05, until: 0.34, tag: "INNERMOST ORBIT", stat: "58M km", title: "Closest to the Sun", detail: "Smallest planet in the Solar System", accent: "#b8b0a8", diagram: "orbit_earth" },
-    { at: 0.35, until: 0.69, tag: "EXTREME SWING", stat: "+430° / -180°C", title: "No Atmosphere Shield", detail: "610°C swing between day and night", accent: "#ff9b54", diagram: "temp_swing" },
-    { at: 0.70, until: 1.00, tag: "3:2 RESONANCE", stat: "176d Day", title: "Day Longer Than Year", detail: "Solar day is twice its 88-day orbit", accent: "#cbd5e1", diagram: "axial_tilt" },
+    {
+      at: 0.0,
+      until: 0.246,
+      tag: "INNERMOST PLANET",
+      stat: "4,879 km Ø",
+      title: "Smallest Planet in Sol",
+      detail: "Only 38% the width of Earth — barely larger than our Moon",
+      accent: "#c8bfb6",
+      diagram: "mercury_size",
+    },
+    {
+      at: 0.246,
+      until: 0.379,
+      tag: "SOLAR PROXIMITY",
+      stat: "58M km",
+      title: "Hugging the Blazing Sun",
+      detail: "0.39 AU out — Sun appears 3× wider & 7× brighter than on Earth",
+      accent: "#ffb36b",
+      diagram: "mercury_orbit",
+    },
+    {
+      at: 0.379,
+      until: 0.494,
+      tag: "NO ATMOSPHERE",
+      stat: "Zero Air",
+      title: "Heat Escapes to Space",
+      detail: "No insulating air blanket — solar wind strips away its exosphere",
+      accent: "#94a3b8",
+      diagram: "mercury_exosphere",
+    },
+    {
+      at: 0.494,
+      until: 0.589,
+      tag: "METALLIC INTERIOR",
+      stat: "85% Iron Core",
+      title: "Heavily Cratered Iron World",
+      detail: "A giant iron core wrapped inside a thin, impact-scarred crust",
+      accent: "#d6a77a",
+      diagram: "mercury_iron_core",
+    },
+    {
+      at: 0.589,
+      until: 0.779,
+      tag: "THERMAL EXTREMES",
+      stat: "+430° / −180 °C",
+      title: "610 °C Day–Night Swing",
+      detail: "Scorching daylight bakes rock while shadow plunges into deep freeze",
+      accent: "#ff9b54",
+      diagram: "temp_swing",
+    },
+    {
+      at: 0.779,
+      until: 1.0,
+      tag: "3:2 SPIN-ORBIT LOCK",
+      stat: "176d Day",
+      title: "Day Twice as Long as Year",
+      detail: "One sunrise-to-sunrise takes 176 Earth days — two full 88-day years",
+      accent: "#cbd5e1",
+      diagram: "mercury_day_year",
+    },
   ],
+  // 5 bespoke, phrase-synced Venus flashcards
   venus: [
-    { at: 0.05, until: 0.36, tag: "RUNAWAY GREENHOUSE", stat: "Hottest World", title: "Earth's Twin Gone Wild", detail: "Dense CO₂ clouds trap solar heat", accent: "#f5c77e", diagram: "greenhouse" },
-    { at: 0.37, until: 0.70, tag: "SURFACE HEAT", stat: "465 °C", title: "Melts Lead on Contact", detail: "Crushing CO₂ + sulfuric acid blanket", accent: "#ff8c42", diagram: "temp_swing" },
-    { at: 0.71, until: 1.00, tag: "RETROGRADE SPIN", stat: "Backward", title: "Sun Rises in the West", detail: "Rotates opposite almost every planet", accent: "#fde68a", diagram: "axial_tilt" },
+    {
+      at: 0.0,
+      until: 0.193,
+      tag: "EARTH'S TWIN",
+      stat: "95% Earth Size",
+      title: "Nearly Identical Diameter",
+      detail: "12,104 km wide — almost a mirror twin to Earth in size & gravity",
+      accent: "#f5d08a",
+      diagram: "venus_twin_size",
+    },
+    {
+      at: 0.193,
+      until: 0.425,
+      tag: "RUNAWAY GREENHOUSE",
+      stat: "Hottest World",
+      title: "Trapped Solar Furnace",
+      detail: "Hotter than Mercury despite orbiting nearly twice as far from Sol",
+      accent: "#f5b864",
+      diagram: "greenhouse",
+    },
+    {
+      at: 0.425,
+      until: 0.59,
+      tag: "CRUSHING ATMOSPHERE",
+      stat: "92× Earth Air",
+      title: "CO₂ & Sulfuric Acid Clouds",
+      detail: "Surface pressure equals being 900 meters deep under Earth's ocean",
+      accent: "#eab308",
+      diagram: "venus_pressure",
+    },
+    {
+      at: 0.59,
+      until: 0.736,
+      tag: "SURFACE HEAT",
+      stat: "465 °C",
+      title: "Hot Enough to Melt Lead",
+      detail: "Lead melts at 327 °C — Venus stays scorching hot day & night",
+      accent: "#ff8c42",
+      diagram: "venus_melt_lead",
+    },
+    {
+      at: 0.736,
+      until: 1.0,
+      tag: "RETROGRADE SPIN",
+      stat: "Backward Spin",
+      title: "Sun Rises in the West",
+      detail: "Spins clockwise on its axis — opposite almost every other planet",
+      accent: "#fde68a",
+      diagram: "venus_retrograde",
+    },
   ],
+  // 6 bespoke, phrase-synced Earth flashcards
   earth: [
-    { at: 0.05, until: 0.33, tag: "HABITABLE ZONE", stat: "71% Water", title: "Ocean World of Life", detail: "Only known harbor of life in the cosmos", accent: "#4fa8ff", diagram: "orbit_earth" },
-    { at: 0.34, until: 0.68, tag: "MAGNETOSPHERE", stat: "Solar Shield", title: "Deflects Solar Wind", detail: "Protects our atmosphere from stripping", accent: "#38bdf8", diagram: "magnetosphere" },
-    { at: 0.69, until: 1.00, tag: "LUNAR STABILIZER", stat: "365.25 d", title: "Steady Axial Tilt", detail: "Our large Moon keeps climate stable", accent: "#93c5fd", diagram: "tides" },
+    {
+      at: 0.0,
+      until: 0.194,
+      tag: "GOLDILOCKS ZONE",
+      stat: "3rd Planet · 1 AU",
+      title: "Right Distance for Water",
+      detail: "150M km from the Sun — not too hot, not too cold for liquid oceans",
+      accent: "#34d399",
+      diagram: "earth_goldilocks",
+    },
+    {
+      at: 0.194,
+      until: 0.322,
+      tag: "LIVING BIOSPHERE",
+      stat: "8.7M+ Species",
+      title: "Only Known Harbor of Life",
+      detail: "Thriving oceans, forests, and breathable air sustain life across Earth",
+      accent: "#4ade80",
+      diagram: "earth_biosphere",
+    },
+    {
+      at: 0.322,
+      until: 0.466,
+      tag: "OCEAN WORLD",
+      stat: "71% Water",
+      title: "Dynamic Ocean Crust",
+      detail: "Vast liquid oceans regulate climate across shifting tectonic plates",
+      accent: "#38bdf8",
+      diagram: "earth_oceans",
+    },
+    {
+      at: 0.466,
+      until: 0.596,
+      tag: "BREATHABLE SKY",
+      stat: "78% N₂ · 21% O₂",
+      title: "Protective Air Shield",
+      detail: "Ozone blocks harsh UV rays and burns up incoming meteoroids",
+      accent: "#60a5fa",
+      diagram: "earth_atmosphere",
+    },
+    {
+      at: 0.596,
+      until: 0.753,
+      tag: "MAGNETOSPHERE",
+      stat: "Solar Shield",
+      title: "Deflects Charged Solar Wind",
+      detail: "Molten iron dynamo generates magnetic lines guarding our atmosphere",
+      accent: "#38bdf8",
+      diagram: "magnetosphere",
+    },
+    {
+      at: 0.753,
+      until: 1.0,
+      tag: "LUNAR STABILIZER",
+      stat: "365.25 Days",
+      title: "Moon-Stabilized Solar Orbit",
+      detail: "Our large Moon anchors Earth's 23.4° tilt for steady, gentle seasons",
+      accent: "#93c5fd",
+      diagram: "earth_orbit_365",
+    },
   ],
+  // 5 bespoke, phrase-synced Mars flashcards
   mars: [
-    { at: 0.05, until: 0.38, tag: "OLYMPUS MONS", stat: "21.9 km High", title: "Tallest Volcano", detail: "Nearly 3× the height of Mount Everest", accent: "#e86a42", diagram: "volcano_scale" },
-    { at: 0.39, until: 0.68, tag: "VALLES MARINERIS", stat: "4,000 km", title: "Grand Canyon of Mars", detail: "Stretches across an entire continent", accent: "#f08c5c", diagram: "volcano_scale" },
-    { at: 0.69, until: 1.00, tag: "ANCIENT WATER", stat: "Ice Caps", title: "Warmer, Wetter Past", detail: "Dry riverbeds preserve ancient flows", accent: "#7dd3fc", diagram: "temp_swing" },
+    {
+      at: 0.0,
+      until: 0.316,
+      tag: "THE RED PLANET",
+      stat: "Fe₂O₃ Rust Dust",
+      title: "Iron-Oxide Basalt Plains",
+      detail: "Fine oxidized iron dust blankets vast volcanic plains in rust red",
+      accent: "#e86a42",
+      diagram: "mars_rust_dust",
+    },
+    {
+      at: 0.316,
+      until: 0.503,
+      tag: "OLYMPUS MONS",
+      stat: "21.9 km High",
+      title: "Tallest Volcano in Sol",
+      detail: "Nearly 3× the height of Mount Everest and as wide as France",
+      accent: "#f97316",
+      diagram: "volcano_scale",
+    },
+    {
+      at: 0.503,
+      until: 0.693,
+      tag: "VALLES MARINERIS",
+      stat: "4,000 km Long",
+      title: "Grand Canyon of Mars",
+      detail: "7 km deep — spans the width of an entire continent",
+      accent: "#f08c5c",
+      diagram: "mars_canyon",
+    },
+    {
+      at: 0.693,
+      until: 0.848,
+      tag: "ANCIENT WATER",
+      stat: "Dry Rivers · Ice",
+      title: "Carved Channels & Ice Caps",
+      detail: "Winding dry river deltas and frozen polar caps lock ancient water",
+      accent: "#7dd3fc",
+      diagram: "mars_riverbeds",
+    },
+    {
+      at: 0.848,
+      until: 1.0,
+      tag: "WETTER PAST",
+      stat: "~3.8B Yrs Ago",
+      title: "Once Warm & Ocean-Rich",
+      detail: "A thicker early atmosphere once sustained lakes, rivers, and rain",
+      accent: "#60a5fa",
+      diagram: "mars_ancient_past",
+    },
   ],
+  // 6 bespoke, phrase-synced Jupiter flashcards
   jupiter: [
-    { at: 0.05, until: 0.31, tag: "GAS GIANT KING", stat: "10 hr Day", title: "Fastest Planetary Spin", detail: "More massive than all other planets combined", accent: "#e0a96d", diagram: "supersonic_wind" },
-    { at: 0.32, until: 0.64, tag: "GREAT RED SPOT", stat: "> 1.3× Earth", title: "Centuries-Old Storm", detail: "Anticyclonic super-vortex wider than Earth", accent: "#e06d53", diagram: "storm_spot" },
-    { at: 0.65, until: 1.00, tag: "METALLIC HYDROGEN", stat: "Strongest Field", title: "Liquid Metal Dynamo", detail: "Crushing pressure powers a giant magnetosphere", accent: "#7dd3fc", diagram: "magnetosphere" },
+    {
+      at: 0.0,
+      until: 0.177,
+      tag: "KING OF PLANETS",
+      stat: "11× Earth Width",
+      title: "Largest Planet in Sol",
+      detail: "Over 1,300 Earths could fit inside Jupiter's colossal volume",
+      accent: "#e0a96d",
+      diagram: "jupiter_size",
+    },
+    {
+      at: 0.177,
+      until: 0.28,
+      tag: "MASS DOMINANCE",
+      stat: "2.5× All Others",
+      title: "Heavier Than Every Planet",
+      detail: "More massive than all 7 other Solar System planets combined",
+      accent: "#f5c284",
+      diagram: "jupiter_mass",
+    },
+    {
+      at: 0.28,
+      until: 0.362,
+      tag: "FASTEST SPIN",
+      stat: "9 hr 55 min",
+      title: "Rapid 10-Hour Rotation",
+      detail: "Spins at 45,000 km/h at the equator, visibly bulging its waist",
+      accent: "#fbbf24",
+      diagram: "jupiter_spin",
+    },
+    {
+      at: 0.362,
+      until: 0.523,
+      tag: "ZONAL CLOUD BANDS",
+      stat: "H₂ · He Belts",
+      title: "Fierce Counter-Flowing Jets",
+      detail: "Hydrogen-helium atmosphere sculpted into opposing storm bands",
+      accent: "#f0a25e",
+      diagram: "supersonic_wind",
+    },
+    {
+      at: 0.523,
+      until: 0.692,
+      tag: "GREAT RED SPOT",
+      stat: "> 1.3× Earth",
+      title: "Centuries-Old Super-Vortex",
+      detail: "Anticyclonic hurricane wider than Earth raging for 300+ years",
+      accent: "#e06d53",
+      diagram: "storm_spot",
+    },
+    {
+      at: 0.692,
+      until: 1.0,
+      tag: "METALLIC HYDROGEN",
+      stat: "20,000× Field",
+      title: "Liquid Metal Dynamo",
+      detail: "Crushing depth turns hydrogen metallic, driving a giant magnetosphere",
+      accent: "#7dd3fc",
+      diagram: "jupiter_metallic_h",
+    },
   ],
+  // 5 bespoke, phrase-synced Saturn flashcards
   saturn: [
-    { at: 0.05, until: 0.48, tag: "CRYSTALLINE RINGS", stat: "280,000 km", title: "Razor-Thin Ice Disk", detail: "280k km wide yet only tens of meters thick", accent: "#e8d29c", diagram: "ring_plane" },
-    { at: 0.49, until: 0.74, tag: "LOWEST DENSITY", stat: "0.69 g/cm³", title: "Lighter Than Water", detail: "Supersonic winds race along its equator", accent: "#f3e3b8", diagram: "supersonic_wind" },
-    { at: 0.75, until: 1.00, tag: "NORTH POLE JET", stat: "6-Sided", title: "Hexagonal Storm", detail: "Standing jet stream locked over the pole", accent: "#93c5fd", diagram: "storm_spot" },
+    {
+      at: 0.0,
+      until: 0.302,
+      tag: "EXPANSIVE RINGS",
+      stat: "280,000 km",
+      title: "Colossal Ring Halo",
+      detail: "Spans nearly three-quarters of the distance from Earth to the Moon",
+      accent: "#e8d29c",
+      diagram: "ring_plane",
+    },
+    {
+      at: 0.302,
+      until: 0.41,
+      tag: "RAZOR-THIN DISK",
+      stat: "~10–30 m Thick",
+      title: "Paper-Thin Edge-On Plane",
+      detail: "Proportionally 10,000× thinner than a sheet of paper for its width",
+      accent: "#fde68a",
+      diagram: "saturn_razor_thin",
+    },
+    {
+      at: 0.41,
+      until: 0.574,
+      tag: "WATER-ICE RINGS",
+      stat: "99% Pure Ice",
+      title: "Billions of Crystalline Shards",
+      detail: "From sparkling ice dust to house-sized boulders orbiting in lanes",
+      accent: "#bae6fd",
+      diagram: "saturn_ice_particles",
+    },
+    {
+      at: 0.574,
+      until: 0.685,
+      tag: "LOWEST DENSITY",
+      stat: "0.69 g/cm³",
+      title: "Lighter Than Liquid Water",
+      detail: "Water is 1.00 g/cm³ — Saturn is the only planet that could float",
+      accent: "#f3e3b8",
+      diagram: "saturn_float_water",
+    },
+    {
+      at: 0.685,
+      until: 1.0,
+      tag: "NORTH POLE JET",
+      stat: "6-Sided Wave",
+      title: "Hexagonal Polar Jet Stream",
+      detail: "Mysterious 29,000 km standing hexagon powered by supersonic winds",
+      accent: "#93c5fd",
+      diagram: "saturn_hexagon",
+    },
   ],
   uranus: [
     { at: 0.05, until: 0.45, tag: "EXTREME TILT", stat: "98° Sideways", title: "Rolling Ice Giant", detail: "Tinted pale cyan by atmospheric methane", accent: "#7ee8fa", diagram: "axial_tilt" },
@@ -148,9 +496,58 @@ export const VOICE_VISUAL_CUES: Record<string, VisualCue[]> = {
     { at: 0.37, until: 0.72, tag: "FASTEST WINDS", stat: "2,100 km/h", title: "Supersonic Storms", detail: "Driven by internal planetary heat", accent: "#60a5fa", diagram: "supersonic_wind" },
     { at: 0.73, until: 1.00, tag: "RETROGRADE MOON", stat: "165 yr Orbit", title: "Accompanied by Triton", detail: "Triton orbits backward around Neptune", accent: "#93c5fd", diagram: "tides" },
   ],
+  // 5 bespoke, phrase-synced Moon flashcards
   moon: [
-    { at: 0.05, until: 0.45, tag: "TIDALLY LOCKED", stat: "384,000 km", title: "Same Face Always", detail: "Drives ocean tides & stabilizes Earth's tilt", accent: "#d8dee9", diagram: "tides" },
-    { at: 0.46, until: 1.00, tag: "APOLLO LEGACY", stat: "12 Astronauts", title: "1969 – 1972", detail: "Explored volcanic maria and highlands", accent: "#e2e8f0", diagram: "orbit_earth" },
+    {
+      at: 0.0,
+      until: 0.308,
+      tag: "EARTH'S SATELLITE",
+      stat: "384,000 km",
+      title: "Our Only Natural Moon",
+      detail: "30 Earths could fit in the gap — 1.28 seconds at the speed of light",
+      accent: "#cbd5e1",
+      diagram: "moon_distance",
+    },
+    {
+      at: 0.308,
+      until: 0.49,
+      tag: "TIDALLY LOCKED",
+      stat: "Same Face Always",
+      title: "1:1 Synchronous Rotation",
+      detail: "Spins once every 27.3-day orbit so the near side always faces Earth",
+      accent: "#e2e8f0",
+      diagram: "moon_tidal_lock",
+    },
+    {
+      at: 0.49,
+      until: 0.617,
+      tag: "OCEAN TIDES",
+      stat: "2 High Tides / Day",
+      title: "Gravitational Ocean Pull",
+      detail: "Lunar gravity stretches Earth's oceans into twin rhythmic bulges",
+      accent: "#7dd3fc",
+      diagram: "tides",
+    },
+    {
+      at: 0.617,
+      until: 0.716,
+      tag: "CLIMATE ANCHOR",
+      stat: "23.4° Steady Tilt",
+      title: "Earth's Cosmic Gyroscope",
+      detail: "Keeps Earth's axial tilt from wobbling wildly over millennia",
+      accent: "#93c5fd",
+      diagram: "moon_tilt_lock",
+    },
+    {
+      at: 0.716,
+      until: 1.0,
+      tag: "APOLLO LEGACY",
+      stat: "12 Astronauts",
+      title: "Apollo 11–17 (1969–1972)",
+      detail: "Walked across ancient volcanic maria & highlands, returning 382 kg",
+      accent: "#fde68a",
+      diagram: "moon_apollo",
+    },
   ],
   iss: [
     { at: 0.05, until: 0.54, tag: "LOW EARTH ORBIT", stat: "27,600 km/h", title: "16 Sunrises Daily", detail: "Circling 400 km above Earth's surface", accent: "#38bdf8", diagram: "orbit_earth" },
@@ -199,9 +596,32 @@ export const VOICE_VISUAL_CUES: Record<string, VisualCue[]> = {
  * Large, crisp, self-explanatory 148x92 animated 2D visual infographics (SMIL + SVG)
  * designed so every scientific phenomenon is immediately understood at a glance.
  */
-function ExplainerAnimation({ kind, accent }: { kind: DiagramKind; accent: string }) {
+const ExplainerAnimation = memo(function ExplainerAnimation({
+  kind,
+  accent,
+}: {
+  kind: DiagramKind;
+  accent: string;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const svg = wrapRef.current?.querySelector("svg") as (SVGSVGElement & {
+      unpauseAnimations?: () => void;
+      setCurrentTime?: (t: number) => void;
+    }) | null;
+    if (!svg) return;
+    try {
+      svg.unpauseAnimations?.();
+      svg.setCurrentTime?.(0);
+    } catch {
+      // ignore browsers without SMIL control methods
+    }
+  }, [kind, accent]);
+
   const lbl = "fill-white/75 font-mono text-[7.5px] uppercase tracking-[0.11em]";
-  switch (kind) {
+  const renderSvg = () => {
+    switch (kind) {
     /* ── SUN CARD 1: Spectral Classification O-B-A-F-[G]-K-M ── */
     case "solar_spectral": {
       const stars: { cls: string; x: number; r: number; fill: string; isSol?: boolean }[] = [
@@ -277,7 +697,7 @@ function ExplainerAnimation({ kind, accent }: { kind: DiagramKind; accent: strin
           {/* Animated mass proportion bar */}
           <rect x="12" y="61" width="124" height="10" rx="5" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.22)" strokeWidth="0.9" />
           <rect x="12" y="61" width="120" height="10" rx="5" fill={accent}>
-            <animate attributeName="width" values="18;120;120" keyTimes="0;0.38;1" dur="3.4s" repeatCount="indefinite" />
+            <animate attributeName="width" values="102;120;102" dur="2.6s" repeatCount="indefinite" />
           </rect>
           <rect x="133" y="62.5" width="2.5" height="7" rx="1" fill="#38bdf8" />
           <text x="74" y="84" textAnchor="middle" className={lbl}>SUN 99.86% · PLANETS 0.14%</text>
@@ -430,6 +850,694 @@ function ExplainerAnimation({ kind, accent }: { kind: DiagramKind; accent: strin
           </g>
           <text x="75" y="21" textAnchor="middle" className="fill-amber-200 font-mono text-[8px] font-bold tracking-wider">150M km · 1 AU</text>
           <text x="75" y="84" textAnchor="middle" className={lbl}>299,792 km/s · 8m 20s</text>
+        </svg>
+      );
+
+    /* ── MERCURY CARD 1: Size Comparison (Earth vs Mercury vs Moon) ── */
+    case "mercury_size":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          <line x1="12" y1="64" x2="136" y2="64" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
+          {/* Earth reference */}
+          <circle cx="34" cy="40" r="24" fill="#2563eb" fillOpacity="0.45" stroke="#7dd3fc" strokeWidth="1.2" />
+          <text x="34" y="42" textAnchor="middle" className="fill-sky-100 font-mono text-[7.5px]">EARTH</text>
+          <text x="34" y="74" textAnchor="middle" className="fill-white/55 font-mono text-[6.8px]">100%</text>
+          {/* Mercury highlighted with pulsing scan ring */}
+          <circle cx="86" cy="54.5" r="13" fill="none" stroke={accent} strokeWidth="1.2" strokeDasharray="3 2.5">
+            <animateTransform attributeName="transform" type="rotate" from="0 86 54.5" to="360 86 54.5" dur="7s" repeatCount="indefinite" />
+          </circle>
+          <circle cx="86" cy="54.5" r="9.2" fill={accent} fillOpacity="0.88" stroke="#fff" strokeWidth="1.2" />
+          <circle cx="83" cy="52" r="1.5" fill="rgba(0,0,0,0.28)" />
+          <circle cx="89" cy="56.5" r="1.8" fill="rgba(0,0,0,0.25)" />
+          <polygon points="86,36 82.5,30 89.5,30" fill={accent}>
+            <animateTransform attributeName="transform" type="translate" values="0 0;0 2.5;0 0" dur="1.5s" repeatCount="indefinite" />
+          </polygon>
+          <text x="86" y="25" textAnchor="middle" className="fill-white font-mono text-[7.5px] font-bold">MERCURY</text>
+          <text x="86" y="74" textAnchor="middle" className="fill-amber-200 font-mono text-[7.2px] font-bold">38%</text>
+          {/* Moon reference */}
+          <circle cx="122" cy="57.5" r="6.5" fill="#94a3b8" fillOpacity="0.55" stroke="#cbd5e1" strokeWidth="1" />
+          <text x="122" y="45" textAnchor="middle" className="fill-white/55 font-mono text-[6.8px]">MOON</text>
+          <text x="122" y="74" textAnchor="middle" className="fill-white/55 font-mono text-[6.8px]">27%</text>
+          <text x="74" y="86" textAnchor="middle" className={lbl}>SMALLEST PLANET SCALE</text>
+        </svg>
+      );
+
+    /* ── MERCURY CARD 2: Tight 58M km Inner Orbit Hugging the Sun ── */
+    case "mercury_orbit":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Outer Earth orbit arc for perspective */}
+          <ellipse cx="44" cy="43" rx="88" ry="30" fill="none" stroke="rgba(125,211,252,0.22)" strokeWidth="1" strokeDasharray="3 3" />
+          <circle cx="131" cy="43" r="3.5" fill="#38bdf8" />
+          <text x="131" y="55" textAnchor="middle" className="fill-sky-300/75 font-mono text-[6.5px]">EARTH</text>
+          {/* Tight Mercury orbit */}
+          <ellipse cx="52" cy="43" rx="34" ry="18" fill="none" stroke={accent} strokeWidth="1.4" strokeDasharray="4 3" opacity="0.85" />
+          {/* Blazing Sun at focus */}
+          <circle cx="42" cy="43" r="14" fill="#ffb347" fillOpacity="0.25">
+            <animate attributeName="r" values="13;15.5;13" dur="2s" repeatCount="indefinite" />
+          </circle>
+          <circle cx="42" cy="43" r="9.5" fill="#ffb347" stroke="#fff7d6" strokeWidth="1" />
+          {/* Fast-orbiting Mercury */}
+          <g>
+            <animateMotion dur="2.1s" repeatCount="indefinite" path="M 86,43 A 34,18 0 1,1 18,43 A 34,18 0 1,1 86,43" />
+            <circle r="4.2" fill="#e2e8f0" stroke="#fff" strokeWidth="1" />
+          </g>
+          {/* 58M km caliper */}
+          <line x1="53" y1="43" x2="84" y2="43" stroke="#fff" strokeWidth="1" strokeDasharray="2 2" opacity="0.8" />
+          <text x="74" y="16" textAnchor="middle" className="fill-amber-200 font-mono text-[8px] font-bold">58M km · 0.39 AU</text>
+          <text x="74" y="84" textAnchor="middle" className={lbl}>FAST INNERMOST ORBIT</text>
+        </svg>
+      );
+
+    /* ── MERCURY CARD 3: No Atmosphere / Heat Escaping to Vacuum ── */
+    case "mercury_exosphere":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Bare rocky cratered horizon */}
+          <path d="M12 68 Q74 48 136 68 L136 74 L12 74 Z" fill="#64748b" fillOpacity="0.52" stroke="#cbd5e1" strokeWidth="1.3" />
+          {/* Dashed empty sky marker */}
+          <path d="M18 40 Q74 22 130 40" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1" strokeDasharray="3 4" />
+          <text x="74" y="17" textAnchor="middle" className="fill-slate-200 font-mono text-[7.5px] font-bold">VACUUM · NO AIR BLANKET</text>
+          {/* Incoming sunbeam */}
+          <line x1="30" y1="22" x2="50" y2="57" stroke="#fde047" strokeWidth="1.8" strokeDasharray="4 3">
+            <animate attributeName="stroke-dashoffset" values="14;0" dur="1.3s" repeatCount="indefinite" />
+          </line>
+          {/* Escaping IR heat straight out to space */}
+          <g stroke="#fb7185" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M68 55 L68 25 M64 29 L68 25 L72 29">
+              <animateTransform attributeName="transform" type="translate" values="0 5;0 -4;0 5" dur="1.5s" repeatCount="indefinite" />
+              <animate attributeName="opacity" values="0.3;1;0.3" dur="1.5s" repeatCount="indefinite" />
+            </path>
+            <path d="M96 57 L106 27 M101 29 L106 27 L108 32">
+              <animateTransform attributeName="transform" type="translate" values="0 4;0 -4;0 4" dur="1.5s" begin="0.4s" repeatCount="indefinite" />
+              <animate attributeName="opacity" values="0.3;1;0.3" dur="1.5s" begin="0.4s" repeatCount="indefinite" />
+            </path>
+          </g>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>HEAT ESCAPES STRAIGHT OUT</text>
+        </svg>
+      );
+
+    /* ── MERCURY CARD 4: Giant 85% Iron Core & Cratered Crust ── */
+    case "mercury_iron_core":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Thin cratered rocky silicate crust */}
+          <circle cx="52" cy="43" r="29" fill="#64748b" fillOpacity="0.58" stroke="#cbd5e1" strokeWidth="1.5" />
+          {/* Surface craters on rim */}
+          <circle cx="30" cy="28" r="2.2" fill="#1e293b" stroke="#94a3b8" strokeWidth="0.7" />
+          <circle cx="26" cy="46" r="2.6" fill="#1e293b" stroke="#94a3b8" strokeWidth="0.7" />
+          <circle cx="38" cy="64" r="2" fill="#1e293b" stroke="#94a3b8" strokeWidth="0.7" />
+          {/* Giant 85% metallic iron core */}
+          <circle cx="52" cy="43" r="23" fill="#d97706" fillOpacity="0.55" stroke="#fcd34d" strokeWidth="1.4" />
+          <circle cx="52" cy="43" r="14" fill="#fbbf24" fillOpacity="0.72" stroke="#fffbeb" strokeWidth="1.2">
+            <animate attributeName="r" values="13;15;13" dur="2.1s" repeatCount="indefinite" />
+          </circle>
+          <text x="52" y="45.5" textAnchor="middle" className="fill-black/90 font-mono text-[8.5px] font-bold">Fe</text>
+          {/* Callout pointers */}
+          <line x1="69" y1="35" x2="94" y2="25" stroke="#fcd34d" strokeWidth="1" />
+          <text x="97" y="27" className="fill-amber-200 font-mono text-[7.5px] font-bold">IRON CORE</text>
+          <text x="97" y="36" className="fill-white/70 font-mono text-[7px]">~85% RADIUS</text>
+          <line x1="79" y1="53" x2="94" y2="57" stroke="#cbd5e1" strokeWidth="1" />
+          <text x="97" y="59" className="fill-slate-200 font-mono text-[7px]">THIN CRUST</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>CRATERED IRON-RICH WORLD</text>
+        </svg>
+      );
+
+    /* ── MERCURY CARD 6: 176-Day Solar Day vs 88-Day Year (2:1) ── */
+    case "mercury_day_year":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Row 1: 1 Year = 88 Earth Days (2 segments = 176d) */}
+          <text x="12" y="21" className="fill-sky-200 font-mono text-[7.5px] font-bold">1 YEAR = 88d</text>
+          <text x="136" y="21" textAnchor="end" className="fill-white/55 font-mono text-[7px]">2 ORBITS</text>
+          <rect x="12" y="26" width="60" height="10" rx="4" fill="#38bdf8" fillOpacity="0.35" stroke="#7dd3fc" strokeWidth="1" />
+          <rect x="76" y="26" width="60" height="10" rx="4" fill="#38bdf8" fillOpacity="0.22" stroke="#7dd3fc" strokeWidth="1" strokeDasharray="3 2" />
+          <rect x="12" y="26" width="60" height="10" rx="4" fill="#38bdf8" fillOpacity="0.85">
+            <animate attributeName="width" values="10;60;10" dur="3.2s" repeatCount="indefinite" />
+          </rect>
+          <rect x="76" y="26" width="0" height="10" rx="4" fill="#38bdf8" fillOpacity="0.85">
+            <animate attributeName="width" values="10;60;10" dur="3.2s" begin="1.6s" repeatCount="indefinite" />
+          </rect>
+          {/* Row 2: 1 Solar Day = 176 Earth Days */}
+          <text x="12" y="53" className="fill-amber-200 font-mono text-[7.5px] font-bold">1 SOLAR DAY = 176d</text>
+          <text x="136" y="53" textAnchor="end" className="fill-amber-200 font-mono text-[7.5px] font-bold">2× YEAR</text>
+          <rect x="12" y="58" width="124" height="11" rx="5" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.25)" strokeWidth="1" />
+          <rect x="12" y="58" width="124" height="11" rx="5" fill="#fbbf24">
+            <animate attributeName="width" values="6;124" dur="3.6s" repeatCount="indefinite" />
+          </rect>
+          <text x="74" y="84" textAnchor="middle" className={lbl}>3 SPINS EVERY 2 ORBITS (3:2)</text>
+        </svg>
+      );
+
+    /* ── VENUS CARD 1: Earth's Twin Size Comparison (95%) ── */
+    case "venus_twin_size":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          <line x1="14" y1="64" x2="134" y2="64" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
+          {/* Earth */}
+          <circle cx="44" cy="41" r="22" fill="#2563eb" fillOpacity="0.48" stroke="#7dd3fc" strokeWidth="1.3" />
+          <text x="44" y="43.5" textAnchor="middle" className="fill-sky-100 font-mono text-[7.5px] font-bold">EARTH</text>
+          <text x="44" y="74" textAnchor="middle" className="fill-white/60 font-mono text-[6.8px]">12,742 km</text>
+          {/* Venus (95% identical) */}
+          <circle cx="104" cy="42" r="21" fill={accent} fillOpacity="0.52" stroke="#fff3c4" strokeWidth="1.4">
+            <animate attributeName="r" values="20.5;21.6;20.5" dur="2.2s" repeatCount="indefinite" />
+          </circle>
+          <text x="104" y="44.5" textAnchor="middle" className="fill-amber-50 font-mono text-[7.5px] font-bold">VENUS</text>
+          <text x="104" y="74" textAnchor="middle" className="fill-amber-200 font-mono text-[6.8px] font-bold">12,104 km</text>
+          {/* Pulsing equality bridge */}
+          <line x1="68" y1="41" x2="81" y2="41" stroke="#fff" strokeWidth="1.4" strokeDasharray="3 2">
+            <animate attributeName="stroke-dashoffset" values="10;0" dur="1.2s" repeatCount="indefinite" />
+          </line>
+          <text x="74" y="15" textAnchor="middle" className="fill-amber-200 font-mono text-[8px] font-bold">95% SIZE MATCH</text>
+          <text x="74" y="86" textAnchor="middle" className={lbl}>PLANETARY TWIN SCALE</text>
+        </svg>
+      );
+
+    /* ── VENUS CARD 3: 92× Crushing CO₂ & Sulfuric Acid Pressure ── */
+    case "venus_pressure":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Thick yellow sulfuric acid cloud canopy */}
+          <path d="M10 22 Q42 12 74 22 T138 22" fill="none" stroke="#facc15" strokeWidth="5.5" strokeLinecap="round" opacity="0.6" />
+          <path d="M14 29 Q46 21 78 29 T134 29" fill="none" stroke="#fde047" strokeWidth="2.5" strokeDasharray="10 6" opacity="0.8">
+            <animate attributeName="stroke-dashoffset" values="32;0" dur="2.2s" repeatCount="indefinite" />
+          </path>
+          {/* Crushing downward pressure arrows */}
+          <g stroke="#fb923c" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M36 34 L36 58 M32 54 L36 58 L40 54">
+              <animateTransform attributeName="transform" type="translate" values="0 -4;0 4;0 -4" dur="1.4s" repeatCount="indefinite" />
+            </path>
+            <path d="M74 34 L74 58 M70 54 L74 58 L78 54">
+              <animateTransform attributeName="transform" type="translate" values="0 -4;0 4;0 -4" dur="1.4s" begin="0.25s" repeatCount="indefinite" />
+            </path>
+            <path d="M112 34 L112 58 M108 54 L112 58 L116 54">
+              <animateTransform attributeName="transform" type="translate" values="0 -4;0 4;0 -4" dur="1.4s" begin="0.5s" repeatCount="indefinite" />
+            </path>
+          </g>
+          {/* Ground slab under pressure */}
+          <rect x="14" y="64" width="120" height="8" rx="3" fill="#92400e" fillOpacity="0.7" stroke="#fbbf24" strokeWidth="1.1" />
+          <text x="74" y="13" textAnchor="middle" className="fill-yellow-200 font-mono text-[7.5px] font-bold">H₂SO₄ CLOUDS · 96% CO₂</text>
+          <text x="74" y="84" textAnchor="middle" className={lbl}>92 BAR CRUSHING PRESSURE</text>
+        </svg>
+      );
+
+    /* ── VENUS CARD 4: 465 °C — Hot Enough to Melt Lead (327 °C) ── */
+    case "venus_melt_lead":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Thermometer column on left */}
+          <rect x="26" y="14" width="10" height="48" rx="5" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.4)" strokeWidth="1.1" />
+          <circle cx="31" cy="64" r="7.5" fill="#f97316" stroke="#fed7aa" strokeWidth="1.1" />
+          <rect x="28" y="18" width="6" height="44" rx="3" fill="#f97316">
+            <animate attributeName="y" values="36;18;36" dur="2.4s" repeatCount="indefinite" />
+            <animate attributeName="height" values="26;44;26" dur="2.4s" repeatCount="indefinite" />
+          </rect>
+          {/* Lead melt threshold line */}
+          <line x1="38" y1="36" x2="64" y2="36" stroke="#94a3b8" strokeWidth="1" strokeDasharray="2 2" />
+          <text x="66" y="38.5" className="fill-slate-200 font-mono text-[6.8px]">327° LEAD MELTS</text>
+          <line x1="38" y1="20" x2="64" y2="20" stroke="#fb923c" strokeWidth="1.1" />
+          <text x="66" y="22.5" className="fill-orange-200 font-mono text-[7.5px] font-bold">465°C VENUS</text>
+          {/* Dripping molten lead bar */}
+          <rect x="74" y="48" width="44" height="9" rx="2" fill="#94a3b8" stroke="#e2e8f0" strokeWidth="1" />
+          <text x="96" y="55" textAnchor="middle" className="fill-black/90 font-mono text-[6.8px] font-bold">LEAD (Pb)</text>
+          <circle cx="88" cy="62" r="2.2" fill="#fdba74">
+            <animate attributeName="cy" values="58;71;58" dur="1.5s" repeatCount="indefinite" />
+            <animate attributeName="opacity" values="1;0.15;1" dur="1.5s" repeatCount="indefinite" />
+          </circle>
+          <circle cx="106" cy="62" r="2" fill="#fb923c">
+            <animate attributeName="cy" values="58;71;58" dur="1.5s" begin="0.7s" repeatCount="indefinite" />
+            <animate attributeName="opacity" values="1;0.15;1" dur="1.5s" begin="0.7s" repeatCount="indefinite" />
+          </circle>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>MELTS SOLID LEAD ON CONTACT</text>
+        </svg>
+      );
+
+    /* ── VENUS CARD 5: Retrograde Spin — Sun Rises in West ── */
+    case "venus_retrograde":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Horizon */}
+          <path d="M12 68 Q74 56 136 68" fill={accent} fillOpacity="0.25" stroke={accent} strokeWidth="1.4" />
+          <text x="20" y="75" className="fill-amber-200 font-mono text-[7.5px] font-bold">WEST ↑</text>
+          <text x="128" y="75" textAnchor="end" className="fill-white/60 font-mono text-[7.5px]">↓ EAST</text>
+          {/* Dashed backward Sun arc from West (left) to East (right) */}
+          <path d="M24 58 Q74 10 124 58" fill="none" stroke="#fde047" strokeWidth="1.3" strokeDasharray="4 3" opacity="0.65" />
+          <g>
+            <animateMotion dur="3s" repeatCount="indefinite" path="M 24,58 Q 74,10 124,58" />
+            <circle r="7.5" fill="#fde047" fillOpacity="0.3" />
+            <circle r="4.5" fill="#fff7d6" stroke="#fbbf24" strokeWidth="1" />
+          </g>
+          {/* Clockwise retrograde spin badge */}
+          <circle cx="74" cy="48" r="10" fill="none" stroke="#fde68a" strokeWidth="1.4" strokeDasharray="16 8">
+            <animateTransform attributeName="transform" type="rotate" from="0 74 48" to="360 74 48" dur="3.6s" repeatCount="indefinite" />
+          </circle>
+          <text x="74" y="50.5" textAnchor="middle" className="fill-amber-100 font-mono text-[7px] font-bold">CW</text>
+          <text x="74" y="86" textAnchor="middle" className={lbl}>RETROGRADE BACKWARD SPIN</text>
+        </svg>
+      );
+
+    /* ── EARTH CARD 1: Goldilocks Habitable Zone (3rd Planet) ── */
+    case "earth_goldilocks":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Hot inner, Habitable Green, Cold outer bands */}
+          <rect x="34" y="22" width="28" height="40" rx="4" fill="#ef4444" fillOpacity="0.18" />
+          <rect x="64" y="22" width="38" height="40" rx="4" fill="#22c55e" fillOpacity="0.24" stroke="#4ade80" strokeWidth="1.2" />
+          <rect x="104" y="22" width="32" height="40" rx="4" fill="#3b82f6" fillOpacity="0.18" />
+          {/* Sun on left */}
+          <circle cx="16" cy="42" r="13" fill="#ffb347" stroke="#fff3c4" strokeWidth="1.1" />
+          {/* Mercury, Venus, Earth (pulsing), Mars */}
+          <circle cx="42" cy="42" r="2.2" fill="#cbd5e1" />
+          <circle cx="54" cy="42" r="3.2" fill="#f5c77e" />
+          <circle cx="83" cy="42" r="9.5" fill="none" stroke="#4ade80" strokeWidth="1.2">
+            <animate attributeName="r" values="7;11.5;7" dur="2s" repeatCount="indefinite" />
+            <animate attributeName="opacity" values="0.9;0.15;0.9" dur="2s" repeatCount="indefinite" />
+          </circle>
+          <circle cx="83" cy="42" r="5.5" fill="#38bdf8" stroke="#fff" strokeWidth="1.2" />
+          <circle cx="118" cy="42" r="3" fill="#e86a42" />
+          <text x="48" y="17" textAnchor="middle" className="fill-orange-200/80 font-mono text-[6.5px]">HOT</text>
+          <text x="83" y="17" textAnchor="middle" className="fill-emerald-200 font-mono text-[7px] font-bold">JUST RIGHT</text>
+          <text x="120" y="17" textAnchor="middle" className="fill-sky-200/80 font-mono text-[6.5px]">COLD</text>
+          <text x="83" y="72" textAnchor="middle" className="fill-white font-mono text-[7px] font-bold">EARTH · #3</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>HABITABLE GOLDILOCKS ZONE</text>
+        </svg>
+      );
+
+    /* ── EARTH CARD 2: Living Biosphere Pulse ── */
+    case "earth_biosphere":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Expanding biosphere life rings */}
+          <circle cx="74" cy="42" r="22" fill="none" stroke="#4ade80" strokeWidth="1.4">
+            <animate attributeName="r" values="20;33;20" dur="2.6s" repeatCount="indefinite" />
+            <animate attributeName="opacity" values="0.85;0.08;0.85" dur="2.6s" repeatCount="indefinite" />
+          </circle>
+          <circle cx="74" cy="42" r="19" fill="#1d4ed8" stroke="#7dd3fc" strokeWidth="1.5" />
+          {/* Lush green continents */}
+          <path d="M62 34 Q70 28 76 35 Q72 44 64 42 Z" fill="#22c55e" fillOpacity="0.9" />
+          <path d="M77 44 Q86 40 89 49 Q82 56 75 51 Z" fill="#4ade80" fillOpacity="0.88" />
+          {/* Orbiting life-pulse dots */}
+          <g>
+            <animateTransform attributeName="transform" type="rotate" from="0 74 42" to="360 74 42" dur="6s" repeatCount="indefinite" />
+            <circle cx="74" cy="14" r="2.6" fill="#4ade80" />
+            <circle cx="102" cy="42" r="2.2" fill="#38bdf8" />
+            <circle cx="74" cy="70" r="2.4" fill="#a7f3d0" />
+          </g>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>ONLY KNOWN LIVING WORLD</text>
+        </svg>
+      );
+
+    /* ── EARTH CARD 3: 71% Liquid Ocean World ── */
+    case "earth_oceans":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Animated rolling ocean waves */}
+          <path d="M12 40 Q28 32 44 40 T76 40 T108 40 T136 40 L136 56 L12 56 Z" fill="#0284c7" fillOpacity="0.55" stroke="#7dd3fc" strokeWidth="1.3">
+            <animateTransform attributeName="transform" type="translate" values="-6 0;6 0;-6 0" dur="2.8s" repeatCount="indefinite" />
+          </path>
+          <path d="M12 48 Q30 41 48 48 T84 48 T120 48 T136 48 L136 56 L12 56 Z" fill="#38bdf8" fillOpacity="0.45">
+            <animateTransform attributeName="transform" type="translate" values="6 0;-6 0;6 0" dur="2.2s" repeatCount="indefinite" />
+          </path>
+          {/* 71% Water vs 29% Land bar */}
+          <rect x="14" y="61" width="120" height="10" rx="5" fill="#22c55e" fillOpacity="0.65" stroke="rgba(255,255,255,0.25)" strokeWidth="0.9" />
+          <rect x="14" y="61" width="85" height="10" rx="5" fill="#38bdf8">
+            <animate attributeName="width" values="76;86;76" dur="2.8s" repeatCount="indefinite" />
+          </rect>
+          <text x="56" y="24" textAnchor="middle" className="fill-sky-200 font-mono text-[8.5px] font-bold">71% OCEAN</text>
+          <text x="116" y="24" textAnchor="middle" className="fill-emerald-200 font-mono text-[7.5px]">29% LAND</text>
+          <text x="74" y="84" textAnchor="middle" className={lbl}>LIQUID WATER SURFACE</text>
+        </svg>
+      );
+
+    /* ── EARTH CARD 4: Nitrogen-Oxygen Atmosphere & Ozone Shield ── */
+    case "earth_atmosphere":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Curved Earth surface */}
+          <path d="M10 74 Q74 48 138 74 L138 78 L10 78 Z" fill="#1d4ed8" fillOpacity="0.7" stroke="#60a5fa" strokeWidth="1.2" />
+          {/* Glowing blue atmosphere dome */}
+          <path d="M12 58 Q74 26 136 58" fill="none" stroke="#38bdf8" strokeWidth="7" opacity="0.28" strokeLinecap="round" />
+          <path d="M12 58 Q74 26 136 58" fill="none" stroke="#7dd3fc" strokeWidth="1.5" strokeDasharray="6 4">
+            <animate attributeName="stroke-dashoffset" values="20;0" dur="2.2s" repeatCount="indefinite" />
+          </path>
+          {/* Incoming meteoroid burning up safely in upper air */}
+          <line x1="26" y1="14" x2="54" y2="38" stroke="#fde047" strokeWidth="2" strokeLinecap="round" strokeDasharray="12 24">
+            <animate attributeName="stroke-dashoffset" values="36;0" dur="1.7s" repeatCount="indefinite" />
+          </line>
+          <text x="96" y="22" textAnchor="middle" className="fill-sky-200 font-mono text-[8px] font-bold">78% N₂ · 21% O₂</text>
+          <text x="96" y="33" textAnchor="middle" className="fill-cyan-200/80 font-mono text-[6.8px]">OZONE UV SHIELD</text>
+          <text x="74" y="86" textAnchor="middle" className={lbl}>BREATHABLE ATMOSPHERE</text>
+        </svg>
+      );
+
+    /* ── EARTH CARD 6: 365.25-Day Orbit & Steady 23.4° Tilt ── */
+    case "earth_orbit_365":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          <ellipse cx="74" cy="43" rx="52" ry="20" fill="none" stroke="rgba(147,197,253,0.45)" strokeWidth="1.3" strokeDasharray="4 3" />
+          <circle cx="74" cy="43" r="11" fill="#ffb347" stroke="#fff3c4" strokeWidth="1" />
+          {/* Orbiting Earth + Moon */}
+          <g>
+            <animateMotion dur="3.6s" repeatCount="indefinite" path="M 126,43 A 52,20 0 1,1 22,43 A 52,20 0 1,1 126,43" />
+            <line x1="-4" y1="-9" x2="4" y2="9" stroke="#fff" strokeWidth="1.2" />
+            <circle r="5.5" fill="#38bdf8" stroke="#fff" strokeWidth="1" />
+            <circle cx="9" cy="-4" r="2.2" fill="#e2e8f0" />
+          </g>
+          <text x="74" y="16" textAnchor="middle" className="fill-sky-200 font-mono text-[8px] font-bold">365.25 DAYS · 23.4° TILT</text>
+          <text x="74" y="84" textAnchor="middle" className={lbl}>STEADY SOLAR ORBIT</text>
+        </svg>
+      );
+
+    /* ── MOON CARD 1: 384,000 km Earth-Moon Distance ── */
+    case "moon_distance":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Earth */}
+          <circle cx="24" cy="43" r="12" fill="#2563eb" stroke="#7dd3fc" strokeWidth="1.3" />
+          <text x="24" y="69" textAnchor="middle" className={lbl}>EARTH</text>
+          {/* Moon */}
+          <circle cx="126" cy="43" r="7" fill="#cbd5e1" stroke="#fff" strokeWidth="1.1" />
+          <circle cx="124" cy="41" r="1.4" fill="rgba(0,0,0,0.28)" />
+          <text x="126" y="69" textAnchor="middle" className={lbl}>MOON</text>
+          {/* Laser/light bounce pulse across 384,000 km */}
+          <line x1="39" y1="43" x2="116" y2="43" stroke="rgba(255,255,255,0.35)" strokeWidth="1.2" strokeDasharray="3 3" />
+          <circle cx="40" cy="43" r="3" fill="#7dd3fc">
+            <animate attributeName="cx" values="40;115;40" dur="2.2s" repeatCount="indefinite" />
+          </circle>
+          <text x="75" y="23" textAnchor="middle" className="fill-slate-100 font-mono text-[8px] font-bold">384,000 km</text>
+          <text x="75" y="34" textAnchor="middle" className="fill-sky-200/80 font-mono text-[6.8px]">1.28 LIGHT-SECONDS</text>
+          <text x="74" y="84" textAnchor="middle" className={lbl}>EARTH'S NATURAL SATELLITE</text>
+        </svg>
+      );
+
+    /* ── MOON CARD 2: Tidally Locked 1:1 Synchronous Orbit ── */
+    case "moon_tidal_lock":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          <circle cx="74" cy="42" r="26" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="1.2" strokeDasharray="3 3" />
+          <circle cx="74" cy="42" r="10" fill="#2563eb" stroke="#7dd3fc" strokeWidth="1.3" />
+          {/* Orbiting Moon with bright NEAR FACE continuously locked toward Earth */}
+          <g>
+            <animateTransform attributeName="transform" type="rotate" from="0 74 42" to="360 74 42" dur="4.4s" repeatCount="indefinite" />
+            <line x1="84" y1="42" x2="94" y2="42" stroke="#fde047" strokeWidth="1.2" strokeDasharray="2 2" />
+            <circle cx="100" cy="42" r="6.5" fill="#94a3b8" stroke="#e2e8f0" strokeWidth="1" />
+            {/* Highlighted near-side arc always facing Earth */}
+            <path d="M100 35.5 A6.5 6.5 0 0 0 100 48.5" fill="none" stroke="#fde047" strokeWidth="2.4" strokeLinecap="round" />
+          </g>
+          <text x="74" y="84" textAnchor="middle" className={lbl}>SAME FACE ALWAYS POINTS IN</text>
+        </svg>
+      );
+
+    /* ── MOON CARD 4: Axial Tilt Stabilizer (23.4° Gyroscope) ── */
+    case "moon_tilt_lock":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Vertical 0° guide */}
+          <line x1="54" y1="12" x2="54" y2="70" stroke="rgba(255,255,255,0.22)" strokeWidth="1" strokeDasharray="3 3" />
+          {/* Earth + steady 23.4° spin axis */}
+          <circle cx="54" cy="43" r="15" fill="#2563eb" fillOpacity="0.65" stroke="#7dd3fc" strokeWidth="1.3" />
+          <line x1="43" y1="18" x2="65" y2="68" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+          <text x="70" y="21" className="fill-sky-200 font-mono text-[8px] font-bold">23.4° LOCK</text>
+          {/* Gravitational stabilizer lines from Moon */}
+          <line x1="72" y1="43" x2="112" y2="43" stroke="#93c5fd" strokeWidth="1.3" strokeDasharray="4 3">
+            <animate attributeName="stroke-dashoffset" values="14;0" dur="1.4s" repeatCount="indefinite" />
+          </line>
+          <circle cx="122" cy="43" r="8" fill="#cbd5e1" stroke="#fff" strokeWidth="1.1">
+            <animate attributeName="r" values="7.5;8.5;7.5" dur="2.2s" repeatCount="indefinite" />
+          </circle>
+          <text x="122" y="61" textAnchor="middle" className={lbl}>MOON</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>STABILIZES EARTH'S SEASONS</text>
+        </svg>
+      );
+
+    /* ── MOON CARD 5: Apollo Legacy (1969–1972 · Maria & Highlands) ── */
+    case "moon_apollo":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Bright lunar highlands on left + dark volcanic maria plain on right */}
+          <path d="M10 68 L28 48 L44 58 L62 45 L80 62 L138 62 L138 74 L10 74 Z" fill="#94a3b8" fillOpacity="0.45" stroke="#e2e8f0" strokeWidth="1.2" />
+          <rect x="76" y="62" width="62" height="12" fill="#334155" fillOpacity="0.72" />
+          <text x="40" y="38" textAnchor="middle" className="fill-slate-200 font-mono text-[6.8px]">HIGHLANDS</text>
+          <text x="116" y="70" textAnchor="middle" className="fill-slate-300 font-mono text-[6.5px]">MARIA</text>
+          {/* Apollo Lunar Module silhouette & pulsing beacon */}
+          <circle cx="102" cy="47" r="10" fill="none" stroke="#fde047" strokeWidth="1.1">
+            <animate attributeName="r" values="6;15;6" dur="2.2s" repeatCount="indefinite" />
+            <animate attributeName="opacity" values="0.9;0.1;0.9" dur="2.2s" repeatCount="indefinite" />
+          </circle>
+          <polygon points="96,52 108,52 105,44 99,44" fill="#fde047" stroke="#fff" strokeWidth="1" />
+          <line x1="97" y1="52" x2="93" y2="61" stroke="#e2e8f0" strokeWidth="1.3" />
+          <line x1="107" y1="52" x2="111" y2="61" stroke="#e2e8f0" strokeWidth="1.3" />
+          <text x="102" y="21" textAnchor="middle" className="fill-amber-200 font-mono text-[7.5px] font-bold">APOLLO 11–17</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>12 ASTRONAUTS · 1969–1972</text>
+        </svg>
+      );
+
+    /* ── MARS CARD 1: Iron-Oxide Rust Dust & Basaltic Plains ── */
+    case "mars_rust_dust":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Dark basaltic plains horizon */}
+          <path d="M10 66 Q48 54 88 60 T138 58 L138 74 L10 74 Z" fill="#9a3412" fillOpacity="0.65" stroke="#fb923c" strokeWidth="1.2" />
+          {/* Drifting iron-oxide dust streams */}
+          <path d="M14 34 Q52 24 94 34 T136 30" fill="none" stroke="#fdba74" strokeWidth="1.8" strokeDasharray="14 10" strokeLinecap="round">
+            <animate attributeName="stroke-dashoffset" values="24;0" dur="1.5s" repeatCount="indefinite" />
+          </path>
+          <path d="M10 47 Q56 38 100 47 T138 44" fill="none" stroke="#e86a42" strokeWidth="2.2" strokeDasharray="18 12" strokeLinecap="round">
+            <animate attributeName="stroke-dashoffset" values="30;0" dur="1.2s" repeatCount="indefinite" />
+          </path>
+          <circle cx="48" cy="24" r="2.2" fill="#fed7aa">
+            <animate attributeName="cx" values="22;126" dur="2.4s" repeatCount="indefinite" />
+          </circle>
+          <text x="74" y="16" textAnchor="middle" className="fill-orange-200 font-mono text-[8px] font-bold">Fe₂O₃ IRON OXIDE</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>RUST DUST OVER BASALT</text>
+        </svg>
+      );
+
+    /* ── MARS CARD 3: Valles Marineris 4,000 km Canyon ── */
+    case "mars_canyon":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Deep rift cutaway */}
+          <path d="M10 38 L34 38 L48 64 L100 64 L114 38 L138 38 L138 74 L10 74 Z" fill="#9a3412" fillOpacity="0.6" stroke="#f08c5c" strokeWidth="1.3" />
+          {/* Pulsing canyon span caliper */}
+          <line x1="16" y1="24" x2="132" y2="24" stroke="#fed7aa" strokeWidth="1.4" strokeDasharray="5 3">
+            <animate attributeName="stroke-dashoffset" values="16;0" dur="1.6s" repeatCount="indefinite" />
+          </line>
+          <line x1="16" y1="20" x2="16" y2="28" stroke="#fed7aa" strokeWidth="1.3" />
+          <line x1="132" y1="20" x2="132" y2="28" stroke="#fed7aa" strokeWidth="1.3" />
+          <text x="74" y="16" textAnchor="middle" className="fill-orange-200 font-mono text-[8px] font-bold">4,000 km · 7 km DEEP</text>
+          {/* Tiny Grand Canyon comparison bar */}
+          <rect x="65" y="54" width="18" height="4" rx="2" fill="#7dd3fc" />
+          <text x="74" y="49" textAnchor="middle" className="fill-sky-200 font-mono text-[6.4px]">GRAND CANYON (446km)</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>CONTINENT-WIDE RIFT</text>
+        </svg>
+      );
+
+    /* ── MARS CARD 4: Ancient Dry Riverbeds & Polar Ice Caps ── */
+    case "mars_riverbeds":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Polar ice cap dome at top */}
+          <path d="M44 16 Q74 8 104 16 Q74 26 44 16 Z" fill="#e0f2fe" fillOpacity="0.82" stroke="#fff" strokeWidth="1" />
+          <text x="74" y="17.5" textAnchor="middle" className="fill-slate-900 font-mono text-[6.5px] font-bold">POLAR ICE</text>
+          {/* Winding ancient carved river delta */}
+          <path d="M74 24 C66 36, 92 42, 72 52 C52 60, 42 66, 26 70" fill="none" stroke="#c2410c" strokeWidth="5" strokeLinecap="round" opacity="0.55" />
+          <path d="M74 24 C66 36, 92 42, 72 52 C88 60, 104 65, 122 70" fill="none" stroke="#c2410c" strokeWidth="4.5" strokeLinecap="round" opacity="0.5" />
+          {/* Ghost ancient water flow pulse */}
+          <path d="M74 24 C66 36, 92 42, 72 52 C52 60, 42 66, 26 70" fill="none" stroke="#38bdf8" strokeWidth="1.8" strokeDasharray="8 6" strokeLinecap="round">
+            <animate attributeName="stroke-dashoffset" values="28;0" dur="1.7s" repeatCount="indefinite" />
+          </path>
+          <path d="M74 24 C66 36, 92 42, 72 52 C88 60, 104 65, 122 70" fill="none" stroke="#7dd3fc" strokeWidth="1.6" strokeDasharray="8 6" strokeLinecap="round">
+            <animate attributeName="stroke-dashoffset" values="28;0" dur="1.7s" begin="0.3s" repeatCount="indefinite" />
+          </path>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>DRY DELTAS & ICE CAPS</text>
+        </svg>
+      );
+
+    /* ── MARS CARD 5: 3.8B Yrs Ago Wet Past vs Arid Today ── */
+    case "mars_ancient_past":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Wet ancient Mars half (left) */}
+          <path d="M74 16 A26 26 0 0 0 74 68 Z" fill="#1d4ed8" fillOpacity="0.68" stroke="#7dd3fc" strokeWidth="1.3" />
+          {/* Dry rusty Mars half (right) */}
+          <path d="M74 16 A26 26 0 0 1 74 68 Z" fill="#c2410c" fillOpacity="0.72" stroke="#fdba74" strokeWidth="1.3" />
+          {/* Animated timeline divider */}
+          <line x1="74" y1="12" x2="74" y2="72" stroke="#fff" strokeWidth="1.5" strokeDasharray="3 2">
+            <animate attributeName="opacity" values="0.45;1;0.45" dur="1.8s" repeatCount="indefinite" />
+          </line>
+          <text x="28" y="39" textAnchor="middle" className="fill-sky-200 font-mono text-[7.2px] font-bold">3.8B YR</text>
+          <text x="28" y="49" textAnchor="middle" className="fill-sky-200/80 font-mono text-[6.8px]">OCEANS</text>
+          <text x="120" y="39" textAnchor="middle" className="fill-orange-200 font-mono text-[7.2px] font-bold">TODAY</text>
+          <text x="120" y="49" textAnchor="middle" className="fill-orange-200/80 font-mono text-[6.8px]">DESERT</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>WARMER, WETTER PAST</text>
+        </svg>
+      );
+
+    /* ── JUPITER CARD 1: 11× Earth Diameter Scale ── */
+    case "jupiter_size":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Colossal banded Jupiter disc */}
+          <circle cx="74" cy="42" r="30" fill={accent} fillOpacity="0.34" stroke={accent} strokeWidth="1.5" />
+          <line x1="48" y1="30" x2="100" y2="30" stroke="#e06d53" strokeWidth="2.5" opacity="0.45" />
+          <line x1="46" y1="54" x2="102" y2="54" stroke="#f5c284" strokeWidth="2.5" opacity="0.45" />
+          {/* Row of 11 tiny Earth dots spanning Jupiter's diameter */}
+          {Array.from({ length: 11 }).map((_, i) => (
+            <circle key={i} cx={47 + i * 5.4} cy="42" r="2.2" fill="#38bdf8" stroke="#e0f2fe" strokeWidth="0.6">
+              <animate attributeName="opacity" values="0.45;1;0.45" dur="2.2s" begin={`${(i * 0.14).toFixed(2)}s`} repeatCount="indefinite" />
+            </circle>
+          ))}
+          <text x="74" y="21" textAnchor="middle" className="fill-amber-100 font-mono text-[7.5px] font-bold">11 EARTHS WIDE</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>1,300 EARTHS FIT INSIDE</text>
+        </svg>
+      );
+
+    /* ── JUPITER CARD 2: 2.5× Mass Balance vs All 7 Other Planets ── */
+    case "jupiter_mass":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Fulcrum triangle */}
+          <polygon points="74,56 66,70 82,70" fill="rgba(255,255,255,0.22)" stroke="rgba(255,255,255,0.5)" strokeWidth="1" />
+          {/* Tilting balance beam heavily weighted to Jupiter */}
+          <g>
+            <animateTransform attributeName="transform" type="rotate" values="-11 74 56;-15 74 56;-11 74 56" dur="2.6s" repeatCount="indefinite" />
+            <line x1="20" y1="56" x2="128" y2="56" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+            {/* Heavy Jupiter left */}
+            <circle cx="32" cy="40" r="14" fill={accent} fillOpacity="0.88" stroke="#fef3c7" strokeWidth="1.2" />
+            <text x="32" y="42.5" textAnchor="middle" className="fill-black/90 font-mono text-[7px] font-bold">JUPITER</text>
+            {/* All 7 other planets right */}
+            <circle cx="106" cy="49" r="5" fill="#e8d29c" />
+            <circle cx="116" cy="50" r="3.4" fill="#60a5fa" />
+            <circle cx="123" cy="51" r="2.8" fill="#7ee8fa" />
+            <circle cx="98" cy="52" r="2" fill="#38bdf8" />
+            <text x="112" y="39" textAnchor="middle" className="fill-sky-200 font-mono text-[6.8px]">OTHER 7</text>
+          </g>
+          <text x="74" y="15" textAnchor="middle" className="fill-amber-200 font-mono text-[8px] font-bold">2.5× ALL PLANETS COMBINED</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>PLANETARY MASS KING</text>
+        </svg>
+      );
+
+    /* ── JUPITER CARD 3: Rapid 10-Hour Spin & Equatorial Bulge ── */
+    case "jupiter_spin":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          <line x1="74" y1="12" x2="74" y2="72" stroke="rgba(255,255,255,0.35)" strokeWidth="1.1" strokeDasharray="3 3" />
+          {/* Slightly oblate spinning Jupiter */}
+          <ellipse cx="74" cy="42" rx="28" ry="23" fill={accent} fillOpacity="0.4" stroke={accent} strokeWidth="1.5" />
+          {/* High-speed rotation belt dashes */}
+          <ellipse cx="74" cy="42" rx="40" ry="11" fill="none" stroke="#fde047" strokeWidth="1.8" strokeDasharray="16 10">
+            <animate attributeName="stroke-dashoffset" values="52;0" dur="0.9s" repeatCount="indefinite" />
+          </ellipse>
+          <text x="74" y="45" textAnchor="middle" className="fill-white font-mono text-[9px] font-bold">10 HR</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>FASTEST SPIN · 45,000 km/h</text>
+        </svg>
+      );
+
+    /* ── JUPITER CARD 6: Liquid Metallic Hydrogen Dynamo ── */
+    case "jupiter_metallic_h":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Outer magnetic dynamo loops */}
+          <ellipse cx="74" cy="43" rx="54" ry="26" fill="none" stroke="#38bdf8" strokeWidth="1.3" strokeDasharray="6 4">
+            <animate attributeName="stroke-dashoffset" values="20;0" dur="1.5s" repeatCount="indefinite" />
+          </ellipse>
+          <ellipse cx="74" cy="43" rx="42" ry="20" fill="none" stroke="#7dd3fc" strokeWidth="1.1" opacity="0.65" />
+          {/* Jupiter gas outer shell */}
+          <circle cx="74" cy="43" r="24" fill="#d97706" fillOpacity="0.45" stroke="#fbbf24" strokeWidth="1.2" />
+          {/* Glowing electric-cyan Liquid Metallic Hydrogen interior */}
+          <circle cx="74" cy="43" r="16" fill="#0ea5e9" fillOpacity="0.72" stroke="#e0f2fe" strokeWidth="1.4">
+            <animate attributeName="r" values="14.5;17;14.5" dur="1.8s" repeatCount="indefinite" />
+          </circle>
+          <text x="74" y="45.5" textAnchor="middle" className="fill-white font-mono text-[8px] font-bold">H₂ METAL</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>STRONGEST PLANETARY FIELD</text>
+        </svg>
+      );
+
+    /* ── SATURN CARD 2: Razor-Thin Edge-On Ring Plane (~20 m) ── */
+    case "saturn_razor_thin":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Saturn globe seen edge-on */}
+          <circle cx="74" cy="43" r="17" fill={accent} fillOpacity="0.72" stroke="#fef3c7" strokeWidth="1.2" />
+          {/* Razor-thin glowing hairline ring */}
+          <line x1="10" y1="43" x2="138" y2="43" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="10" y1="43" x2="138" y2="43" stroke={accent} strokeWidth="5" opacity="0.22">
+            <animate attributeName="opacity" values="0.14;0.38;0.14" dur="1.8s" repeatCount="indefinite" />
+          </line>
+          {/* Thickness zoom callout on right */}
+          <circle cx="114" cy="43" r="10" fill="none" stroke="#fde047" strokeWidth="1.2" strokeDasharray="3 2" />
+          <text x="114" y="25" textAnchor="middle" className="fill-amber-200 font-mono text-[7.5px] font-bold">~20 m THICK</text>
+          <text x="74" y="70" textAnchor="middle" className="fill-white/70 font-mono text-[7px]">280,000 km ACROSS</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>RAZOR-THIN RING PLANE</text>
+        </svg>
+      );
+
+    /* ── SATURN CARD 3: Billions of Crystalline Water-Ice Particles ── */
+    case "saturn_ice_particles":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          <line x1="10" y1="28" x2="138" y2="28" stroke="rgba(186,230,253,0.22)" strokeWidth="1" />
+          <line x1="10" y1="46" x2="138" y2="46" stroke="rgba(186,230,253,0.28)" strokeWidth="1" />
+          <line x1="10" y1="64" x2="138" y2="64" stroke="rgba(186,230,253,0.22)" strokeWidth="1" />
+          {/* Orbiting glittering ice crystal lanes */}
+          <g>
+            <animateTransform attributeName="transform" type="translate" values="-28 0;128 0" dur="2.6s" repeatCount="indefinite" />
+            <polygon points="24,22 29,25 29,31 24,34 19,31 19,25" fill="#e0f2fe" stroke="#7dd3fc" strokeWidth="1" />
+            <circle cx="52" cy="28" r="2.2" fill="#fff" />
+          </g>
+          <g>
+            <animateTransform attributeName="transform" type="translate" values="-20 0;136 0" dur="2.1s" repeatCount="indefinite" />
+            <polygon points="18,39 24,42.5 24,49.5 18,53 12,49.5 12,42.5" fill="#bae6fd" stroke="#fff" strokeWidth="1.2" />
+            <circle cx="44" cy="46" r="2.8" fill="#e0f2fe" />
+          </g>
+          <g>
+            <animateTransform attributeName="transform" type="translate" values="-36 0;120 0" dur="3s" repeatCount="indefinite" />
+            <polygon points="32,59 36,61.5 36,66.5 32,69 28,66.5 28,61.5" fill="#7dd3fc" stroke="#fff" strokeWidth="1" />
+            <circle cx="60" cy="64" r="2" fill="#fff" />
+          </g>
+          <text x="74" y="15" textAnchor="middle" className="fill-sky-200 font-mono text-[7.5px] font-bold">99% CRYSTALLINE H₂O ICE</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>BILLIONS OF ICE SHARDS</text>
+        </svg>
+      );
+
+    /* ── SATURN CARD 4: 0.69 g/cm³ — Lighter Than Water ── */
+    case "saturn_float_water":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Bobbing ringed Saturn floating on water */}
+          <g>
+            <animateTransform attributeName="transform" type="translate" values="0 -2.5;0 2.5;0 -2.5" dur="2.4s" repeatCount="indefinite" />
+            <ellipse cx="74" cy="42" rx="34" ry="8" transform="rotate(-8 74 42)" fill="none" stroke={accent} strokeWidth="2.8" opacity="0.85" />
+            <circle cx="74" cy="42" r="14" fill={accent} fillOpacity="0.9" stroke="#fef3c7" strokeWidth="1.1" />
+          </g>
+          {/* Animated ocean water level */}
+          <path d="M10 50 Q28 45 46 50 T82 50 T118 50 T138 50 L138 72 L10 72 Z" fill="#0284c7" fillOpacity="0.58" stroke="#7dd3fc" strokeWidth="1.3">
+            <animateTransform attributeName="transform" type="translate" values="-4 0;4 0;-4 0" dur="2.4s" repeatCount="indefinite" />
+          </path>
+          <text x="74" y="16" textAnchor="middle" className="fill-amber-200 font-mono text-[7.5px] font-bold">SATURN 0.69 &lt; WATER 1.00</text>
+          <text x="74" y="65" textAnchor="middle" className="fill-sky-100 font-mono text-[7px] font-bold">LIQUID WATER</text>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>LOWEST PLANETARY DENSITY</text>
+        </svg>
+      );
+
+    /* ── SATURN CARD 5: Six-Sided North Pole Hexagonal Jet Stream ── */
+    case "saturn_hexagon":
+      return (
+        <svg viewBox="0 0 148 92" className="h-[88px] w-[144px] shrink-0" aria-hidden="true">
+          {/* Outer atmospheric swirl */}
+          <circle cx="74" cy="43" r="30" fill="#1e3a8a" fillOpacity="0.32" stroke="rgba(147,197,253,0.35)" strokeWidth="1" />
+          {/* Rotating 6-sided hexagonal jet stream */}
+          <g>
+            <animateTransform attributeName="transform" type="rotate" from="0 74 43" to="360 74 43" dur="10s" repeatCount="indefinite" />
+            <polygon points="74,17 97,30 97,56 74,69 51,56 51,30" fill="#38bdf8" fillOpacity="0.22" stroke="#93c5fd" strokeWidth="2.4" strokeLinejoin="round" />
+            <polygon points="74,23 91,33 91,53 74,63 57,53 57,33" fill="none" stroke="#fde68a" strokeWidth="1.3" strokeDasharray="6 4" strokeLinejoin="round" />
+          </g>
+          {/* Central polar vortex eye */}
+          <circle cx="74" cy="43" r="6.5" fill="#fde68a" fillOpacity="0.82" stroke="#fff" strokeWidth="1.1">
+            <animate attributeName="r" values="5.8;7.2;5.8" dur="1.9s" repeatCount="indefinite" />
+          </circle>
+          <text x="74" y="85" textAnchor="middle" className={lbl}>6-SIDED POLAR JET · 29,000 km</text>
         </svg>
       );
 
@@ -688,8 +1796,15 @@ function ExplainerAnimation({ kind, accent }: { kind: DiagramKind; accent: strin
           <text x="74" y="84" textAnchor="middle" className={lbl}>ORBITAL TRAJECTORY</text>
         </svg>
       );
-  }
-}
+    }
+  };
+
+  return (
+    <div ref={wrapRef} className="flex items-center justify-center">
+      {renderSvg()}
+    </div>
+  );
+});
 
 interface VoiceVisualCardProps {
   focusId: string | null;
@@ -734,7 +1849,7 @@ export function VoiceVisualCard({ focusId, liveTime, duration, usingAudio, text 
     >
       {/* Large 2D Animated Explainer Stage */}
       <div className="flex h-[94px] w-[150px] shrink-0 items-center justify-center overflow-hidden rounded-[18px] border border-white/15 bg-black/42 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
-        <ExplainerAnimation kind={cue.diagram} accent={cue.accent} />
+        <ExplainerAnimation key={`${focusId}-${idx}-${cue.diagram}`} kind={cue.diagram} accent={cue.accent} />
       </div>
 
       {/* Crisp Explainer Readout */}
