@@ -1,5 +1,7 @@
 import { create } from "zustand";
 
+export type DeepSpaceTarget = false | "blackhole" | "magnetar" | "pulsar";
+
 function readSize() {
   try {
     const value = Number(localStorage.getItem("sol.font"));
@@ -8,7 +10,10 @@ function readSize() {
   return 100;
 }
 
-export const usePreferences = create(() => ({ deepSpace: false, size: readSize() }));
+export const usePreferences = create(() => ({
+  deepSpace: false as DeepSpaceTarget,
+  size: readSize(),
+}));
 
 export function Preferences() {
   const { size } = usePreferences();

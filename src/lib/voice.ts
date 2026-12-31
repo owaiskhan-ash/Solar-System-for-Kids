@@ -1,0 +1,609 @@
+import { create } from "zustand";
+import sunVoiceWebm from "@/assets/sun_voice.webm";
+import { hasExternalAssets } from "@/lib/assets";
+
+/**
+ * SOL AI Voice Engine — Studio-mastered futuristic female voice (Kore)
+ * with Stereo widening, subtle ping-pong Echo, and Hall reverb FX.
+ *
+ * Covers 36 voiced objects:
+ *  - Sun (1)
+ *  - All 8 Planets (Mercury -> Neptune)
+ *  - All 10 Moons (Moon, Phobos, Deimos, Io, Europa, Ganymede, Callisto, Titan, Triton, Charon)
+ *  - All 11 Telescopes & Satellites (ISS, Hubble, JWST, Kepler, Chandra, Spitzer, Fermi, Roman, SOHO, TESS, WMAP)
+ *  - All 6 Deep Space Probes (Voyager 1, Cassini, Juno, New Horizons, Parker, Galileo)
+ *
+ * Uses a single persistent, gesture-unlocked HTMLAudioElement so 1-second delayed playback
+ * works reliably on every browser whether clicked in 3D, from the side menu, or via search.
+ */
+
+export interface VoiceEntry {
+  label: string;
+  mp3Url: string;
+  inlineUrl?: string;
+  fallbackText: string;
+}
+
+export const VOICE_SCRIPTS: Record<string, VoiceEntry> = {
+  /* ---------- Star ---------- */
+  sun: {
+    label: "Sun · Sol",
+    mp3Url: "/audio/sun.mp3",
+    inlineUrl: sunVoiceWebm,
+    fallbackText:
+      "Initializing solar telemetry. You are observing Sol, a G2V main-sequence yellow dwarf star containing 99.86 percent of the entire Solar System's mass. At its core, temperatures reach 15 million Kelvin, fusing roughly 600 million metric tons of hydrogen into helium every single second. Its surface photosphere glows at 5,772 Kelvin, while superheated magnetic loops drive a million-degree corona far into space. Light forged in this star travels across 150 million kilometers to reach Earth in 8 minutes and 20 seconds.",
+  },
+
+  /* ---------- Planets ---------- */
+  mercury: {
+    label: "Mercury",
+    mp3Url: "/audio/mercury.mp3",
+    fallbackText:
+      "Planetary telemetry locked on Mercury. The innermost and smallest planet in the Solar System, orbiting just 58 million kilometers from the Sun. With virtually no atmosphere to retain heat, its heavily cratered iron-rich surface swings from 430 degrees Celsius in daylight to minus 180 degrees at night. A single solar day on Mercury lasts 176 Earth days, twice as long as its 88-day year.",
+  },
+  venus: {
+    label: "Venus",
+    mp3Url: "/audio/venus.mp3",
+    fallbackText:
+      "Planetary telemetry locked on Venus. Nearly identical to Earth in size, yet transformed by a runaway greenhouse effect into the hottest world in the Solar System. Its crushing carbon dioxide atmosphere and sulfuric acid clouds trap heat at 465 degrees Celsius, hot enough to melt lead. Uniquely, Venus rotates backward on its axis, meaning the Sun rises in the west and sets in the east.",
+  },
+  earth: {
+    label: "Earth",
+    mp3Url: "/audio/earth.mp3",
+    fallbackText:
+      "Planetary telemetry locked on Earth. The third world from the Sun and the only known harbor of life in the cosmos. Liquid water covers 71 percent of its dynamic crust, shielded by a nitrogen-oxygen atmosphere and a protective magnetic field deflecting the solar wind. Stabilized by its unusually large Moon, Earth completes one orbit every 365.25 days.",
+  },
+  mars: {
+    label: "Mars",
+    mp3Url: "/audio/mars.mp3",
+    fallbackText:
+      "Planetary telemetry locked on Mars, the Red Planet. Colored by iron oxide dust across vast basaltic plains, Mars hosts Olympus Mons, the tallest volcano in the Solar System, and Valles Marineris, a canyon stretching 4,000 kilometers. Ancient dry riverbeds and polar ice caps preserve evidence of a warmer, wetter past billions of years ago.",
+  },
+  jupiter: {
+    label: "Jupiter",
+    mp3Url: "/audio/jupiter.mp3",
+    fallbackText:
+      "Planetary telemetry locked on Jupiter. The largest planet in the Solar System, more massive than all other worlds combined. Rapidly spinning once every 10 hours, its hydrogen and helium atmosphere is sculpted into fierce zonal cloud bands and the Great Red Spot, a centuries-old anticyclonic storm wider than Earth. Deep inside, crushing pressure turns hydrogen into a liquid metal, generating the strongest planetary magnetic field in the Solar System.",
+  },
+  saturn: {
+    label: "Saturn",
+    mp3Url: "/audio/saturn.mp3",
+    fallbackText:
+      "Planetary telemetry locked on Saturn. Crowned by an expansive ring system spanning 280,000 kilometers across, yet averaging just tens of meters thick, composed of billions of crystalline water-ice particles. A gas giant less dense than liquid water, Saturn drives supersonic equatorial winds and a mysterious six-sided hexagonal jet stream locked over its north pole.",
+  },
+  uranus: {
+    label: "Uranus",
+    mp3Url: "/audio/uranus.mp3",
+    fallbackText:
+      "Planetary telemetry locked on Uranus. An ice giant tinted pale cyan by atmospheric methane, rotating almost completely on its side with an extreme axial tilt of 98 degrees. As it orbits the Sun every 84 years, each pole endures 42 years of continuous sunlight followed by 42 years of darkness, surrounded by faint dark rings and 28 known moons.",
+  },
+  neptune: {
+    label: "Neptune",
+    mp3Url: "/audio/neptune.mp3",
+    fallbackText:
+      "Planetary telemetry locked on Neptune. The outermost major planet, orbiting 4.5 billion kilometers from the Sun. Driven by internal heat, its deep azure atmosphere unleashes the fastest sustained winds in the Solar System, exceeding 2,100 kilometers per hour. Neptune completes one orbit every 165 Earth years, accompanied by its retrograde moon Triton.",
+  },
+
+  /* ---------- Moons ---------- */
+  moon: {
+    label: "Moon",
+    mp3Url: "/audio/moon.mp3",
+    fallbackText:
+      "Lunar telemetry locked on the Moon. Earth's only natural satellite, orbiting 384,000 kilometers away. Tidally locked so the same cratered hemisphere always faces Earth, its gravitational pull drives our ocean tides and stabilizes Earth's axial tilt. Twelve Apollo astronauts walked across its ancient volcanic maria and highlands between 1969 and 1972.",
+  },
+  phobos: {
+    label: "Phobos",
+    mp3Url: "/audio/phobos.mp3",
+    fallbackText:
+      "Lunar telemetry locked on Phobos, the larger and inner moon of Mars. Measuring just 22 kilometers across, it skims only 6,000 kilometers above the Martian surface, completing an orbit faster than Mars rotates. Dominated by the 9-kilometer Stickney crater, Phobos is slowly spiraling inward and will eventually shatter into a planetary ring.",
+  },
+  deimos: {
+    label: "Deimos",
+    mp3Url: "/audio/deimos.mp3",
+    fallbackText:
+      "Lunar telemetry locked on Deimos, the smaller outer moon of Mars. Spanning roughly 12 kilometers across, its dark carbon-rich surface is smoothed by a thick blanket of fine regolith that fills older craters. Unlike Phobos, Deimos orbits far enough out to slowly drift away from Mars over millions of years.",
+  },
+  io: {
+    label: "Io",
+    mp3Url: "/audio/io.mp3",
+    fallbackText:
+      "Lunar telemetry locked on Io, the innermost Galilean moon of Jupiter and the most volcanically active world in the Solar System. Flexed relentlessly by Jupiter's tidal gravity, over 400 active volcanoes coat its yellow-orange plains in sulfur and silicate lava, launching plumes hundreds of kilometers into space.",
+  },
+  europa: {
+    label: "Europa",
+    mp3Url: "/audio/europa.mp3",
+    fallbackText:
+      "Lunar telemetry locked on Europa, an icy Galilean moon of Jupiter. Beneath its smooth, fractured water-ice crust lies a global salty subsurface ocean warmed by tidal heating, holding more than twice the liquid water of all Earth's oceans combined. Europa stands as one of the prime targets in the search for extraterrestrial life.",
+  },
+  ganymede: {
+    label: "Ganymede",
+    mp3Url: "/audio/ganymede.mp3",
+    fallbackText:
+      "Lunar telemetry locked on Ganymede, the largest moon in the Solar System — even bigger than the planet Mercury. Orbiting Jupiter every 7 days, Ganymede is the only known moon to generate its own intrinsic magnetic field, creating glowing auroras above its ancient dark terrain and bright grooved ice plains.",
+  },
+  callisto: {
+    label: "Callisto",
+    mp3Url: "/audio/callisto.mp3",
+    fallbackText:
+      "Lunar telemetry locked on Callisto, the outermost Galilean moon of Jupiter. Its dark ice-and-rock crust is the oldest and most heavily cratered surface in the Solar System, preserving impacts from over 4 billion years ago, including the vast multi-ring Valhalla basin. Far outside Jupiter's intense radiation belts, Callisto may still harbor a deep subsurface ocean.",
+  },
+  titan: {
+    label: "Titan",
+    mp3Url: "/audio/titan.mp3",
+    fallbackText:
+      "Lunar telemetry locked on Titan, Saturn's largest moon and the only moon in the Solar System shrouded in a dense golden nitrogen atmosphere. At minus 179 degrees Celsius, liquid methane and ethane fall as rain, carving rivers and feeding vast hydrocarbon seas across its icy surface.",
+  },
+  triton: {
+    label: "Triton",
+    mp3Url: "/audio/triton.mp3",
+    fallbackText:
+      "Lunar telemetry locked on Triton, Neptune's largest moon and the only major moon orbiting backward relative to its planet's rotation — strong evidence it is a captured Kuiper Belt object. At minus 235 degrees Celsius, nitrogen geysers erupt from its cantaloupe-textured icy crust into a tenuous atmosphere.",
+  },
+  charon: {
+    label: "Charon",
+    mp3Url: "/audio/charon.mp3",
+    fallbackText:
+      "Lunar telemetry locked on Charon, the largest moon of Pluto. Spanning half Pluto's diameter, the two worlds are mutually tidally locked, orbiting a shared center of mass in empty space like a binary system. Charon's icy crust is scarred by a 1,000-kilometer canyon belt and crowned by a reddish polar cap called Mordor Macula.",
+  },
+
+  /* ---------- Telescopes & Satellites / ISS ---------- */
+  iss: {
+    label: "ISS",
+    mp3Url: "/audio/iss.mp3",
+    fallbackText:
+      "Orbital telemetry locked on the International Space Station. Humanity's permanent microgravity laboratory, circling 400 kilometers above Earth at 27,600 kilometers per hour — completing 16 sunrises and sunsets every day. Continuously inhabited since November 2000, it unites five partner space agencies in orbital science.",
+  },
+  hubble: {
+    label: "Hubble",
+    mp3Url: "/audio/hubble.mp3",
+    fallbackText:
+      "Observatory telemetry locked on the Hubble Space Telescope. Launched into low Earth orbit in 1990, its 2.4-meter mirror operates above Earth's blurring atmosphere, capturing ultraviolet, visible, and near-infrared light. Over three decades, Hubble pinpointed the age of the universe, revealed supermassive black holes, and photographed the iconic Pillars of Creation.",
+  },
+  jwst: {
+    label: "James Webb",
+    mp3Url: "/audio/jwst.mp3",
+    fallbackText:
+      "Observatory telemetry locked on the James Webb Space Telescope. Stationed 1.5 million kilometers from Earth at the Sun-Earth L2 Lagrange point, its 6.5-meter gold-coated beryllium mirror is shielded by a five-layer tennis-court-sized sunshield. Observing in deep infrared, Webb peers back to the universe's earliest galaxies and analyzes exoplanet atmospheres.",
+  },
+  kepler: {
+    label: "Kepler",
+    mp3Url: "/audio/kepler.mp3",
+    fallbackText:
+      "Observatory telemetry locked on the Kepler Space Telescope. Trailing Earth in a heliocentric orbit, Kepler stared continuously at over 150,000 stars, detecting tiny periodic dips in starlight as planets crossed in front of them. Its mission discovered more than 2,600 exoplanets, proving that planets outnumber stars in the Milky Way.",
+  },
+  chandra: {
+    label: "Chandra",
+    mp3Url: "/audio/chandra.mp3",
+    fallbackText:
+      "Observatory telemetry locked on the Chandra X-ray Observatory. Following a high elliptical orbit reaching a third of the way to the Moon, its four nested grazing-incidence mirrors focus high-energy X-rays from black hole accretion disks, pulsar wind nebulae, supernova remnants, and hot galaxy clusters.",
+  },
+  spitzer: {
+    label: "Spitzer",
+    mp3Url: "/audio/spitzer.mp3",
+    fallbackText:
+      "Observatory telemetry locked on the Spitzer Space Telescope. Cryogenically cooled to just above absolute zero in an Earth-trailing solar orbit, Spitzer pierced dense cosmic dust clouds in infrared light. It revealed star-forming nurseries, mapped the Milky Way's spiral arms, and helped discover the seven Earth-sized exoplanets orbiting TRAPPIST-1.",
+  },
+  fermi: {
+    label: "Fermi",
+    mp3Url: "/audio/fermi.mp3",
+    fallbackText:
+      "Observatory telemetry locked on the Fermi Gamma-ray Space Telescope. Sweeping the entire sky every 3 hours from low Earth orbit, Fermi tracks the most violent phenomena in the universe — gamma-ray bursts, blazar jets, spinning pulsars, and the colossal Fermi Bubbles towering above the Milky Way's core.",
+  },
+  roman: {
+    label: "Roman",
+    mp3Url: "/audio/roman.mp3",
+    fallbackText:
+      "Observatory telemetry locked on the Nancy Grace Roman Space Telescope. Equipped with a 2.4-meter mirror matching Hubble's sharpness across a field of view 100 times wider, Roman surveys billions of galaxies from the Sun-Earth L2 point to probe dark energy, dark matter, and rogue exoplanets.",
+  },
+  soho: {
+    label: "SOHO",
+    mp3Url: "/audio/soho.mp3",
+    fallbackText:
+      "Observatory telemetry locked on SOHO, the Solar and Heliospheric Observatory. Positioned 1.5 million kilometers sunward at the L1 Lagrange point, SOHO keeps an uninterrupted watch on the Sun's interior vibrations, corona, and coronal mass ejections — while also discovering over 5,000 sungrazing comets.",
+  },
+  tess: {
+    label: "TESS",
+    mp3Url: "/audio/tess.mp3",
+    fallbackText:
+      "Observatory telemetry locked on TESS, the Transiting Exoplanet Survey Satellite. Locked in a stable two-to-one resonant orbit with the Moon, its four wide-field cameras scan nearly the entire sky for bright nearby stars, hunting small rocky exoplanets ideal for atmospheric study by James Webb.",
+  },
+  wmap: {
+    label: "WMAP",
+    mp3Url: "/audio/wmap.mp3",
+    fallbackText:
+      "Observatory telemetry locked on WMAP, the Wilkinson Microwave Anisotropy Probe. Operating at the Sun-Earth L2 point, WMAP measured minute temperature fluctuations in the Cosmic Microwave Background — the ancient afterglow of the Big Bang — pinning down the age of the universe to 13.8 billion years.",
+  },
+
+  /* ---------- Deep Space Probes ---------- */
+  voyager: {
+    label: "Voyager 1",
+    mp3Url: "/audio/voyager.mp3",
+    fallbackText:
+      "Deep space telemetry locked on Voyager 1. Launched in 1977, Voyager 1 is the farthest human-made object from Earth, cruising through interstellar space beyond the heliopause at over 24 billion kilometers away. Carrying the Golden Record, it captured the iconic Pale Blue Dot portrait of Earth before leaving the Solar System.",
+  },
+  cassini: {
+    label: "Cassini",
+    mp3Url: "/audio/cassini.mp3",
+    fallbackText:
+      "Deep space telemetry locked on Cassini-Huygens. For 13 years in orbit around Saturn, Cassini unveiled the intricate dynamics of the rings, discovered icy water geysers erupting from Enceladus, and deployed the Huygens lander onto the hydrocarbon shores of Titan before its Grand Finale plunge into Saturn's atmosphere.",
+  },
+  juno: {
+    label: "Juno",
+    mp3Url: "/audio/juno.mp3",
+    fallbackText:
+      "Deep space telemetry locked on Juno. Powered by three massive solar arrays in a looping polar orbit around Jupiter, Juno peers beneath the gas giant's swirling ammonia clouds using microwave and gravity sensors. It has mapped Jupiter's chaotic polar cyclones, fuzzy dilute core, and dazzling ultraviolet auroras.",
+  },
+  newhorizons: {
+    label: "New Horizons",
+    mp3Url: "/audio/newhorizons.mp3",
+    fallbackText:
+      "Deep space telemetry locked on New Horizons. The fastest spacecraft ever launched from Earth, racing nearly 5 billion kilometers to perform the first flyby of Pluto and Charon in 2015 — revealing nitrogen glaciers and water-ice mountains — before exploring the ancient Kuiper Belt contact binary Arrokoth.",
+  },
+  parker: {
+    label: "Parker Solar Probe",
+    mp3Url: "/audio/parker.mp3",
+    fallbackText:
+      "Deep space telemetry locked on Parker Solar Probe. Shielded by a carbon-composite heat shield enduring over 1,300 degrees Celsius, Parker dives straight through the Sun's outer corona — becoming the fastest human-made object in history at nearly 700,000 kilometers per hour to unravel how the solar wind accelerates.",
+  },
+  galileo: {
+    label: "Galileo",
+    mp3Url: "/audio/galileo.mp3",
+    fallbackText:
+      "Deep space telemetry locked on Galileo. The first spacecraft to orbit Jupiter, studying the Jovian system for nearly 8 years and releasing an atmospheric entry probe into its clouds. Galileo discovered strong evidence of Europa's global subsurface saltwater ocean, Ganymede's magnetic field, and Io's relentless silicate volcanism.",
+  },
+};
+
+function readVoiceEnabled(): boolean {
+  try {
+    const saved = localStorage.getItem("sol.voice");
+    if (saved === "0") return false;
+  } catch {
+    /* session only */
+  }
+  return true;
+}
+
+interface VoiceState {
+  enabled: boolean;
+  speaking: boolean;
+  activeLabel: string | null;
+  setEnabled: (enabled: boolean) => void;
+  toggleEnabled: () => void;
+  stop: () => void;
+}
+
+export const useVoice = create<VoiceState>((set, get) => ({
+  enabled: readVoiceEnabled(),
+  speaking: false,
+  activeLabel: null,
+  setEnabled: (enabled) => {
+    try {
+      localStorage.setItem("sol.voice", enabled ? "1" : "0");
+    } catch {
+      /* session only */
+    }
+    if (!enabled) stopNarration();
+    set({ enabled });
+  },
+  toggleEnabled: () => {
+    get().setEnabled(!get().enabled);
+  },
+  stop: () => stopNarration(),
+}));
+
+/* ---------- Persistent Gesture-Unlocked Audio & Web Audio Chime ---------- */
+let audioCtx: AudioContext | null = null;
+let sharedAudio: HTMLAudioElement | null = null;
+let audioUnlocked = false;
+
+function getSharedAudio(): HTMLAudioElement {
+  if (!sharedAudio) {
+    sharedAudio = new Audio();
+    sharedAudio.preload = "auto";
+  }
+  return sharedAudio;
+}
+
+/**
+ * Unlock Web Audio & persistent HTMLAudioElement synchronously inside a user click/tap
+ * so 1-second delayed playback after clicking the side menu or 3D scene is never blocked.
+ */
+export function unlockVoiceAudio() {
+  if (typeof window === "undefined") return;
+  try {
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (Ctx) {
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+
+  if (!audioUnlocked) {
+    audioUnlocked = true;
+    try {
+      const a = getSharedAudio();
+      // Tiny silent WAV data URI primes autoplay permission without audible sound
+      a.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+      a.volume = 0.001;
+      const p = a.play();
+      if (p) {
+        p.then(() => {
+          a.pause();
+          a.currentTime = 0;
+          a.volume = 0.96;
+        }).catch(() => {
+          audioUnlocked = false;
+        });
+      }
+    } catch {
+      audioUnlocked = false;
+    }
+  }
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("pointerdown", unlockVoiceAudio, { passive: true });
+  window.addEventListener("keydown", unlockVoiceAudio, { passive: true });
+}
+
+function playFuturisticChime() {
+  try {
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+
+    const now = audioCtx.currentTime;
+    const master = audioCtx.createGain();
+    master.gain.setValueAtTime(0.0001, now);
+    master.gain.exponentialRampToValueAtTime(0.048, now + 0.025);
+    master.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+    master.connect(audioCtx.destination);
+
+    const freqs = [880, 1318.5];
+    freqs.forEach((f, idx) => {
+      const osc = audioCtx!.createOscillator();
+      const g = audioCtx!.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f, now + idx * 0.07);
+      g.gain.setValueAtTime(idx === 0 ? 0.7 : 0.55, now + idx * 0.07);
+      osc.connect(g);
+      g.connect(master);
+      osc.start(now + idx * 0.07);
+      osc.stop(now + 0.36);
+    });
+  } catch {
+    /* optional */
+  }
+}
+
+/* ---------- Locked Female SpeechSynthesis Fallback (offline single-file preview) ---------- */
+const PREFERRED_FEMALE = [
+  "google uk english female",
+  "microsoft aria online",
+  "microsoft sonia online",
+  "microsoft jenny online",
+  "samantha",
+  "serena",
+  "karen",
+  "moira",
+  "microsoft zira",
+  "google us english",
+];
+let lockedVoiceURI: string | null = null;
+let fallbackKeepalive: number | null = null;
+
+function getFallbackFemaleVoice(): SpeechSynthesisVoice | null {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices.length) return null;
+  if (lockedVoiceURI) {
+    const exact = voices.find((v) => v.voiceURI === lockedVoiceURI);
+    if (exact) return exact;
+  }
+  for (const pref of PREFERRED_FEMALE) {
+    const hit = voices.find((v) => v.name.toLowerCase().includes(pref));
+    if (hit) {
+      lockedVoiceURI = hit.voiceURI;
+      return hit;
+    }
+  }
+  const en = voices.find((v) => (v.lang || "").toLowerCase().startsWith("en")) ?? voices[0];
+  if (en) lockedVoiceURI = en.voiceURI;
+  return en ?? null;
+}
+
+/* ---------- Playback, 1-Second Delay & Deduplication ---------- */
+let pendingTimer: number | null = null;
+let chimeOffsetTimer: number | null = null;
+let playSeq = 0;
+let lastTriggeredId: string | null = null;
+let lastTriggeredAt = 0;
+
+function clearTimers() {
+  if (pendingTimer !== null) {
+    window.clearTimeout(pendingTimer);
+    pendingTimer = null;
+  }
+  if (chimeOffsetTimer !== null) {
+    window.clearTimeout(chimeOffsetTimer);
+    chimeOffsetTimer = null;
+  }
+  if (fallbackKeepalive !== null) {
+    window.clearInterval(fallbackKeepalive);
+    fallbackKeepalive = null;
+  }
+}
+
+export function stopNarration() {
+  playSeq++;
+  clearTimers();
+  if (sharedAudio) {
+    try {
+      sharedAudio.onended = null;
+      sharedAudio.onerror = null;
+      sharedAudio.pause();
+      sharedAudio.currentTime = 0;
+    } catch {
+      /* ignore */
+    }
+  }
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      /* ignore */
+    }
+  }
+  if (useVoice.getState().speaking || useVoice.getState().activeLabel) {
+    useVoice.setState({ speaking: false, activeLabel: null });
+  }
+}
+
+function speakFallback(entry: VoiceEntry, seq: number) {
+  if (seq !== playSeq || !useVoice.getState().enabled) return;
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+    useVoice.setState({ speaking: false, activeLabel: null });
+    return;
+  }
+  const synth = window.speechSynthesis;
+  try {
+    synth.cancel();
+  } catch {
+    /* ignore */
+  }
+  const utter = new SpeechSynthesisUtterance(entry.fallbackText);
+  const v = getFallbackFemaleVoice();
+  if (v) {
+    utter.voice = v;
+    utter.lang = v.lang || "en-US";
+  } else {
+    utter.lang = "en-US";
+  }
+  utter.rate = 0.96;
+  utter.pitch = 1.06;
+  utter.volume = 0.96;
+  const finish = () => {
+    if (seq !== playSeq) return;
+    clearTimers();
+    useVoice.setState({ speaking: false, activeLabel: null });
+  };
+  utter.onend = finish;
+  utter.onerror = finish;
+  useVoice.setState({ speaking: true, activeLabel: entry.label });
+  synth.speak(utter);
+  fallbackKeepalive = window.setInterval(() => {
+    if (seq !== playSeq || !synth.speaking) {
+      clearTimers();
+      return;
+    }
+    try {
+      synth.resume();
+    } catch {
+      /* ignore */
+    }
+  }, 6000);
+}
+
+/**
+ * Explicitly trigger narration from a side-menu or search click (unlocks audio synchronously
+ * and works even when re-clicking an already-focused object).
+ */
+export function triggerFocusNarration(focusId: string | null, delayMs = 1000) {
+  unlockVoiceAudio();
+  lastTriggeredId = focusId;
+  lastTriggeredAt = performance.now();
+  scheduleFocusNarration(focusId, delayMs, true);
+}
+
+export function scheduleFocusNarration(focusId: string | null, delayMs = 1000, explicit = false) {
+  // Avoid double-firing when an explicit side-menu click is followed immediately by useEffect([focus])
+  if (!explicit && focusId && focusId === lastTriggeredId && performance.now() - lastTriggeredAt < 250) {
+    return;
+  }
+
+  stopNarration();
+  if (!focusId) return;
+  if (!useVoice.getState().enabled) return;
+
+  const entry = VOICE_SCRIPTS[focusId];
+  if (!entry) return;
+
+  const seq = ++playSeq;
+
+  pendingTimer = window.setTimeout(() => {
+    pendingTimer = null;
+    if (seq !== playSeq || !useVoice.getState().enabled) return;
+
+    playFuturisticChime();
+
+    chimeOffsetTimer = window.setTimeout(() => {
+      chimeOffsetTimer = null;
+      if (seq !== playSeq || !useVoice.getState().enabled) return;
+
+      const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+      const hostedMp3 = entry.mp3Url.startsWith("/") ? `${base}${entry.mp3Url}` : entry.mp3Url;
+
+      hasExternalAssets(`${base}/audio/sun.mp3`).then((hosted) => {
+        if (seq !== playSeq || !useVoice.getState().enabled) return;
+
+        const audio = getSharedAudio();
+        audio.volume = 0.96;
+
+        const candidates: string[] = [];
+        if (hosted) candidates.push(hostedMp3);
+        if (entry.inlineUrl && audio.canPlayType('audio/webm; codecs="opus"') !== "") {
+          candidates.push(entry.inlineUrl);
+        }
+
+        if (candidates.length === 0) {
+          speakFallback(entry, seq);
+          return;
+        }
+
+        let idx = 0;
+        const finish = () => {
+          if (seq !== playSeq) return;
+          audio.onended = null;
+          audio.onerror = null;
+          useVoice.setState({ speaking: false, activeLabel: null });
+        };
+
+        const tryNext = () => {
+          if (seq !== playSeq || !useVoice.getState().enabled) return;
+          if (idx >= candidates.length) {
+            audio.onended = null;
+            audio.onerror = null;
+            speakFallback(entry, seq);
+            return;
+          }
+          const src = candidates[idx++];
+          let failed = false;
+          const onFail = () => {
+            if (failed || seq !== playSeq) return;
+            failed = true;
+            audio.onerror = null;
+            tryNext();
+          };
+          audio.onended = finish;
+          audio.onerror = onFail;
+          audio.src = src;
+          useVoice.setState({ speaking: true, activeLabel: entry.label });
+          audio.play().catch(onFail);
+        };
+
+        tryNext();
+      });
+    }, 180);
+  }, delayMs);
+}

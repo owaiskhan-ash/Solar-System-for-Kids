@@ -1,4 +1,5 @@
 import { usePhoton } from "@/lib/photon";
+import { triggerFocusNarration, useVoice } from "@/lib/voice";
 import { useCompact } from "./useCompact";
 import { Preferences, usePreferences } from "@/components/Preferences";
 import { SunLab } from "@/components/sun/SunLab";
@@ -79,13 +80,13 @@ const Icon = {
   ),
 };
 
-type NavSectionKey = "sun" | "planets" | "moons" | "dwarfs" | "telescopes" | "probes";
+type NavSectionKey = "sun" | "planets" | "moons" | "dwarfs" | "telescopes" | "probes" | "deepSpace";
 
 interface SearchEntry {
   id: string;
   name: string;
   fullName: string;
-  category: "Star" | "Planet" | "Moon" | "Dwarf Planet" | "Comet" | "Interstellar" | "Telescope / ISS" | "Probe";
+  category: "Star" | "Planet" | "Moon" | "Dwarf Planet" | "Comet" | "Interstellar" | "Telescope / ISS" | "Probe" | "Deep Space";
   badge: string;
   color: string;
   keywords: string;
@@ -234,6 +235,8 @@ export function HUD() {
   const hudCards = useStore((s) => s.hudCards);
   const setHudCard = useStore((s) => s.setHudCard);
   const setAllHudCards = useStore((s) => s.setAllHudCards);
+  const voiceEnabled = useVoice((s) => s.enabled);
+  const toggleVoice = useVoice((s) => s.toggleEnabled);
 
   function setVisibleCards(value: boolean) {
     if (!compact) return setAllHudCards(value);
@@ -279,6 +282,7 @@ export function HUD() {
     dwarfs: false,
     telescopes: false,
     probes: false,
+    deepSpace: true,
   });
 
   const toggleSection = (key: NavSectionKey) =>
@@ -397,6 +401,33 @@ export function HUD() {
       color: OUMUAMUA_COLOR,
       keywords: "oumuamua 1i 2017 u1 interstellar hyperbolic eso cigar alien comet asteroid",
     });
+    list.push({
+      id: "deep:blackhole",
+      name: "Black Hole",
+      fullName: "Kerr Black Hole (Deep Space)",
+      category: "Deep Space",
+      badge: "Kerr",
+      color: "#f5b971",
+      keywords: "black hole kerr event horizon singularity accretion disk deep space relativistic",
+    });
+    list.push({
+      id: "deep:magnetar",
+      name: "Magnetar",
+      fullName: "Magnetar · SGR 1806-20 Class (Deep Space)",
+      category: "Deep Space",
+      badge: "10¹⁵ G",
+      color: "#38d9ff",
+      keywords: "magnetar neutron star sgr 1806 magnetic field starquake flare qed deep space",
+    });
+    list.push({
+      id: "deep:pulsar",
+      name: "Pulsar",
+      fullName: "Crab / Vela / Millisecond Pulsar (Deep Space)",
+      category: "Deep Space",
+      badge: "30 Hz",
+      color: "#9bb8ff",
+      keywords: "pulsar crab vela millisecond psr b0531 b0833 j1748 lighthouse neutron star light cylinder radio gamma deep space",
+    });
     return list;
   }, []);
 
@@ -472,17 +503,31 @@ export function HUD() {
   );
   const isSearching = searchQuery.trim().length > 0;
   const showLight = !isSearching || "light travel photon sun earth simulator".includes(searchQuery.trim().toLowerCase());
-  const showHole = !isSearching || "black hole deep space".includes(searchQuery.trim().toLowerCase());
-
   const selectFromSearch = (id: string) => {
     setSheet(null);
-    setFocus(id);
     setHovered(null);
     searchInputRef.current?.blur();
+    if (id === "deep:blackhole") {
+      usePreferences.setState({ deepSpace: "blackhole" });
+      return;
+    }
+    if (id === "deep:magnetar") {
+      usePreferences.setState({ deepSpace: "magnetar" });
+      return;
+    }
+    if (id === "deep:pulsar") {
+      usePreferences.setState({ deepSpace: "pulsar" });
+      return;
+    }
+    setFocus(id);
+    triggerFocusNarration(id);
   };
 
   // Active highlight colors for collapsed dropdown indicators
   const showDetails = (id: string) => {
+    if (id === "deep:blackhole") { usePreferences.setState({ deepSpace: "blackhole" }); return; }
+    if (id === "deep:magnetar") { usePreferences.setState({ deepSpace: "magnetar" }); return; }
+    if (id === "deep:pulsar") { usePreferences.setState({ deepSpace: "pulsar" }); return; }
     setFocus(id);
     if (compact) {
       if (!hudCards.info) setHudCard("info", true);
@@ -496,6 +541,7 @@ export function HUD() {
     dwarfs: dwarfs.find((b) => b.id === focus)?.color ?? null,
     telescopes: TELESCOPES.find((p) => p.id === focus)?.accent ?? null,
     probes: DEEP_SPACE_PROBES.find((p) => p.id === focus)?.accent ?? null,
+    deepSpace: null,
   };
 
   return (
@@ -594,21 +640,47 @@ export function HUD() {
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setSettingsOpen(!settingsOpen)}
-          aria-expanded={settingsOpen}
-          aria-controls="settings-panel"
-          className={`pointer-events-auto flex items-center gap-2 rounded-none border px-3.5 py-2 font-mono text-[0.625rem] uppercase tracking-[0.2em] backdrop-blur-md transition ${
-            settingsOpen
-              ? "border-sky-300/50 bg-sky-400/15 text-sky-100"
-              : "border-white/15 bg-black/55 text-white/75 hover:border-white/40 hover:text-white"
-          }`}
-        >
-          {Icon.settings}
-          Settings
-          <span className={`transition-transform ${settingsOpen ? "rotate-180" : ""}`}>▾</span>
-        </button>
+        <div className="pointer-events-auto flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleVoice}
+            aria-pressed={voiceEnabled}
+            title={voiceEnabled ? "SOL AI Voice narration is ON (click to mute)" : "SOL AI Voice narration is OFF (click to enable)"}
+            className={`flex items-center gap-1.5 rounded-none border px-3 py-2 font-mono text-[0.625rem] uppercase tracking-[0.18em] backdrop-blur-md transition ${
+              voiceEnabled
+                ? "border-sky-300/50 bg-sky-400/15 text-sky-100"
+                : "border-white/15 bg-black/55 text-white/50 hover:border-white/40 hover:text-white"
+            }`}
+          >
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 stroke-current" fill="none" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+              {voiceEnabled ? (
+                <>
+                  <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+                  <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+                </>
+              ) : (
+                <path d="m16 9 5 6m0-6-5 6" />
+              )}
+            </svg>
+            <span>{voiceEnabled ? "AI Voice" : "Muted"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(!settingsOpen)}
+            aria-expanded={settingsOpen}
+            aria-controls="settings-panel"
+            className={`flex items-center gap-2 rounded-none border px-3.5 py-2 font-mono text-[0.625rem] uppercase tracking-[0.2em] backdrop-blur-md transition ${
+              settingsOpen
+                ? "border-sky-300/50 bg-sky-400/15 text-sky-100"
+                : "border-white/15 bg-black/55 text-white/75 hover:border-white/40 hover:text-white"
+            }`}
+          >
+            {Icon.settings}
+            Settings
+            <span className={`transition-transform ${settingsOpen ? "rotate-180" : ""}`}>▾</span>
+          </button>
+        </div>
 
         {settingsOpen && (
           <div
@@ -774,10 +846,9 @@ export function HUD() {
           {/* Search results OR the 6 collapsible dropdowns */}
           <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pr-0.5">
             {showLight && <button type="button" className="flex w-full shrink-0 items-center justify-between border-y border-sky-300/25 py-2 text-left font-mono text-xs text-sky-100 hover:bg-sky-400/10" onClick={() => usePhoton.getState().start()}><span>☀ Light travel</span><span className="text-sky-200/70">1:1 scale · Sun → Earth</span></button>}
-            {showHole && <button className="w-full border-y border-amber-300/25 py-2 text-left font-mono text-xs text-amber-200 hover:bg-amber-300/10" onClick={() => usePreferences.setState({deepSpace:true})}>◎ Black hole · Deep space</button>}
             <button type="button" className="flex w-full shrink-0 items-center justify-between border-y border-emerald-300/25 py-2 text-left font-mono text-xs text-emerald-200 hover:bg-emerald-400/10" onClick={() => useStore.getState().enterGenesis()}><span>✦ Genesis Sim</span><span className="text-emerald-200/70">Rust WASM · 20k</span></button>
             {isSearching ? (
-              searchResults.length > 0 || showHole || showLight ? (
+              searchResults.length > 0 || showLight ? (
                 <>
                   <div className="shrink-0 px-2.5 pb-1 pt-0.5 font-mono text-[0.5rem] uppercase tracking-[0.22em] text-sky-200/55">
                     {searchResults.length} {searchResults.length === 1 ? "match" : "matches"} · Enter to fly
@@ -810,7 +881,7 @@ export function HUD() {
                   activeColor={activeColors.sun}
                   onToggle={() => toggleSection("sun")}
                 >
-                  <NavButton onInfo={showDetails} id="sun" name="Sun" badge="G2V" color="#ffb347" active={focus === "sun"} onClick={() => { setSheet(null); setFocus("sun"); }} />
+                  <NavButton onInfo={showDetails} id="sun" name="Sun" badge="G2V" color="#ffb347" active={focus === "sun"} onClick={() => { setSheet(null); setFocus("sun"); triggerFocusNarration("sun"); }} />
                 </NavDropdown>
 
                 <div className="my-0.5 h-px shrink-0 bg-white/[0.08]" />
@@ -824,7 +895,7 @@ export function HUD() {
                   onToggle={() => toggleSection("planets")}
                 >
                   {planets.map((b) => (
-                    <NavButton onInfo={showDetails} key={b.id} id={b.id} name={b.name} color={b.color} active={focus === b.id} onClick={() => { setSheet(null); setFocus(b.id); }} />
+                    <NavButton onInfo={showDetails} key={b.id} id={b.id} name={b.name} color={b.color} active={focus === b.id} onClick={() => { setSheet(null); setFocus(b.id); triggerFocusNarration(b.id); }} />
                   ))}
                 </NavDropdown>
 
@@ -846,7 +917,7 @@ export function HUD() {
                       badge={parentName}
                       color={moon.color}
                       active={focus === moon.id}
-                      onClick={() => { setSheet(null); setFocus(moon.id); }}
+                      onClick={() => { setSheet(null); setFocus(moon.id); triggerFocusNarration(moon.id); }}
                       small
                     />
                   ))}
@@ -863,7 +934,7 @@ export function HUD() {
                   onToggle={() => toggleSection("dwarfs")}
                 >
                   {dwarfs.map((b) => (
-                    <NavButton onInfo={showDetails} key={b.id} id={b.id} name={b.name} color={b.color} active={focus === b.id} onClick={() => { setSheet(null); setFocus(b.id); }} small />
+                    <NavButton onInfo={showDetails} key={b.id} id={b.id} name={b.name} color={b.color} active={focus === b.id} onClick={() => { setSheet(null); setFocus(b.id); triggerFocusNarration(b.id); }} small />
                   ))}
                 </NavDropdown>
 
@@ -910,7 +981,7 @@ export function HUD() {
                       badge={p.navBadge}
                       color={p.accent}
                       active={focus === p.id}
-                      onClick={() => { setSheet(null); setFocus(p.id); }}
+                      onClick={() => { setSheet(null); setFocus(p.id); triggerFocusNarration(p.id); }}
                       small
                     />
                   ))}
@@ -934,10 +1005,64 @@ export function HUD() {
                       badge={p.navBadge}
                       color={p.accent}
                       active={focus === p.id}
-                      onClick={() => { setSheet(null); setFocus(p.id); }}
+                      onClick={() => { setSheet(null); setFocus(p.id); triggerFocusNarration(p.id); }}
                       small
                     />
                   ))}
+                </NavDropdown>
+
+                <div className="my-0.5 h-px shrink-0 bg-white/[0.08]" />
+
+                <NavDropdown
+                  id="deepSpace"
+                  title="Deep Space"
+                  count={3}
+                  open={openSections.deepSpace}
+                  activeColor={activeColors.deepSpace}
+                  onToggle={() => toggleSection("deepSpace")}
+                >
+                  <button
+                    type="button"
+                    onClick={() => { setSheet(null); usePreferences.setState({ deepSpace: "blackhole" }); }}
+                    className="group flex w-full shrink-0 items-center gap-2.5 rounded-none px-2 py-1.5 text-left font-mono text-[0.6875rem] tracking-[0.14em] text-amber-200/85 transition hover:bg-amber-300/10 hover:text-amber-100"
+                  >
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ background: "#f5b971", boxShadow: "0 0 8px #f5b971" }}
+                    />
+                    <span className="min-w-0 flex-1 truncate uppercase">Black Hole</span>
+                    <span className="shrink-0 rounded-none border border-amber-300/25 bg-amber-300/10 px-1.5 py-0.5 text-[0.5rem] uppercase tracking-[0.12em] text-amber-200/80">
+                      Kerr
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setSheet(null); usePreferences.setState({ deepSpace: "magnetar" }); }}
+                    className="group flex w-full shrink-0 items-center gap-2.5 rounded-none px-2 py-1.5 text-left font-mono text-[0.6875rem] tracking-[0.14em] text-cyan-200/85 transition hover:bg-cyan-300/10 hover:text-cyan-100"
+                  >
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ background: "#38d9ff", boxShadow: "0 0 8px #38d9ff" }}
+                    />
+                    <span className="min-w-0 flex-1 truncate uppercase">Magnetar</span>
+                    <span className="shrink-0 rounded-none border border-cyan-300/25 bg-cyan-300/10 px-1.5 py-0.5 text-[0.5rem] uppercase tracking-[0.12em] text-cyan-200/80">
+                      10¹⁵ G
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setSheet(null); usePreferences.setState({ deepSpace: "pulsar" }); }}
+                    className="group flex w-full shrink-0 items-center gap-2.5 rounded-none px-2 py-1.5 text-left font-mono text-[0.6875rem] tracking-[0.14em] text-blue-200/85 transition hover:bg-blue-300/10 hover:text-blue-100"
+                  >
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ background: "#9bb8ff", boxShadow: "0 0 8px #9bb8ff" }}
+                    />
+                    <span className="min-w-0 flex-1 truncate uppercase">Pulsar</span>
+                    <span className="shrink-0 rounded-none border border-blue-300/25 bg-blue-300/10 px-1.5 py-0.5 text-[0.5rem] uppercase tracking-[0.12em] text-blue-200/80">
+                      30 Hz
+                    </span>
+                  </button>
                 </NavDropdown>
               </>
             )}
