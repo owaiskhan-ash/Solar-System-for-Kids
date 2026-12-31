@@ -73,7 +73,6 @@ interface TourStop {
   cam?: GenesisCameraPreset;
   track?: GenesisTrackTarget;
   event?: GenesisEventType;
-  speed?: number;
   caption: string;
 }
 
@@ -82,28 +81,30 @@ const CINEMA_TOUR_STOPS: TourStop[] = [
     t: 0.02,
     dur: 7.5,
     cam: "overview",
-    speed: 0.5,
     caption: "4.60 Ga — Cold turbulent Molecular Cloud begins gravitational collapse",
   },
   {
     t: 0.14,
     dur: 8.5,
     cam: "edge",
-    speed: 0.5,
     caption: "4.599 Ga — T-Tauri Protostar ignites inside a flared dust disk, blasting Herbig-Haro jets",
   },
   {
     t: 0.24,
     dur: 7.5,
     cam: "overview",
-    speed: 0.5,
     caption: "4.595 Ga — Beyond the Frost Line, icy pebbles clump into spiral accretion streams",
+  },
+  {
+    t: 0.34,
+    dur: 9,
+    cam: "edge",
+    caption: "Growing planetary cores sweep paths through the gas and dust.",
   },
   {
     t: 0.44,
     dur: 7.5,
     cam: "closeup",
-    speed: 0.5,
     caption: "4.57 Ga — Oligarchic Chaos: 20+ glowing molten protoplanets collide across inner orbits",
   },
   {
@@ -111,14 +112,12 @@ const CINEMA_TOUR_STOPS: TourStop[] = [
     dur: 10.5,
     track: "earth",
     event: "theia",
-    speed: 0.5,
     caption: "4.51 Ga — Giant Impact: Mars-sized Theia slams into Proto-Earth, building the Moon",
   },
   {
     t: 0.64,
     dur: 8.5,
     track: "saturn",
-    speed: 0.5,
     caption: "4.45 Ga — Giant planets sculpt the Asteroid Belt & Saturn's luminous Cassini rings",
   },
   {
@@ -126,21 +125,18 @@ const CINEMA_TOUR_STOPS: TourStop[] = [
     dur: 8.5,
     cam: "overview",
     event: "comets",
-    speed: 0.5,
     caption: "4.00 Ga — Late Heavy Bombardment: icy comets stream inward with glowing ion tails",
   },
   {
-    t: 0.84,
+    t: 0.86,
     dur: 7.5,
     cam: "overview",
-    speed: 0.5,
     caption: "Present Day — Eight stable worlds orbiting a middle-aged yellow star (SOL)",
   },
   {
     t: 0.94,
     dur: 8.5,
     cam: "overview",
-    speed: 0.5,
     caption: "+5.5 Ga — Solar Death: the Sun swells into a Red Giant before shedding a planetary nebula",
   },
 ];
@@ -640,29 +636,26 @@ export function GenesisStage() {
 
     const dt = Math.min(delta, 0.05);
     const elapsed = state.clock.elapsedTime;
-    const gs = useGenesisStore.getState();
+    let gs = useGenesisStore.getState();
+    const curtain = document.getElementById("genesis-curtain");
 
     // Guided Cinema Tour director
     if (gs.cinemaTour) {
       if (!tourActiveRef.current) {
         tourActiveRef.current = true;
-        tourStopIdxRef.current = 0;
-        tourTimerRef.current = 999; // trigger stop 0 immediately
+        tourStopIdxRef.current = CINEMA_TOUR_STOPS.length - 1;
+        tourTimerRef.current = CINEMA_TOUR_STOPS[tourStopIdxRef.current].dur - 0.65;
       }
-      tourTimerRef.current += dt;
+      if (gs.playing) tourTimerRef.current += dt;
       const currentStop = CINEMA_TOUR_STOPS[tourStopIdxRef.current];
       if (tourTimerRef.current >= currentStop.dur) {
-        const stopIdx =
-          tourTimerRef.current > 500
-            ? 0
-            : (tourStopIdxRef.current + 1) % CINEMA_TOUR_STOPS.length;
+        const stopIdx = (tourStopIdxRef.current + 1) % CINEMA_TOUR_STOPS.length;
         tourStopIdxRef.current = stopIdx;
         tourTimerRef.current = 0;
         const stop = CINEMA_TOUR_STOPS[stopIdx];
         gs.setTimelineT(stop.t);
         engine.scrub(stop.t);
         lastTimelineRef.current = stop.t;
-        if (stop.speed !== undefined) gs.setSpeed(stop.speed);
         if (stop.track) gs.setTrackTarget(stop.track);
         else if (stop.cam) gs.setCameraPreset(stop.cam);
         if (stop.event === "theia") {
@@ -673,8 +666,17 @@ export function GenesisStage() {
         }
         gs.setEventBanner(stop.caption);
         bannerClearAtRef.current = elapsed + stop.dur - 0.3;
+        // Read the new epoch before stepping. Stepping the old snapshot
+        // here used to destroy the just-created impact and comet events.
+        gs = useGenesisStore.getState();
       }
+      // The Rust engine rebuilds the particle population at epoch boundaries.
+      // Dip through black during that cut without masking the controls.
+      const remaining = CINEMA_TOUR_STOPS[tourStopIdxRef.current].dur - tourTimerRef.current;
+      const fade = Math.min(remaining / 0.65, tourTimerRef.current / 1.1);
+      if (curtain) curtain.style.opacity = String(gs.playing ? 1 - THREE.MathUtils.smoothstep(fade, 0, 1) : 0);
     } else if (tourActiveRef.current) {
+      if (curtain) curtain.style.opacity = "0";
       tourActiveRef.current = false;
       gs.setEventBanner(null);
     }
@@ -719,7 +721,7 @@ export function GenesisStage() {
       gs.setEventBanner(null);
     }
 
-    const userScrubbed = Math.abs(t - lastTimelineRef.current) > 0.002;
+    const userScrubbed = t !== lastTimelineRef.current;
     if (userScrubbed) {
       engine.scrub(t);
     }
@@ -734,11 +736,10 @@ export function GenesisStage() {
         }
       }
       engine.step(dt * gs.speed * 0.26, t);
-    } else if (!userScrubbed && Math.abs(t - lastTimelineRef.current) > 0.0001) {
-      engine.scrub(t);
     }
     lastTimelineRef.current = t;
 
+    const motion = simTimeRef.current / 0.28;
     const bGpu = boulderGpuBufRef.current;
     const ib = interleavedRef.current;
     if (bGpu && ib) {
@@ -831,7 +832,7 @@ export function GenesisStage() {
             { r: jRad * 3.45, spd: 0.42, ph: 5.2 },
           ];
           for (let mi = 0; mi < kids.length && mi < 4; mi++) {
-            const a = elapsed * orbits[mi].spd * 0.45 + orbits[mi].ph;
+            const a = motion * orbits[mi].spd * 0.45 + orbits[mi].ph;
             kids[mi].position.set(Math.cos(a) * orbits[mi].r, Math.sin(a * 0.5) * 0.12, Math.sin(a) * orbits[mi].r);
           }
         }
@@ -844,7 +845,7 @@ export function GenesisStage() {
         if (showTitan) {
           const sb = saturnIdx * RENDER_STRIDE;
           const sRad = wGpu[sb + 3];
-          const ta = elapsed * 0.28 + 1.3;
+          const ta = motion * 0.28 + 1.3;
           const tr = sRad * 3.35;
           titanRef.current.position.set(
             wGpu[sb] + Math.cos(ta) * tr,
@@ -969,15 +970,15 @@ export function GenesisStage() {
     dustMaterial.uniforms.uTimelineT.value = t;
     cloudMaterial.uniforms.uTime.value = simT;
     cloudMaterial.uniforms.uTimelineT.value = t;
-    starMaterial.uniforms.uTime.value = elapsed;
+    starMaterial.uniforms.uTime.value = motion;
     starMaterial.uniforms.uTimelineT.value = t;
-    coronaMaterial.uniforms.uTime.value = elapsed;
+    coronaMaterial.uniforms.uTime.value = motion;
     coronaMaterial.uniforms.uTimelineT.value = t;
-    jetMaterial.uniforms.uTime.value = elapsed;
+    jetMaterial.uniforms.uTime.value = motion;
     jetMaterial.uniforms.uTimelineT.value = t;
-    nebulaMaterial.uniforms.uTime.value = elapsed;
+    nebulaMaterial.uniforms.uTime.value = motion;
     nebulaMaterial.uniforms.uTimelineT.value = t;
-    prominenceMaterial.uniforms.uTime.value = elapsed;
+    prominenceMaterial.uniforms.uTime.value = motion;
     prominenceMaterial.uniforms.uTimelineT.value = t;
 
     // Camera Auto-Exposure Iris: dims Milky Way when looking directly into the blazing Sun, opens in dark space
@@ -1015,7 +1016,7 @@ export function GenesisStage() {
       starScale = 24.3 * (1 - wd) + 1.8 * wd;
     }
     if (starRef.current) {
-      starRef.current.scale.setScalar(starScale + 0.12 * Math.sin(elapsed * 2.0));
+      starRef.current.scale.setScalar(starScale + 0.12 * Math.sin(motion * 2.0));
     }
     coronaMaterial.uniforms.uScale.value = starScale * 3.8;
 
@@ -1024,7 +1025,7 @@ export function GenesisStage() {
       nebulaRef.current.visible = nebProgress > 0.01;
       if (nebProgress > 0.01) {
         nebulaRef.current.scale.setScalar(22.0 + nebProgress * 72.0);
-        nebulaRef.current.rotation.y = elapsed * 0.05;
+        nebulaRef.current.rotation.y = motion * 0.05;
       }
     }
 

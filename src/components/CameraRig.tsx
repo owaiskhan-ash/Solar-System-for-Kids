@@ -54,6 +54,8 @@ export function CameraRig() {
   const anim = useRef<FlyAnim | null>(null);
   const pending = useRef<{ id: string | null; dur: number } | null>(null);
   const wasPov = useRef(false);
+  const orbitStart = useRef(new THREE.Spherical());
+  const orbitEnd = useRef(new THREE.Spherical());
   const wasGenesis = useRef(false);
   const genesisCameraPreset = useGenesisStore((s) => s.cameraPreset);
   const genesisCameraNonce = useGenesisStore((s) => s.cameraNonce);
@@ -295,6 +297,11 @@ export function CameraRig() {
       }
     } else if (wasGenesis.current) {
       wasGenesis.current = false;
+      genesisFly.current.active = false;
+      wasTrackingGenesis.current = false;
+      ctr.autoRotate = false;
+      ctr.dampingFactor = 0.07;
+      ctr.zoomSpeed = 0.9;
       const p = savedPose.current;
       if (p) {
         camera.position.copy(p.pos);
@@ -321,7 +328,7 @@ export function CameraRig() {
     const [x, y, z] = GENESIS_PRESET_POS[genesisCameraPreset];
     genesisFly.current.active = true;
     genesisFly.current.t = 0;
-    genesisFly.current.dur = 1.1;
+    genesisFly.current.dur = 3.8;
     genesisFly.current.fromPos.copy(camera.position);
     genesisFly.current.toPos.set(x, y, z);
     genesisFly.current.fromTarget.copy(ctr.target);
@@ -331,19 +338,6 @@ export function CameraRig() {
   /* ---------------- Genesis world-track glide ---------------- */
   useEffect(() => {
     if (viewMode !== "genesis" || genesisTrackNonce === 0) return;
-    const ctr = controlsRef.current;
-    if (!ctr) return;
-    if (genesisTrackTarget === "free") {
-      wasTrackingGenesis.current = false;
-      genesisFly.current.active = true;
-      genesisFly.current.t = 0;
-      genesisFly.current.dur = 1.0;
-      genesisFly.current.fromPos.copy(camera.position);
-      genesisFly.current.toPos.set(0, 145, 310);
-      genesisFly.current.fromTarget.copy(ctr.target);
-      genesisFly.current.toTarget.set(0, 0, 0);
-      return;
-    }
     wasTrackingGenesis.current = false; // triggers clean glide on next frame once genesisTrackPos.active
   }, [viewMode, genesisTrackTarget, genesisTrackNonce, camera]);
 
@@ -502,7 +496,7 @@ export function CameraRig() {
           if (radDir.lengthSq() < 0.01) radDir.set(1, 0, 0);
           gf.active = true;
           gf.t = 0;
-          gf.dur = 1.15;
+          gf.dur = 4.2;
           gf.fromPos.copy(camera.position);
           gf.toPos.set(
             _target.x + radDir.x * dist * 0.72 - radDir.z * dist * 0.58,
@@ -529,18 +523,31 @@ export function CameraRig() {
       }
 
       if (gf.active) {
-        gf.t = Math.min(gf.dur, gf.t + dt);
-        const k = easeInOutCubic(gf.t / gf.dur);
-        camera.position.lerpVectors(gf.fromPos, gf.toPos, k);
+        // Orbit the focus on the short arc. A chord can cross the focus
+        // and flip the view when switching between opposite sides.
+        if (!gs.cinemaTour || gs.playing) gf.t = Math.min(gf.dur, gf.t + Math.min(dt, 0.05));
+        const u = gf.t / gf.dur;
+        const k = THREE.MathUtils.smootherstep(u, 0, 1);
+        const start = orbitStart.current.setFromVector3(_dir.subVectors(gf.fromPos, gf.fromTarget));
+        const end = orbitEnd.current.setFromVector3(_dir.subVectors(gf.toPos, gf.toTarget));
+        const turn = end.theta - start.theta;
+        const radius = start.radius * Math.pow(end.radius / Math.max(start.radius, 0.001), k);
         ctr.target.lerpVectors(gf.fromTarget, gf.toTarget, k);
+        camera.position.setFromSphericalCoords(
+          radius, THREE.MathUtils.lerp(start.phi, end.phi, k),
+          start.theta + k * Math.atan2(Math.sin(turn), Math.cos(turn))
+        ).add(ctr.target);
         if (gf.t >= gf.dur) gf.active = false;
       }
       // Smooth distance-proportional logarithmic zoom + subtle IMAX probe drift during Cinema Tour
       const camDist = camera.position.distanceTo(ctr.target);
       ctr.zoomSpeed = THREE.MathUtils.clamp(0.45 + Math.log10(Math.max(camDist, 4.0)) * 0.42, 0.55, 1.35);
       ctr.dampingFactor = 0.055;
-      ctr.autoRotate = gs.cinemaTour && !gf.active;
-      ctr.autoRotateSpeed = 0.38;
+      // OrbitControls also updates through drei. Apply drift only once, in seconds.
+      ctr.autoRotate = false;
+      if (gs.cinemaTour && gs.playing && !gf.active) {
+        camera.position.sub(ctr.target).applyAxisAngle(camera.up, -0.018 * Math.min(dt, 0.05)).add(ctr.target);
+      }
       ctr.enabled = true;
       ctr.update();
       return;
