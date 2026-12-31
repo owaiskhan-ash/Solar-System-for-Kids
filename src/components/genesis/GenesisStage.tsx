@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useStore } from "@/store";
-import { genesisAudio } from "@/lib/genesis/genesisAudio";
 import {
   MAX_SPARKS,
   MAX_WORLDS,
@@ -172,9 +171,6 @@ export function GenesisStage() {
   const quality = useStore((s) => s.quality);
   const seed = useGenesisStore((s) => s.seed);
   const resetNonce = useGenesisStore((s) => s.resetNonce);
-  const showOverlays = useGenesisStore((s) => s.showOverlays);
-  const spawnMode = useGenesisStore((s) => s.spawnMode);
-  const audioEnabled = useGenesisStore((s) => s.audioEnabled);
   const gl = useThree((s) => s.gl);
 
   const boulderCount = quality === "balanced" ? 8000 : quality === "high" ? 15000 : 20000;
@@ -213,17 +209,6 @@ export function GenesisStage() {
   const tourActiveRef = useRef(false);
   const tourStopIdxRef = useRef(0);
   const tourTimerRef = useRef(0);
-
-  useEffect(() => {
-    if (viewMode === "genesis" && audioEnabled) {
-      genesisAudio.start();
-    } else {
-      genesisAudio.stop();
-    }
-    return () => {
-      genesisAudio.stop();
-    };
-  }, [viewMode, audioEnabled]);
 
   useEffect(() => {
     if (viewMode !== "genesis") return;
@@ -694,20 +679,17 @@ export function GenesisStage() {
           lastTimelineRef.current = t;
         }
         engine.triggerTheia(t);
-        genesisAudio.triggerImpact(0.95);
         gs.setSpeed(0.5);
         gs.setTrackTarget("earth");
         gs.setEventBanner("Theia Impact Launched — Tracking Proto-Earth in Slow Motion");
         bannerClearAtRef.current = elapsed + 6.5;
       } else if (evType === "comets") {
         engine.triggerCometShower(t);
-        genesisAudio.triggerImpact(0.55);
         cometShowerUntilRef.current = elapsed + 22.0;
         gs.setEventBanner("Kuiper Comet Shower Incoming — Watch the Anti-Solar Ion Tails");
         bannerClearAtRef.current = elapsed + 5.5;
       } else if (evType === "rogue") {
         engine.triggerRogueFlyby(t);
-        genesisAudio.triggerImpact(0.75);
         gs.setCameraPreset("overview");
         gs.setEventBanner("Interstellar Rogue Giant Entering the Disk — Gravitational Scattering Live");
         bannerClearAtRef.current = elapsed + 6.0;
@@ -733,7 +715,11 @@ export function GenesisStage() {
           gs.setTimelineT(t);
         }
       }
-      engine.step(dt * gs.speed * 0.26, t);
+      const substeps = gs.speed > 2 ? 2 : 1;
+      const stepDt = (dt * gs.speed * 0.26) / substeps;
+      for (let sub = 0; sub < substeps; sub++) {
+        engine.step(stepDt, t);
+      }
     } else if (!userScrubbed && Math.abs(t - lastTimelineRef.current) > 0.0001) {
       engine.scrub(t);
     }
@@ -1031,7 +1017,6 @@ export function GenesisStage() {
     if (elapsed - lastStatsTimeRef.current > 0.2) {
       lastStatsTimeRef.current = elapsed;
       gs.setStats(engine.getStats());
-      genesisAudio.updateEpoch(t);
 
       if (gs.trackTarget !== "free" && genesisTrackPos.active && wGpu) {
         const name = gs.trackTarget === "earth" ? (t < 0.68 ? "Proto-Earth" : "Earth") : gs.trackTarget === "jupiter" ? "Jupiter" : "Saturn";
@@ -1164,59 +1149,6 @@ export function GenesisStage() {
           depthWrite={false}
         />
       </mesh>
-
-      {/* Click-to-Spawn Interactive Ecliptic Plane (Phase 5 Sandbox) */}
-      {spawnMode && engine && (
-        <mesh
-          rotation={[-Math.PI / 2, 0, 0]}
-          onClick={(e) => {
-            e.stopPropagation();
-            const curT = useGenesisStore.getState().timelineT;
-            engine.spawnBody(e.point.x, 0, e.point.z, curT);
-            genesisAudio.triggerImpact(0.55);
-          }}
-        >
-          <ringGeometry args={[18, 300, 64]} />
-          <meshBasicMaterial transparent opacity={0} side={THREE.DoubleSide} depthWrite={false} />
-        </mesh>
-      )}
-
-      {showOverlays && (
-        <group>
-          {[26.0, 40.0, 56.0, 74.0, 122.0, 162.0, 204.0, 244.0].map((orbR) => (
-            <mesh key={orbR} rotation={[-Math.PI / 2, 0, 0]}>
-              <ringGeometry args={[orbR - 0.14, orbR + 0.14, 128]} />
-              <meshBasicMaterial
-                color="#ffffff"
-                transparent
-                opacity={0.14}
-                side={THREE.DoubleSide}
-                depthWrite={false}
-              />
-            </mesh>
-          ))}
-          <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[52.5, 59.5, 128]} />
-            <meshBasicMaterial
-              color="#34d399"
-              transparent
-              opacity={0.14}
-              side={THREE.DoubleSide}
-              depthWrite={false}
-            />
-          </mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[95.0, 97.0, 128]} />
-            <meshBasicMaterial
-              color="#38bdf8"
-              transparent
-              opacity={0.38}
-              side={THREE.DoubleSide}
-              depthWrite={false}
-            />
-          </mesh>
-        </group>
-      )}
 
       <points geometry={dustGeometry} material={dustMaterial} frustumCulled={false} />
 

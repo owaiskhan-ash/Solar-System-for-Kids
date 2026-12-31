@@ -1,4 +1,4 @@
-import { download, track, useAssets } from "@/lib/assets";
+import { areExternalAssetsUnavailable, download, track, useAssets } from "@/lib/assets";
 import { useEffect, useMemo, useState } from "react";
 import { useThree } from "@react-three/fiber";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -52,6 +52,9 @@ function loadCompressedGltf(id: GlbModelId): Promise<GLTF> {
   const hit = parsedGltfCache.get(id);
   if (hit) return hit;
   const p = (async () => {
+    if (areExternalAssetsUnavailable()) {
+      throw new Error("Standalone offline mode");
+    }
     track(id, "start");
     const gz = new Uint8Array(await (await download(MODEL_URLS[id])).arrayBuffer());
     const bytes = gz.length > 2 && gz[0] === 0x1f && gz[1] === 0x8b ? gunzipSync(gz) : gz;
@@ -66,7 +69,7 @@ function loadCompressedGltf(id: GlbModelId): Promise<GLTF> {
   })();
   p.catch(() => {
     parsedGltfCache.delete(id);
-    track(id, "failed");
+    track(id, "cancel");
   });
   parsedGltfCache.set(id, p);
   return p;
