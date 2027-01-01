@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Billboard, Html, Line } from "@react-three/drei";
 import * as THREE from "three";
@@ -41,6 +41,8 @@ import { createRingGeometry, prepTexture, SPHERE, SUN_COLOR } from "@/components
 const STUDIO_SUN_POS = new THREE.Vector3(-280, 95, 195);
 const ZERO_VEC3 = new THREE.Vector3(0, 0, 0);
 const DEG = Math.PI / 180;
+/** Shared medium-high sphere for Earth surface in Compare Mode (avoids 72k-tri mount stall). */
+const EARTH_COMPARE_SPHERE = new THREE.SphereGeometry(1, 96, 64);
 
 /** Default sunspot group placeholders for the live Sun shader. */
 const DEFAULT_SUN_GROUPS = Array.from({ length: 12 }, (_, i) => {
@@ -117,7 +119,7 @@ function CompareSunMesh({
   onClick: () => void;
 }) {
   const gl = useThree((s) => s.gl);
-  const maxAniso = useMemo(() => gl.capabilities.getMaxAnisotropy(), [gl]);
+  const maxAniso = useMemo(() => Math.min(gl.capabilities.getMaxAnisotropy(), 4), [gl]);
   const meshRef = useRef<THREE.Mesh>(null!);
   const texture = useMaps("sun", [sunTex])[0];
   useMemo(() => prepTexture(texture, true, maxAniso), [texture, maxAniso]);
@@ -254,7 +256,7 @@ function CompareEarthMesh({
   onClick: () => void;
 }) {
   const gl = useThree((s) => s.gl);
-  const maxAniso = useMemo(() => gl.capabilities.getMaxAnisotropy(), [gl]);
+  const maxAniso = useMemo(() => Math.min(gl.capabilities.getMaxAnisotropy(), 4), [gl]);
   const data = useMemo(() => getCompareBodyData("earth")!, []);
   const groupRef = useRef<THREE.Group>(null!);
   const spinRef = useRef<THREE.Mesh>(null!);
@@ -280,8 +282,8 @@ function CompareEarthMesh({
     return o;
   }, [loaded, texList, maxAniso]);
 
-  const surfaceGeo = useMemo(() => new THREE.SphereGeometry(1, 224, 160), []);
-  const shellGeo = useMemo(() => new THREE.SphereGeometry(1, 144, 96), []);
+  const surfaceGeo = EARTH_COMPARE_SPHERE;
+  const shellGeo = SPHERE;
 
   const surfaceMat = useMemo(() => {
     if (!tex.map || !tex.night || !tex.spec || !tex.normal || !tex.clouds) return null;
@@ -379,8 +381,6 @@ function CompareEarthMesh({
 
   useEffect(
     () => () => {
-      surfaceGeo.dispose();
-      shellGeo.dispose();
       surfaceMat?.dispose();
       cloudMat?.dispose();
       atmoMat.dispose();
@@ -469,7 +469,7 @@ function CompareBodyMesh({
   onClick: () => void;
 }) {
   const gl = useThree((s) => s.gl);
-  const maxAniso = useMemo(() => gl.capabilities.getMaxAnisotropy(), [gl]);
+  const maxAniso = useMemo(() => Math.min(gl.capabilities.getMaxAnisotropy(), 4), [gl]);
   const data = useMemo(() => getCompareBodyData(placement.id), [placement.id]);
 
   const spinRef = useRef<THREE.Mesh>(null!);
@@ -719,7 +719,7 @@ function CompareBodyMesh({
    ============================================================================ */
 function FitInsideScene() {
   const gl = useThree((s) => s.gl);
-  const maxAniso = useMemo(() => gl.capabilities.getMaxAnisotropy(), [gl]);
+  const maxAniso = useMemo(() => Math.min(gl.capabilities.getMaxAnisotropy(), 4), [gl]);
   const fitHostId = useCompareStore((s) => s.fitHostId);
   const fitGuestId = useCompareStore((s) => s.fitGuestId);
   const fitStyle = useCompareStore((s) => s.fitStyle);
@@ -913,7 +913,7 @@ function FitInsideScene() {
 function CinemaDust({ spread }: { spread: number }) {
   const ptsRef = useRef<THREE.Points>(null!);
   const geo = useMemo(() => {
-    const count = 420;
+    const count = 240;
     const pos = new Float32Array(count * 3);
     let seed = 1337;
     const rand = () => {
@@ -1195,6 +1195,26 @@ export function CompareStage() {
     [selectedIds, showRings, align],
   );
 
+  // Staggered progressive mount: spread shader compiles & texture uploads across ~4 frames
+  // (2 worlds per frame) so clicking Size Compare opens instantaneously with zero main-thread freeze.
+  const [mountedCount, setMountedCount] = useState(2);
+  useEffect(() => {
+    const total = layout.items.length;
+    if (mountedCount >= total) return;
+    let raf = 0;
+    const step = () => {
+      setMountedCount((c) => {
+        const next = Math.min(total, c + 2);
+        if (next < total) {
+          raf = window.requestAnimationFrame(step);
+        }
+        return next;
+      });
+    };
+    raf = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(raf);
+  }, [layout.items.length, mountedCount]);
+
   if (mode === "fit") {
     return (
       <group>
@@ -1214,7 +1234,7 @@ export function CompareStage() {
         <ScaleGraphBackdrop layout={layout} align={align} focusedId={focusedId} />
       )}
 
-      {layout.items.map((item) => {
+      {layout.items.slice(0, mountedCount).map((item) => {
         const isFocused = focusedId === item.id;
         const isStar = item.physics.kind === "star";
         const isAbove = !isStar && item.labelPlacement === "above";
