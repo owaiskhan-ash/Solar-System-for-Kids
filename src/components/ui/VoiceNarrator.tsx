@@ -179,6 +179,7 @@ export function VoiceNarrator() {
   const deepSpace = usePreferences((s) => s.deepSpace);
   const compareFocusedId = useCompareStore((s) => s.focusedId);
   const compareMode = useCompareStore((s) => s.mode);
+  const compareCinemaTour = useCompareStore((s) => s.cinemaTour);
   const prevDeepRef = useRef<string | null>(null);
 
   const speaking = useVoice((s) => s.speaking);
@@ -351,10 +352,13 @@ export function VoiceNarrator() {
               </button>
             )}
 
-            {tourActive && (
+            {(tourActive || (viewMode === "compare" && compareCinemaTour)) && (
               <button
                 type="button"
-                onClick={nextGrandTourStop}
+                onClick={() => {
+                  if (tourActive) nextGrandTourStop();
+                  else useCompareStore.getState().skipTourNext();
+                }}
                 className="rounded-full border border-amber-300/45 bg-amber-400/18 px-2 py-0.5 text-[0.5625rem] text-amber-100 transition hover:border-amber-300/80 hover:bg-amber-400/20"
                 title="Skip to next tour destination"
               >
@@ -380,10 +384,15 @@ export function VoiceNarrator() {
               type="button"
               onClick={() => {
                 if (tourActive) stopGrandTour();
-                else stop();
+                else {
+                  if (viewMode === "compare" && compareCinemaTour) {
+                    useCompareStore.getState().setCinemaTour(false);
+                  }
+                  stop();
+                }
               }}
               className="rounded-full border border-white/15 bg-white/[0.06] px-2 py-0.5 text-[0.5625rem] text-white/70 transition hover:border-white/50 hover:text-white"
-              title={tourActive ? "End guided tour" : "Stop voice narration"}
+              title={tourActive || (viewMode === "compare" && compareCinemaTour) ? "End guided tour" : "Stop voice narration"}
             >
               ✕
             </button>

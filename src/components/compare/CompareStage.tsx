@@ -12,7 +12,7 @@ import {
   type LineupPlacement,
 } from "@/data/comparePhysics";
 import { useCompareStore } from "@/lib/compareStore";
-import { unlockVoiceAudio } from "@/lib/voice";
+import { addOnNarrationCompleteListener, hasVoiceScript, triggerFocusNarration, unlockVoiceAudio, useVoice } from "@/lib/voice";
 import { useMaps } from "@/components/textureStream";
 import { PLANET_FRAG, PLANET_VERT } from "@/shaders/planet";
 import {
@@ -954,34 +954,101 @@ function CinemaDust({ spread }: { spread: number }) {
   );
 }
 
-/** Guided exponential scale flythrough: glides from smallest world -> largest -> 90° Sun pivot! */
+/** Guided exponential scale flythrough: synced 1:1 to SOL AI voice narration (smallest -> largest -> overview)! */
 function CompareTourDriver({ orderedIds }: { orderedIds: string[] }) {
   const cinemaTour = useCompareStore((s) => s.cinemaTour);
+  const focusedId = useCompareStore((s) => s.focusedId);
+  const tourSkipNonce = useCompareStore((s) => s.tourSkipNonce);
   const diveTo = useCompareStore((s) => s.diveTo);
   const setCinemaTour = useCompareStore((s) => s.setCinemaTour);
+  const voiceEnabled = useVoice((s) => s.enabled);
+
+  const sequenceRef = useRef<string[]>([]);
   const idxRef = useRef(0);
+  const advanceTimerRef = useRef<number | null>(null);
+  const skipNonceRef = useRef(tourSkipNonce);
 
-  useEffect(() => {
-    if (!cinemaTour || orderedIds.length === 0) return;
-    // Order smallest -> largest so the scale jump builds like a Cosmos documentary!
-    const sequence = [...orderedIds].reverse();
-    idxRef.current = 0;
-    diveTo(sequence[0]);
+  const clearAdvanceTimer = () => {
+    if (advanceTimerRef.current !== null) {
+      window.clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
+  };
 
-    const timer = window.setInterval(() => {
-      idxRef.current += 1;
-      if (idxRef.current < sequence.length) {
-        diveTo(sequence[idxRef.current]);
-      } else if (idxRef.current === sequence.length) {
-        // Pull back to full cinematic overview at the end
-        diveTo(null);
-      } else {
-        setCinemaTour(false);
+  const goToStop = (idx: number) => {
+    clearAdvanceTimer();
+    const sequence = sequenceRef.current;
+    if (!useCompareStore.getState().cinemaTour) return;
+    idxRef.current = idx;
+    if (idx < sequence.length) {
+      const worldId = sequence[idx];
+      diveTo(worldId);
+      if (useVoice.getState().enabled && hasVoiceScript(`compare:${worldId}`)) {
+        triggerFocusNarration(`compare:${worldId}`, 650);
       }
-    }, 4200);
+    } else {
+      // Pull back to full cinematic overview at the end, then finish tour cleanly
+      diveTo(null);
+      advanceTimerRef.current = window.setTimeout(() => {
+        advanceTimerRef.current = null;
+        if (useCompareStore.getState().cinemaTour) {
+          setCinemaTour(false);
+        }
+      }, 3200);
+    }
+  };
 
-    return () => window.clearInterval(timer);
+  // Start tour & advance strictly when each world's voice narration completes naturally
+  useEffect(() => {
+    if (!cinemaTour || orderedIds.length === 0) {
+      clearAdvanceTimer();
+      return;
+    }
+    // Order smallest -> largest so the scale jump builds like a Cosmos documentary!
+    sequenceRef.current = [...orderedIds].reverse();
+    skipNonceRef.current = useCompareStore.getState().tourSkipNonce;
+    goToStop(0);
+
+    const unsubscribe = addOnNarrationCompleteListener(() => {
+      if (!useCompareStore.getState().cinemaTour) return;
+      clearAdvanceTimer();
+      // Brief admiration pause after narration & flashcards finish before gliding to the next world
+      advanceTimerRef.current = window.setTimeout(() => {
+        advanceTimerRef.current = null;
+        if (!useCompareStore.getState().cinemaTour) return;
+        goToStop(idxRef.current + 1);
+      }, 900);
+    });
+
+    return () => {
+      unsubscribe();
+      clearAdvanceTimer();
+    };
   }, [cinemaTour, orderedIds, diveTo, setCinemaTour]);
+
+  // Allow instant "Next" skipping from the VoiceNarrator pill
+  useEffect(() => {
+    if (!cinemaTour) return;
+    if (tourSkipNonce === skipNonceRef.current) return;
+    skipNonceRef.current = tourSkipNonce;
+    goToStop(idxRef.current + 1);
+  }, [tourSkipNonce, cinemaTour]);
+
+  // Silent fallback timer ONLY when voice is muted or a world has no narration script
+  useEffect(() => {
+    if (!cinemaTour) return;
+    if (idxRef.current >= sequenceRef.current.length) return;
+    const currentId = sequenceRef.current[idxRef.current];
+    const hasNarration = voiceEnabled && Boolean(currentId) && hasVoiceScript(`compare:${currentId}`);
+    if (hasNarration) return;
+
+    const silentTimer = window.setTimeout(() => {
+      if (!useCompareStore.getState().cinemaTour) return;
+      goToStop(idxRef.current + 1);
+    }, 5200);
+
+    return () => window.clearTimeout(silentTimer);
+  }, [cinemaTour, voiceEnabled, focusedId]);
 
   return null;
 }

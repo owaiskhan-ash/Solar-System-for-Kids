@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useStore } from "@/store";
 import { useCompareStore } from "@/lib/compareStore";
-import { triggerFocusNarration, unlockVoiceAudio, useVoice } from "@/lib/voice";
+import { stopNarration, triggerFocusNarration, unlockVoiceAudio, useVoice } from "@/lib/voice";
 import {
   ALL_COMPARE_IDS,
   COMPARE_PHYSICS,
@@ -121,7 +121,16 @@ export function CompareHUD() {
           {mode === "lineup" && (
             <button
               type="button"
-              onClick={toggleCinemaTour}
+              onClick={() => {
+                unlockVoiceAudio();
+                if (cinemaTour) {
+                  setCinemaTour(false);
+                  stopNarration();
+                } else {
+                  if (!voiceEnabled) setVoiceEnabled(true);
+                  toggleCinemaTour();
+                }
+              }}
               className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[11px] backdrop-blur-xl transition ${
                 cinemaTour
                   ? "border-amber-300/60 bg-amber-400/20 text-amber-100 shadow-[0_0_20px_rgba(251,191,36,0.25)]"
