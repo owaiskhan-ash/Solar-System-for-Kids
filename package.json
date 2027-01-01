@@ -8,8 +8,7 @@
     "prebuild": "node scripts/texture-levels.mjs",
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview",
-    "build:wasm": "node scripts/build-wasm.mjs"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

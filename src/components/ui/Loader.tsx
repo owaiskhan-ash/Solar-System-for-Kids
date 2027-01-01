@@ -1,11 +1,9 @@
 import { Eclipse } from "./Eclipse";
 import { useEffect, useState } from "react";
 import { useAssets } from "@/lib/assets";
-import { useStore } from "@/store";
 
 export function Loader() {
   const { ready, pending, total, failed } = useAssets();
-  const viewMode = useStore((s) => s.viewMode);
   const [started, start] = useState(false);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -45,7 +43,7 @@ export function Loader() {
       </div>
     );
   }
-  if (!failed.size || viewMode === "genesis") return null;
+  if (!failed.size) return null;
   return (
     <div role="status" className="fixed bottom-3 left-1/2 z-[110] flex max-w-full -translate-x-1/2 items-center gap-3 border border-amber-200/40 bg-black p-3 text-xs text-white">
       <span>Reduced detail · {[...failed][0].split("/").pop()} {failed.size > 1 && " + " + (failed.size-1)}</span>

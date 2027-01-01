@@ -314,6 +314,151 @@ export const VOICE_SCRIPTS: Record<string, VoiceEntry> = {
     fallbackText:
       "Deep space telemetry acquired. This is a rapidly rotating pulsar, a magnetized neutron star spinning up to hundreds of times every second. Twin beams of intense electromagnetic radiation blast outward from its magnetic poles, sweeping across space like a cosmic lighthouse. Each time a beam flashes past Earth, radio telescopes detect a rhythmic pulse more precise than an atomic clock, while a turbulent wind nebula glows around its light cylinder.",
   },
+  /* ---------- 3D Size Comparison Mode (100% Size & Mind-Boggling Scale Facts) ---------- */
+  "compare:sun": {
+    label: "Sun · 109× Earth",
+    mp3Url: "/audio/compare_sun.mp3",
+    fallbackText:
+      "Scale telemetry locked on the Sun. Measuring 1.39 million kilometers across, you could line up 109 Earths straight across its glowing face. Inside its volume, 1.3 million Earths could fit, or nearly one thousand Jupiters. Mind-boggling fact: even if you piled all eight planets, every moon, and every asteroid together, the Sun would still outweigh them 700 times over!",
+  },
+  "compare:jupiter": {
+    label: "Jupiter · 11.2× Earth",
+    mp3Url: "/audio/compare_jupiter.mp3",
+    fallbackText:
+      "Scale telemetry locked on Jupiter, the undisputed giant of planets. At 142,984 kilometers wide, eleven Earths fit side by side across its equator, and 1,321 Earths could fit inside its volume. Mind-boggling fact: Jupiter spins so fast that its middle bulges outward by 9,276 kilometers, almost the entire width of Earth!",
+  },
+  "compare:saturn": {
+    label: "Saturn · 9.5× Earth",
+    mp3Url: "/audio/compare_saturn.mp3",
+    fallbackText:
+      "Scale telemetry locked on Saturn. Its body is 120,536 kilometers across, nine and a half times wider than Earth, holding 764 Earths inside. Mind-boggling fact: Saturn's rings stretch 282,000 kilometers wide, nearly three-quarters the distance from Earth to our Moon, yet average thinner than a three-story house!",
+  },
+  "compare:uranus": {
+    label: "Uranus · 4.0× Earth",
+    mp3Url: "/audio/compare_uranus.mp3",
+    fallbackText:
+      "Scale telemetry locked on Uranus. Spanning 51,118 kilometers across, this tilted ice giant is four times wider than Earth and could swallow 63 Earths inside. Mind-boggling fact: Uranus is actually wider than Neptune by nearly 1,600 kilometers, yet Neptune is heavier, making Uranus the lighter, puffier twin!",
+  },
+  "compare:neptune": {
+    label: "Neptune · 3.9× Earth",
+    mp3Url: "/audio/compare_neptune.mp3",
+    fallbackText:
+      "Scale telemetry locked on Neptune. At 49,528 kilometers across, nearly four Earths fit across its waist and 58 Earths fit inside its volume. Mind-boggling fact: even though Neptune is slightly smaller in diameter than Uranus, it packs 18 percent more mass, making it the densest giant planet in the Solar System!",
+  },
+  "compare:earth": {
+    label: "Earth · 1.0× Scale",
+    mp3Url: "/audio/compare_earth.mp3",
+    fallbackText:
+      "Scale telemetry locked on Earth, our cosmic measuring stick. Measuring 12,756 kilometers across, Earth is the largest and densest rocky planet in the Solar System. Mind-boggling fact: if you shrank Earth down to the size of a smooth billiard ball, Mount Everest and the deepest ocean trench would feel smoother than the finest sandpaper!",
+  },
+  "compare:venus": {
+    label: "Venus · 0.95× Earth",
+    mp3Url: "/audio/compare_venus.mp3",
+    fallbackText:
+      "Scale telemetry locked on Venus, Earth's almost-exact size twin. At 12,104 kilometers wide, Venus is 95 percent of Earth's diameter and 86 percent of its volume. Mind-boggling fact: because Venus spins so slowly, it barely bulges at all, making it the most nearly perfect sphere of any planet in the Solar System!",
+  },
+  "compare:mars": {
+    label: "Mars · 0.53× Earth",
+    mp3Url: "/audio/compare_mars.mp3",
+    fallbackText:
+      "Scale telemetry locked on Mars. Measuring 6,792 kilometers across, Mars is just 53 percent as wide as Earth, and nearly seven Marses could fit inside Earth's volume. Mind-boggling fact: because Mars has no oceans, its total dry land area equals almost all of Earth's continents combined, plus a volcano nearly three times taller than Mount Everest!",
+  },
+  "compare:mercury": {
+    label: "Mercury · 0.38× Earth",
+    mp3Url: "/audio/compare_mercury.mp3",
+    fallbackText:
+      "Scale telemetry locked on Mercury, the smallest major planet. At 4,881 kilometers wide, it is just 38 percent of Earth's diameter, meaning eighteen Mercuries fit inside Earth. Mind-boggling fact: Mercury is actually smaller than two moons, Ganymede and Titan, yet its giant iron core makes it more than twice as heavy!",
+  },
+  "compare:moon": {
+    label: "Moon · 0.27× Earth",
+    mp3Url: "/audio/compare_moon.mp3",
+    fallbackText:
+      "Scale telemetry locked on Earth's Moon. At 3,476 kilometers wide, it is just 27 percent of Earth's width, about the width of Australia, and 49 Moons fit inside Earth. Mind-boggling fact: every single other planet in the Solar System could fit side by side inside the space between Earth and the Moon!",
+  },
+  "compare:ganymede": {
+    label: "Ganymede · 0.41× Earth",
+    mp3Url: "",
+    fallbackText:
+      "Scale telemetry locked on Ganymede, the largest moon in the Solar System. At 5,262 kilometers wide, it is 8 percent larger than the planet Mercury and over 50 percent wider than Earth's Moon. Mind-boggling fact: if Ganymede orbited the Sun directly instead of Jupiter, it would easily be classified as a planet!",
+  },
+  "compare:titan": {
+    label: "Titan · 0.40× Earth",
+    mp3Url: "",
+    fallbackText:
+      "Scale telemetry locked on Titan, Saturn's giant moon. Measuring 5,149 kilometers across, Titan is wider than the planet Mercury and holds 96 percent of all the mass orbiting Saturn. Mind-boggling fact: Titan's hazy nitrogen atmosphere extends ten times higher into space than Earth's, making it look even larger from afar!",
+  },
+  "compare:callisto": {
+    label: "Callisto · 0.38× Earth",
+    mp3Url: "",
+    fallbackText:
+      "Scale telemetry locked on Callisto. Spanning 4,821 kilometers across, Callisto is 99 percent the width of the planet Mercury, yet has only a third of Mercury's mass because it is half water ice. Mind-boggling fact: 18 Callistos could fit inside Earth, and its Valhalla impact basin spans 3,800 kilometers — wider than our entire Moon!",
+  },
+  "compare:io": {
+    label: "Io · 0.29× Earth",
+    mp3Url: "",
+    fallbackText:
+      "Scale telemetry locked on Io. At 3,643 kilometers wide, Io is just 5 percent wider than Earth's Moon, and 43 Ios would fit inside Earth. Mind-boggling fact: despite its small size, Io's volcanic plumes shoot 500 kilometers high — nearly one-seventh of the moon's own diameter!",
+  },
+  "compare:europa": {
+    label: "Europa · 0.24× Earth",
+    mp3Url: "",
+    fallbackText:
+      "Scale telemetry locked on Europa. Measuring 3,122 kilometers across, Europa is about 10 percent smaller than our Moon, and 68 Europas fit inside Earth. Mind-boggling fact: even though Europa is just a quarter of Earth's width, its hidden global ocean holds more than twice as much liquid water as all of Earth's oceans combined!",
+  },
+  "compare:triton": {
+    label: "Triton · 0.21× Earth",
+    mp3Url: "",
+    fallbackText:
+      "Scale telemetry locked on Triton. At 2,707 kilometers across, Neptune's largest moon is 14 percent wider than Pluto and makes up 99.5 percent of all moon mass around Neptune. Mind-boggling fact: over 104 Tritons could fit inside Earth, yet it is still the seventh largest moon in the entire Solar System!",
+  },
+  "compare:pluto": {
+    label: "Pluto · 0.19× Earth",
+    mp3Url: "",
+    fallbackText:
+      "Scale telemetry locked on Pluto. Measuring 2,377 kilometers across, Pluto is smaller than Earth's Moon and just 18.6 percent of Earth's diameter — roughly half the width of the United States. Mind-boggling fact: 154 Plutos fit inside Earth, and its total surface area is slightly smaller than the country of Russia!",
+  },
+  "compare:eris": {
+    label: "Eris · 0.18× Earth",
+    mp3Url: "",
+    fallbackText:
+      "Scale telemetry locked on Eris. Spanning 2,326 kilometers across, Eris is almost Pluto's exact size twin — just 51 kilometers narrower. Mind-boggling fact: even though Eris is slightly smaller in width than Pluto, it is 27 percent heavier because it is packed much tighter with rock!",
+  },
+  "compare:haumea": {
+    label: "Haumea · Egg World",
+    mp3Url: "",
+    fallbackText:
+      "Scale telemetry locked on Haumea. Spinning once every 3.9 hours, this dwarf planet is stretched into a giant cosmic rugby ball roughly 2,100 kilometers long by just 1,074 kilometers tall. Mind-boggling fact: Haumea is nearly twice as long as it is tall — the most stretched-out major world in the Solar System!",
+  },
+  "compare:makemake": {
+    label: "Makemake · 0.11× Earth",
+    mp3Url: "",
+    fallbackText:
+      "Scale telemetry locked on Makemake. At 1,430 kilometers across, it is about two-thirds the width of Pluto and only 11 percent of Earth's diameter. Mind-boggling fact: over 700 Makemakes could fit inside Earth, yet it is still one of the brightest distant worlds in the Kuiper Belt!",
+  },
+  "compare:charon": {
+    label: "Charon · 0.095× Earth",
+    mp3Url: "",
+    fallbackText:
+      "Scale telemetry locked on Charon. Measuring 1,212 kilometers wide, Charon is just over half the width of Pluto itself. Mind-boggling fact: Charon is so huge compared to Pluto that they don't orbit Pluto's center — they waltz around an empty point in space between them like a double planet!",
+  },
+  "compare:ceres": {
+    label: "Ceres · 0.074× Earth",
+    mp3Url: "",
+    fallbackText:
+      "Scale telemetry locked on Ceres, the largest world in the Asteroid Belt. At 939 kilometers across, Ceres is about the width of Texas, and 2,400 Cereses fit inside Earth. Mind-boggling fact: even though Ceres is tiny compared to Earth, it alone holds nearly one-third of the mass of the entire Asteroid Belt!",
+  },
+  "compare:phobos": {
+    label: "Phobos · 22 km Wide",
+    mp3Url: "",
+    fallbackText:
+      "Scale telemetry locked on Phobos, Mars's larger moon. Measuring only 22 kilometers across, you could drive across the entire moon in 15 minutes on a highway. Mind-boggling fact: nearly 190 million Phoboses would fit inside Earth, and its gravity is so weak that a high jump would launch you over a skyscraper!",
+  },
+  "compare:deimos": {
+    label: "Deimos · 12 km Wide",
+    mp3Url: "",
+    fallbackText:
+      "Scale telemetry locked on Deimos, one of the tiniest moons in our Solar System. Spanning just 12.4 kilometers across, it is smaller than a single major city. Mind-boggling fact: over one billion Deimoses could fit inside Earth, and its escape velocity is so tiny you could launch into space on a bicycle!",
+  },
 };
 
 export type CalloutKey =
@@ -935,7 +1080,19 @@ function speakFallback(entry: VoiceEntry, seq: number) {
     if (natural && onNaturalFinishCb) onNaturalFinishCb();
   };
   utter.onend = () => finish(true);
-  utter.onerror = () => finish(false);
+  let visualTimer: number | null = null;
+  const startVisualFallback = () => {
+    if (seq !== playSeq || visualTimer !== null) return;
+    const estMs = Math.max(10000, (entry.fallbackText.length / 14.5) * 1000);
+    visualTimer = window.setTimeout(() => {
+      visualTimer = null;
+      finish(true);
+    }, estMs);
+  };
+  utter.onerror = () => {
+    // Keep synced flashcards & captions playing gracefully if the OS/browser lacks speechSynthesis voices
+    startVisualFallback();
+  };
   useVoice.setState({
     speaking: true,
     paused: false,
@@ -1016,7 +1173,7 @@ export function scheduleFocusNarration(
         audio.volume = 0.96;
 
         const candidates: string[] = [];
-        if (hosted) candidates.push(hostedMp3);
+        if (hosted && entry.mp3Url) candidates.push(hostedMp3);
         if (entry.inlineUrl && audio.canPlayType('audio/webm; codecs="opus"') !== "") {
           candidates.push(entry.inlineUrl);
         }
