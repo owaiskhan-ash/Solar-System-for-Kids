@@ -34,8 +34,10 @@ interface CompareState {
 
   /** Guided exponential scale flythrough (smallest -> largest -> 90° Sun pivot). */
   cinemaTour: boolean;
+  tourSkipNonce: number;
   setCinemaTour: (v: boolean) => void;
   toggleCinemaTour: () => void;
+  skipTourNext: () => void;
 
   /** Visual toggles. */
   showRuler: boolean;
@@ -151,12 +153,15 @@ export const useCompareStore = create<CompareState>((set, get) => ({
   diveTo: (focusedId) => set((s) => ({ focusedId, focusNonce: s.focusNonce + 1 })),
 
   cinemaTour: false,
+  tourSkipNonce: 0,
   setCinemaTour: (cinemaTour) => set({ cinemaTour }),
   toggleCinemaTour: () =>
     set((s) => {
       if (s.cinemaTour) return { cinemaTour: false };
       return { mode: "lineup", cinemaTour: true };
     }),
+  skipTourNext: () =>
+    set((s) => (s.cinemaTour ? { tourSkipNonce: s.tourSkipNonce + 1 } : s)),
 
   showRuler: true,
   toggleRuler: () => set((s) => ({ showRuler: !s.showRuler })),
