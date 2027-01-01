@@ -899,6 +899,127 @@ export const VOICE_VISUAL_CUES: Record<string, VisualCue[]> = {
     { at: 0.05, until: 0.48, tag: "COSMIC LIGHTHOUSE", stat: "100s Hz Spin", title: "Twin Polar Beams", detail: "Electromagnetic jets sweep across space", accent: "#9bb8ff", diagram: "pulsar_beams" },
     { at: 0.49, until: 1.00, tag: "ATOMIC PRECISION", stat: "Wind Nebula", title: "Radio Timing Beacon", detail: "Flashes past Earth like an atomic clock", accent: "#bfdbfe", diagram: "pulsar_beams" },
   ],
+  /* ---------- 3D Size Comparison Flashcards (100% Size & Mind-Boggling Facts) ---------- */
+  "compare:sun": [
+    { at: 0.0, until: 0.34, tag: "DIAMETER · 109× EARTH", stat: "1,391,400 km", title: "109 Earths Side by Side", detail: "Line up 109 Earths straight across the Sun's blazing face", accent: "#ffb347", diagram: "solar_mass_share" },
+    { at: 0.34, until: 0.65, tag: "VOLUME · FIT INSIDE", stat: "1,300,000 Earths", title: "Nearly 1,000 Jupiters Fit", detail: "1.3M Earths (or ~965k rigid packed spheres) fill the Sun", accent: "#ff8c42", diagram: "jupiter_size" },
+    { at: 0.65, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "700× Heavier", title: "99.86% of All Solar Mass", detail: "Outweighs all 8 planets, moons & asteroids combined 700× over", accent: "#ffd57e", diagram: "solar_mass_share" },
+  ],
+  "compare:jupiter": [
+    { at: 0.0, until: 0.35, tag: "DIAMETER · 11.2× EARTH", stat: "142,984 km", title: "11 Earths Across Its Waist", detail: "Widest planet in the Solar System — dwarfing all rocky worlds", accent: "#e8b882", diagram: "jupiter_size" },
+    { at: 0.35, until: 0.65, tag: "VOLUME · FIT INSIDE", stat: "1,321 Earths", title: "978 Rigid Earths Packed", detail: "1,321 melted Earths fit inside Jupiter's colossal volume", accent: "#f59e0b", diagram: "jupiter_mass" },
+    { at: 0.65, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "9,276 km Bulge", title: "Earth-Wide Equatorial Bulge", detail: "Fast 9.9h spin flattens Jupiter's middle by almost 1 full Earth!", accent: "#fbbf24", diagram: "jupiter_spin" },
+  ],
+  "compare:saturn": [
+    { at: 0.0, until: 0.36, tag: "DIAMETER · 9.45× EARTH", stat: "120,536 km", title: "764 Earths Fit Inside", detail: "Nearly 9.5× Earth's width — the most oblate planet in Sol", accent: "#f0d49a", diagram: "ring_plane" },
+    { at: 0.36, until: 0.68, tag: "RING SPAN · 22× EARTH", stat: "282,000 km", title: "73% Distance to the Moon", detail: "Main rings stretch 22 Earths wide across space", accent: "#fde68a", diagram: "saturn_razor_thin" },
+    { at: 0.68, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "10–30 m Thin", title: "Thinner Than a 3-Story House", detail: "282,000 km wide yet razor-thin — 10,000,000× wider than thick!", accent: "#fef08a", diagram: "saturn_float_water" },
+  ],
+  "compare:uranus": [
+    { at: 0.0, until: 0.36, tag: "DIAMETER · 4.0× EARTH", stat: "51,118 km", title: "63 Earths Fit Inside", detail: "Four Earths line up cleanly across Uranus's equator", accent: "#7dd3fc", diagram: "axial_tilt" },
+    { at: 0.36, until: 0.68, tag: "ICE GIANT DUEL", stat: "+1,590 km Wider", title: "Wider Than Neptune", detail: "3rd largest planet by diameter — beating Neptune by 1,590 km", accent: "#67e8f9", diagram: "uranus_methane" },
+    { at: 0.68, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "Lighter Yet Bigger", title: "Puffier Ice Giant Twin", detail: "Wider than Neptune yet 15% lighter — lowest density ice giant", accent: "#a5f3fc", diagram: "uranus_rings_moons" },
+  ],
+  "compare:neptune": [
+    { at: 0.0, until: 0.36, tag: "DIAMETER · 3.88× EARTH", stat: "49,528 km", title: "58 Earths Fit Inside", detail: "Nearly 4 Earths span Neptune's deep azure waist", accent: "#60a5fa", diagram: "neptune_distance" },
+    { at: 0.36, until: 0.66, tag: "MASS VS SIZE", stat: "17.1× Earth Mass", title: "18% Heavier Than Uranus", detail: "Slightly narrower than Uranus yet packs far more mass", accent: "#3b82f6", diagram: "neptune_internal_heat" },
+    { at: 0.66, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "1,638 kg/m³", title: "Densest Giant Planet", detail: "Strongest gravity-compressed core among all 4 giant worlds", accent: "#93c5fd", diagram: "supersonic_wind" },
+  ],
+  "compare:earth": [
+    { at: 0.0, until: 0.36, tag: "BENCHMARK · 1.00× SCALE", stat: "12,756 km", title: "Largest Rocky Planet", detail: "Our cosmic ruler — bigger than Venus, Mars & Mercury", accent: "#38bdf8", diagram: "earth_oceans" },
+    { at: 0.36, until: 0.65, tag: "DENSITY CHAMPION", stat: "5,513 kg/m³", title: "Densest Planet in Sol", detail: "Compact iron-nickel core makes Earth the densest world", accent: "#60a5fa", diagram: "earth_biosphere" },
+    { at: 0.65, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "Billiard Ball", title: "Smoother Than Sandpaper", detail: "At pool-ball scale, Everest & Mariana Trench are 0.15% relief!", accent: "#7dd3fc", diagram: "earth_atmosphere" },
+  ],
+  "compare:venus": [
+    { at: 0.0, until: 0.36, tag: "DIAMETER · 0.95× EARTH", stat: "12,104 km", title: "Earth's Size Twin", detail: "95% of Earth's width — only 652 km narrower than home", accent: "#fbbf24", diagram: "venus_twin_size" },
+    { at: 0.36, until: 0.66, tag: "VOLUME MATCH", stat: "85.7% Earth", title: "Nearly Equal Volume", detail: "Surface gravity is 90.4% of Earth's — almost identical feel", accent: "#f59e0b", diagram: "venus_pressure" },
+    { at: 0.66, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "0.0000 Flat", title: "Most Perfect Sphere", detail: "Ultra-slow spin leaves zero bulge — roundest planet in Sol!", accent: "#fde68a", diagram: "venus_retrograde" },
+  ],
+  "compare:mars": [
+    { at: 0.0, until: 0.35, tag: "DIAMETER · 0.53× EARTH", stat: "6,792 km", title: "6.6 Marses Fit in Earth", detail: "Just over half Earth's width and only 15% of Earth's volume", accent: "#f97316", diagram: "mars_rust_dust" },
+    { at: 0.35, until: 0.67, tag: "SURFACE AREA PARADOX", stat: "144M km² Land", title: "Equals All Earth's Continents", detail: "With zero oceans, Mars has as much dry land as Earth!", accent: "#fb923c", diagram: "mars_canyon" },
+    { at: 0.67, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "21.9 km Tall", title: "Volcano 2.5× Mount Everest", detail: "Olympus Mons is the width of France on a half-sized planet!", accent: "#fdba74", diagram: "volcano_scale" },
+  ],
+  "compare:mercury": [
+    { at: 0.0, until: 0.35, tag: "DIAMETER · 0.38× EARTH", stat: "4,881 km", title: "18 Mercuries Fit in Earth", detail: "Smallest major planet — only 38% of Earth's diameter", accent: "#cbd5e1", diagram: "mercury_size" },
+    { at: 0.35, until: 0.66, tag: "OUTSIZED BY MOONS", stat: "Smaller Than 2", title: "Smaller Than Ganymede & Titan", detail: "Two moons in our Solar System are physically wider than Mercury", accent: "#94a3b8", diagram: "mercury_iron_core" },
+    { at: 0.66, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "2.2× Heavier", title: "Giant Iron Core Ball", detail: "Smaller than Ganymede yet over twice as heavy (85% iron core)!", accent: "#e2e8f0", diagram: "mercury_day_year" },
+  ],
+  "compare:moon": [
+    { at: 0.0, until: 0.35, tag: "DIAMETER · 0.27× EARTH", stat: "3,476 km", title: "49 Moons Fit in Earth", detail: "Just over one-quarter Earth's width — roughly Australia wide", accent: "#e2e8f0", diagram: "moon_distance" },
+    { at: 0.35, until: 0.66, tag: "PLANET-MOON RATIO", stat: "27% Host Width", title: "Giant Relative to Earth", detail: "Largest moon compared to its host of any major planet", accent: "#cbd5e1", diagram: "moon_tidal_lock" },
+    { at: 0.66, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "384,400 km Gap", title: "All 7 Planets Fit Between Us!", detail: "Mercury through Neptune fit side-by-side in the Earth–Moon gap", accent: "#f8fafc", diagram: "moon_apollo" },
+  ],
+  "compare:ganymede": [
+    { at: 0.0, until: 0.36, tag: "LARGEST MOON · 0.41× EARTH", stat: "5,262 km", title: "8% Wider Than Mercury", detail: "King of all moons — 51% wider than Earth's Moon", accent: "#d6d3d1", diagram: "mercury_size" },
+    { at: 0.36, until: 0.68, tag: "VOLUME · FIT INSIDE", stat: "14.2 Fit in Earth", title: "Planet-Sized Satellite", detail: "Bigger than Mercury and over twice Pluto's width", accent: "#a8a29e", diagram: "moon_subsurface_ocean" },
+    { at: 0.68, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "Would Be a Planet", title: "Only Moon With Own Magnetosphere", detail: "If it orbited the Sun directly, it would be a full planet!", accent: "#e7e5e4", diagram: "magnetosphere" },
+  ],
+  "compare:titan": [
+    { at: 0.0, until: 0.36, tag: "2ND LARGEST MOON · 0.40× EARTH", stat: "5,149 km", title: "Wider Than Mercury", detail: "96% of all the mass orbiting Saturn is packed in Titan", accent: "#f59e0b", diagram: "moon_methane_rain" },
+    { at: 0.36, until: 0.68, tag: "VOLUME · FIT INSIDE", stat: "15.2 Fit in Earth", title: "Giant Golden Moon", detail: "48% wider than our Moon with liquid hydrocarbon seas", accent: "#fbbf24", diagram: "mercury_size" },
+    { at: 0.68, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "10× Taller Sky", title: "Puffy 600 km Atmosphere", detail: "Low gravity lets Titan's golden haze puff 10× higher than Earth's!", accent: "#fde68a", diagram: "earth_atmosphere" },
+  ],
+  "compare:callisto": [
+    { at: 0.0, until: 0.36, tag: "3RD LARGEST MOON · 0.38× EARTH", stat: "4,821 km", title: "99% Width of Mercury", detail: "Virtually Mercury's size twin — yet only 1/3 as heavy", accent: "#a8a29e", diagram: "mercury_size" },
+    { at: 0.36, until: 0.68, tag: "VOLUME · FIT INSIDE", stat: "18.5 Fit in Earth", title: "Half Rock, Half Ice", detail: "Low density makes Callisto puffy compared to iron-rich Mercury", accent: "#d6d3d1", diagram: "moon_subsurface_ocean" },
+    { at: 0.68, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "3,800 km Crater", title: "Valhalla Wider Than Our Moon", detail: "Its multi-ring impact basin is wider than Earth's entire Moon!", accent: "#e7e5e4", diagram: "moon_distance" },
+  ],
+  "compare:io": [
+    { at: 0.0, until: 0.36, tag: "DIAMETER · 0.29× EARTH", stat: "3,643 km", title: "5% Wider Than Our Moon", detail: "43 Ios fit inside Earth — densest moon in the Solar System", accent: "#facc15", diagram: "moon_volcano" },
+    { at: 0.36, until: 0.68, tag: "TIDAL FLEXING", stat: "100 m Tides", title: "Solid Rock Tides", detail: "Jupiter's gravity flexes Io's solid crust up & down by 100 m", accent: "#fde047", diagram: "tides" },
+    { at: 0.68, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "500 km Plumes", title: "1/7th Moon-Width Eruptions", detail: "Volcanic plumes shoot 500 km into space above a 3,643 km moon!", accent: "#fef08a", diagram: "moon_volcano" },
+  ],
+  "compare:europa": [
+    { at: 0.0, until: 0.36, tag: "DIAMETER · 0.24× EARTH", stat: "3,122 km", title: "68 Europas Fit in Earth", detail: "10% smaller than Earth's Moon — smooth fractured ice shell", accent: "#bae6fd", diagram: "moon_subsurface_ocean" },
+    { at: 0.36, until: 0.68, tag: "OCEAN DEPTH", stat: "100 km Deep", title: "10× Deeper Than Mariana Trench", detail: "Global salty ocean beneath a 15–25 km ice crust", accent: "#7dd3fc", diagram: "earth_oceans" },
+    { at: 0.68, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "2× Earth's Water", title: "Tiny Moon, Twice the Oceans", detail: "Just 1/4 Earth's width yet holds 2× all of Earth's liquid water!", accent: "#e0f2fe", diagram: "moon_subsurface_ocean" },
+  ],
+  "compare:triton": [
+    { at: 0.0, until: 0.36, tag: "DIAMETER · 0.21× EARTH", stat: "2,707 km", title: "14% Wider Than Pluto", detail: "Over 104 Tritons fit inside Earth — 7th largest moon in Sol", accent: "#cbd5e1", diagram: "neptune_triton" },
+    { at: 0.36, until: 0.68, tag: "NEPTUNE DOMINANCE", stat: "99.5% Moon Mass", title: "Dwarfs All Other Neptune Moons", detail: "Captured Kuiper Belt giant orbiting backward around Neptune", accent: "#94a3b8", diagram: "neptune_triton" },
+    { at: 0.68, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "Bigger Than Pluto", title: "Captured Dwarf Planet", detail: "Larger than Pluto and orbits in reverse — a stolen icy world!", accent: "#e2e8f0", diagram: "neptune_distance" },
+  ],
+  "compare:pluto": [
+    { at: 0.0, until: 0.36, tag: "DIAMETER · 0.19× EARTH", stat: "2,377 km", title: "154 Plutos Fit in Earth", detail: "Only 18.6% of Earth's width — smaller than Earth's Moon", accent: "#e2c8b0", diagram: "moon_binary_orbit" },
+    { at: 0.36, until: 0.68, tag: "CONTINENT SCALE", stat: "Half the USA", title: "Smaller Than Russia's Area", detail: "Total surface area is 17.7M km² — slightly less than Russia", accent: "#d6b89c", diagram: "mercury_size" },
+    { at: 0.68, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "1,600 km Heart", title: "Texas-Sized Nitrogen Glacier", detail: "Sputnik Planitia covers a huge fraction of Pluto's entire face!", accent: "#f3dec9", diagram: "moon_binary_orbit" },
+  ],
+  "compare:eris": [
+    { at: 0.0, until: 0.36, tag: "DIAMETER · 0.18× EARTH", stat: "2,326 km", title: "Pluto's Exact Size Twin", detail: "Just 51 km narrower than Pluto — 165 Erises fit inside Earth", accent: "#e2e8f0", diagram: "mercury_size" },
+    { at: 0.36, until: 0.68, tag: "MASS CHAMPION", stat: "+27% Heavier", title: "Heaviest Dwarf Planet", detail: "Outweighs Pluto by 27% despite being slightly narrower", accent: "#cbd5e1", diagram: "jupiter_mass" },
+    { at: 0.68, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "Rewrote Astronomy", title: "Triggered Dwarf Planet Class", detail: "Discovering this massive twin reshaped our Solar System map!", accent: "#f8fafc", diagram: "mercury_size" },
+  ],
+  "compare:haumea": [
+    { at: 0.0, until: 0.36, tag: "TRIAXIAL · EGG WORLD", stat: "2,100 × 1,074 km", title: "Cosmic Rugby Ball", detail: "Stretched into an oval by a blistering 3.9-hour spin", accent: "#cbd5e1", diagram: "jupiter_spin" },
+    { at: 0.36, until: 0.68, tag: "EXTREME RATIO", stat: "2:1 Length/Height", title: "Twice as Long as Tall", detail: "Most elongated large world in the entire Solar System", accent: "#94a3b8", diagram: "ring_plane" },
+    { at: 0.68, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "Has Its Own Ring", title: "Spinning Egg With Rings", detail: "One of the smallest worlds ever found with a ring system!", accent: "#e2e8f0", diagram: "ring_plane" },
+  ],
+  "compare:makemake": [
+    { at: 0.0, until: 0.36, tag: "DIAMETER · 0.11× EARTH", stat: "1,430 km", title: "700+ Fit Inside Earth", detail: "About 60% of Pluto's diameter — distant Kuiper Belt world", accent: "#f5b085", diagram: "mercury_size" },
+    { at: 0.36, until: 0.68, tag: "KUIPER GIANT", stat: "2nd Brightest KBO", title: "Icy Methane Mirror", detail: "Reflects 81% of sunlight despite being tiny and 45 AU away", accent: "#fb923c", diagram: "light_beam" },
+    { at: 0.68, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "11% Earth Width", title: "Compact Icy Dwarf", detail: "Smaller than the distance from New York to Miami!", accent: "#fdba74", diagram: "mercury_size" },
+  ],
+  "compare:charon": [
+    { at: 0.0, until: 0.36, tag: "DIAMETER · 0.095× EARTH", stat: "1,212 km", title: "Half of Pluto's Width", detail: "1,160 Charons fit inside Earth — huge relative to Pluto", accent: "#cbd5e1", diagram: "moon_binary_orbit" },
+    { at: 0.36, until: 0.68, tag: "DOUBLE PLANET", stat: "12% Pluto Mass", title: "Orbits Empty Space", detail: "Shared center of mass sits outside Pluto's surface!", accent: "#94a3b8", diagram: "moon_binary_orbit" },
+    { at: 0.68, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "1,000 km Canyon", title: "Grand Canyon Across a Mini World", detail: "A canyon 4× deeper than Grand Canyon wraps around its belly!", accent: "#e2e8f0", diagram: "mars_canyon" },
+  ],
+  "compare:ceres": [
+    { at: 0.0, until: 0.36, tag: "DIAMETER · 0.074× EARTH", stat: "939 km", title: "About the Width of Texas", detail: "2,400 Cereses fit inside Earth — smallest dwarf planet", accent: "#a8a29e", diagram: "mercury_size" },
+    { at: 0.36, until: 0.68, tag: "ASTEROID BELT KING", stat: "1/3 of Belt Mass", title: "Dominates the Asteroid Belt", detail: "Holds ~30% of the mass of millions of asteroids combined", accent: "#d6d3d1", diagram: "solar_mass_share" },
+    { at: 0.68, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "Tiny Yet Round", title: "Gravity Pulls It Spherical", detail: "Smallest known world with enough gravity to pull into a sphere!", accent: "#e7e5e4", diagram: "mercury_size" },
+  ],
+  "compare:phobos": [
+    { at: 0.0, until: 0.36, tag: "DIAMETER · 22 km", stat: "22.5 km Wide", title: "15-Minute Highway Drive", detail: "190 million Phoboses could fit inside Earth!", accent: "#a8a29e", diagram: "mercury_size" },
+    { at: 0.36, until: 0.68, tag: "MICRO-GRAVITY", stat: "0.0057 m/s²", title: "Jump Over a Skyscraper", detail: "Gravity is 1,700× weaker than Earth — a jump takes minutes!", accent: "#d6d3d1", diagram: "moon_distance" },
+    { at: 0.68, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "9 km Crater", title: "Crater Half Its Own Size", detail: "Stickney Crater nearly shattered Phobos apart on impact!", accent: "#e7e5e4", diagram: "moon_distance" },
+  ],
+  "compare:deimos": [
+    { at: 0.0, until: 0.36, tag: "DIAMETER · 12 km", stat: "12.4 km Wide", title: "Smaller Than One City", detail: "Over 1 billion Deimoses could fit inside Earth!", accent: "#94a3b8", diagram: "mercury_size" },
+    { at: 0.36, until: 0.68, tag: "FEATHER GRAVITY", stat: "0.003 m/s²", title: "Weigh Grams Not Kilograms", detail: "A 50 kg person weighs only 15 grams on Deimos!", accent: "#cbd5e1", diagram: "moon_distance" },
+    { at: 0.68, until: 1.0, tag: "MIND-BOGGLING FACT", stat: "20 km/h Escape", title: "Launch Into Space on a Bike", detail: "Pedaling a bicycle fast enough launches you off Deimos forever!", accent: "#e2e8f0", diagram: "light_beam" },
+  ],
 };
 
 /**
@@ -2498,6 +2619,7 @@ interface VoiceVisualCardProps {
   duration: number;
   usingAudio: boolean;
   text: string | null;
+  topClass?: string;
 }
 
 /**
@@ -2505,7 +2627,7 @@ interface VoiceVisualCardProps {
  * self-explanatory 2D animated infographic stage synced to Kore's narration.
  * Positioned via inset-x-0 mx-auto so it never jumps horizontally during entrance.
  */
-export function VoiceVisualCard({ focusId, liveTime, duration, usingAudio, text }: VoiceVisualCardProps) {
+export function VoiceVisualCard({ focusId, liveTime, duration, usingAudio, text, topClass = "top-[68px]" }: VoiceVisualCardProps) {
   const active = useMemo(() => {
     if (!focusId) return null;
     const cues = VOICE_VISUAL_CUES[focusId];
@@ -2531,7 +2653,7 @@ export function VoiceVisualCard({ focusId, liveTime, duration, usingAudio, text 
     <div
       key={`${focusId}-${idx}`}
       style={{ "--accent": cue.accent } as Record<string, string>}
-      className="hud-panel vg-accent-card pointer-events-none fixed inset-x-0 top-[68px] z-30 mx-auto flex w-[min(492px,calc(100vw-24px))] items-center gap-4 overflow-hidden px-4 py-3.5 animate-[fadeIn_300ms_cubic-bezier(0.22,1,0.36,1)]"
+      className={`hud-panel vg-accent-card pointer-events-none fixed inset-x-0 ${topClass} z-30 mx-auto flex w-[min(492px,calc(100vw-24px))] items-center gap-4 overflow-hidden px-4 py-3.5 animate-[fadeIn_300ms_cubic-bezier(0.22,1,0.36,1)]`}
     >
       {/* Large 2D Animated Explainer Stage */}
       <div className="flex h-[94px] w-[150px] shrink-0 items-center justify-center overflow-hidden rounded-[18px] border border-white/15 bg-black/42 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">

@@ -16,13 +16,8 @@ import { computeSpacecraftQuaternion } from "@/lib/spacecraftOrbit";
 import { clampPovLook, ensurePovSite, POV_ORIGIN, povLook } from "@/lib/pov";
 import { usePhoton } from "@/lib/photon";
 import { registry, useStore } from "@/store";
-import { genesisTrackPos, useGenesisStore, type GenesisCameraPreset } from "@/lib/genesis/genesisStore";
-
-const GENESIS_PRESET_POS: Record<GenesisCameraPreset, [number, number, number]> = {
-  overview: [0, 145, 310],
-  edge: [0, 22, 220],
-  closeup: [40, 18, 82],
-};
+import { useCompareStore } from "@/lib/compareStore";
+import { COMPARE_MAX_RADIUS, computeLineupLayout } from "@/data/comparePhysics";
 
 export { OVERVIEW_POS };
 
@@ -54,29 +49,29 @@ export function CameraRig() {
   const anim = useRef<FlyAnim | null>(null);
   const pending = useRef<{ id: string | null; dur: number } | null>(null);
   const wasPov = useRef(false);
-  const wasGenesis = useRef(false);
-  const genesisCameraPreset = useGenesisStore((s) => s.cameraPreset);
-  const genesisCameraNonce = useGenesisStore((s) => s.cameraNonce);
-  const genesisTrackTarget = useGenesisStore((s) => s.trackTarget);
-  const genesisTrackNonce = useGenesisStore((s) => s.trackNonce);
-  const prevGenesisTrack = useRef(new THREE.Vector3());
-  const wasTrackingGenesis = useRef(false);
-  const genesisFly = useRef<{
+  const wasCompare = useRef(false);
+  const compareMode = useCompareStore((s) => s.mode);
+  const compareSelectedIds = useCompareStore((s) => s.selectedIds);
+  const compareShowRings = useCompareStore((s) => s.showRings);
+  const compareAlign = useCompareStore((s) => s.align);
+  const compareFocusedId = useCompareStore((s) => s.focusedId);
+  const compareFocusNonce = useCompareStore((s) => s.focusNonce);
+  const compareFly = useRef<{
     active: boolean;
     t: number;
     dur: number;
-    fromPos: THREE.Vector3;
-    toPos: THREE.Vector3;
     fromTarget: THREE.Vector3;
     toTarget: THREE.Vector3;
+    fromSph: THREE.Spherical;
+    toSph: THREE.Spherical;
   }>({
     active: false,
     t: 0,
-    dur: 1.15,
-    fromPos: new THREE.Vector3(),
-    toPos: new THREE.Vector3(0, 74, 162),
+    dur: 1.05,
     fromTarget: new THREE.Vector3(),
     toTarget: new THREE.Vector3(0, 0, 0),
+    fromSph: new THREE.Spherical(90, Math.PI / 2, 0),
+    toSph: new THREE.Spherical(90, Math.PI / 2, 0),
   });
   const wasFollowing = useRef(false);
   const wasChasing = useRef(false);
@@ -267,12 +262,12 @@ export function CameraRig() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewMode, camera]);
 
-  /* ---------------- enter / leave Genesis simulation ---------------- */
+  /* ---------------- enter / leave 3D Size Compare ---------------- */
   useEffect(() => {
     const ctr = controlsRef.current;
     if (!ctr) return;
-    if (viewMode === "genesis") {
-      if (!wasGenesis.current) {
+    if (viewMode === "compare") {
+      if (!wasCompare.current) {
         savedPose.current = {
           pos: camera.position.clone(),
           quat: camera.quaternion.clone(),
@@ -280,21 +275,102 @@ export function CameraRig() {
         };
         anim.current = null;
         pending.current = null;
-        wasGenesis.current = true;
-        camera.fov = 44;
-        camera.near = 0.2;
-        camera.far = 30000;
-        camera.position.set(0, 145, 310);
+        wasCompare.current = true;
+        camera.fov = 40;
+        camera.near = 0.01;
+        camera.far = 150000;
         camera.up.set(0, 1, 0);
         camera.updateProjectionMatrix();
-        ctr.target.set(0, 0, 0);
-        ctr.minDistance = 12;
-        ctr.maxDistance = 1250;
         ctr.enabled = true;
-        ctr.update();
       }
-    } else if (wasGenesis.current) {
-      wasGenesis.current = false;
+      const aspect = Math.max(camera.aspect || 1.6, 0.5);
+      const vFovRad = (camera.fov * Math.PI) / 180;
+      const tanV = Math.tan(vFovRad * 0.5);
+      const tanH = tanV * aspect;
+
+      let goalTargetX = 0;
+      let goalTargetY = 0;
+      let goalTargetZ = 0;
+      let goalOffsetX = 0;
+      let goalOffsetY = 10;
+      let goalOffsetZ = 64;
+      let goalDist = 64;
+      let minD = 4;
+
+      if (compareMode === "fit") {
+        const radiusSpan = COMPARE_MAX_RADIUS * (compareShowRings ? 1.85 : 1.25);
+        goalDist = Math.max(radiusSpan / tanV, radiusSpan / tanH) * 1.32;
+        goalOffsetX = 0;
+        goalOffsetY = goalDist * 0.24;
+        goalOffsetZ = goalDist;
+        minD = COMPARE_MAX_RADIUS * 1.35;
+      } else {
+        const layout = computeLineupLayout(compareSelectedIds, compareShowRings, compareAlign);
+        const focused = compareFocusedId
+          ? layout.items.find((it) => it.id === compareFocusedId)
+          : undefined;
+        if (focused) {
+          goalTargetX = focused.x;
+          goalTargetY = focused.y;
+          goalTargetZ = focused.z;
+          const r = Math.max(focused.radius, 0.02);
+          // Hero 3/4 terminator close-up so sunlit limb + shadowed night side look like a NASA probe flyby
+          goalDist = Math.max(r * 3.65, 0.12);
+          goalOffsetX = goalDist * 0.22;
+          goalOffsetY = goalDist * 0.10;
+          goalOffsetZ = goalDist * 0.97;
+          minD = Math.max(r * 1.45, 0.02);
+          camera.near = Math.max(r * 0.015, 0.0005);
+          camera.updateProjectionMatrix();
+        } else {
+          // Straight-on cinematic scale framing so every world (including Sun) aligns cleanly against the backdrop graph
+          const halfW = layout.totalWidth * 0.53;
+          const halfH = layout.maxHeight * 0.55;
+          goalDist = Math.max(halfH / tanV, halfW / tanH) * 1.14;
+          goalTargetX = 0;
+          goalTargetY = compareAlign === "baseline" ? layout.floorY + layout.maxBodyRadius : 0;
+          goalTargetZ = 0;
+          goalOffsetX = 0;
+          goalOffsetY = goalDist * 0.025;
+          goalOffsetZ = goalDist;
+          minD = 0.05;
+          camera.near = Math.max(goalDist * 0.0005, 0.01);
+          camera.updateProjectionMatrix();
+        }
+      }
+
+      ctr.minDistance = minD;
+      ctr.maxDistance = Math.max(goalDist * 5.0, 2500);
+
+      const toTargetVec = new THREE.Vector3(goalTargetX, goalTargetY, goalTargetZ);
+      const toOffsetVec = new THREE.Vector3(goalOffsetX, goalOffsetY, goalOffsetZ);
+
+      if (compareFocusNonce === 0 && !compareFly.current.active) {
+        camera.position.copy(toTargetVec).add(toOffsetVec);
+        ctr.target.copy(toTargetVec);
+        ctr.update();
+      } else {
+        const fromOffset = camera.position.clone().sub(ctr.target);
+        if (fromOffset.lengthSq() < 1e-4) fromOffset.set(0, 10, 60);
+        const fromSph = new THREE.Spherical().setFromVector3(fromOffset);
+        const toSph = new THREE.Spherical().setFromVector3(toOffsetVec);
+        // Take shortest angular arc around Y (smooth 90° swing!)
+        let dTheta = toSph.theta - fromSph.theta;
+        while (dTheta > Math.PI) dTheta -= Math.PI * 2;
+        while (dTheta < -Math.PI) dTheta += Math.PI * 2;
+        toSph.theta = fromSph.theta + dTheta;
+
+        compareFly.current.active = true;
+        compareFly.current.t = 0;
+        compareFly.current.dur = Math.abs(dTheta) > 0.4 ? 1.15 : 0.85;
+        compareFly.current.fromTarget.copy(ctr.target);
+        compareFly.current.toTarget.copy(toTargetVec);
+        compareFly.current.fromSph.copy(fromSph);
+        compareFly.current.toSph.copy(toSph);
+      }
+    } else if (wasCompare.current) {
+      wasCompare.current = false;
+      compareFly.current.active = false;
       const p = savedPose.current;
       if (p) {
         camera.position.copy(p.pos);
@@ -311,41 +387,7 @@ export function CameraRig() {
       ctr.update();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewMode, camera]);
-
-  /* ---------------- Genesis camera preset glide ---------------- */
-  useEffect(() => {
-    if (viewMode !== "genesis" || genesisCameraNonce === 0) return;
-    const ctr = controlsRef.current;
-    if (!ctr) return;
-    const [x, y, z] = GENESIS_PRESET_POS[genesisCameraPreset];
-    genesisFly.current.active = true;
-    genesisFly.current.t = 0;
-    genesisFly.current.dur = 1.1;
-    genesisFly.current.fromPos.copy(camera.position);
-    genesisFly.current.toPos.set(x, y, z);
-    genesisFly.current.fromTarget.copy(ctr.target);
-    genesisFly.current.toTarget.set(0, 0, 0);
-  }, [viewMode, genesisCameraPreset, genesisCameraNonce, camera]);
-
-  /* ---------------- Genesis world-track glide ---------------- */
-  useEffect(() => {
-    if (viewMode !== "genesis" || genesisTrackNonce === 0) return;
-    const ctr = controlsRef.current;
-    if (!ctr) return;
-    if (genesisTrackTarget === "free") {
-      wasTrackingGenesis.current = false;
-      genesisFly.current.active = true;
-      genesisFly.current.t = 0;
-      genesisFly.current.dur = 1.0;
-      genesisFly.current.fromPos.copy(camera.position);
-      genesisFly.current.toPos.set(0, 145, 310);
-      genesisFly.current.fromTarget.copy(ctr.target);
-      genesisFly.current.toTarget.set(0, 0, 0);
-      return;
-    }
-    wasTrackingGenesis.current = false; // triggers clean glide on next frame once genesisTrackPos.active
-  }, [viewMode, genesisTrackTarget, genesisTrackNonce, camera]);
+  }, [viewMode, compareMode, compareSelectedIds, compareShowRings, compareAlign, compareFocusedId, compareFocusNonce, camera]);
 
   /* ---------------- escape key ---------------- */
   useEffect(() => {
@@ -353,7 +395,7 @@ export function CameraRig() {
       if (e.key !== "Escape") return;
       const s = useStore.getState();
       if (s.viewMode === "pov") s.exitPov();
-      else if (s.viewMode === "genesis") s.exitGenesis();
+      else if (s.viewMode === "compare") s.exitCompare();
       else s.setFocus(null);
     };
     window.addEventListener("keydown", onKey);
@@ -488,59 +530,26 @@ export function CameraRig() {
     const dt = Math.min(rawDt, 0.25);
     const state = useStore.getState();
 
-    if (state.viewMode === "genesis") {
-      const gs = useGenesisStore.getState();
-      const gf = genesisFly.current;
-      if (gs.trackTarget !== "free" && genesisTrackPos.active) {
-        _target.set(genesisTrackPos.x, genesisTrackPos.y, genesisTrackPos.z);
-        if (!wasTrackingGenesis.current) {
-          wasTrackingGenesis.current = true;
-          prevGenesisTrack.current.copy(_target);
-          // Hero 3/4 framing offset slightly toward the outer disk so the Sun backlights the crescent!
-          const dist = Math.max(genesisTrackPos.rad * 5.2, 10.5);
-          const radDir = _dir.copy(_target).normalize();
-          if (radDir.lengthSq() < 0.01) radDir.set(1, 0, 0);
-          gf.active = true;
-          gf.t = 0;
-          gf.dur = 1.15;
-          gf.fromPos.copy(camera.position);
-          gf.toPos.set(
-            _target.x + radDir.x * dist * 0.72 - radDir.z * dist * 0.58,
-            _target.y + dist * 0.36,
-            _target.z + radDir.z * dist * 0.72 + radDir.x * dist * 0.58
-          );
-          gf.fromTarget.copy(ctr.target);
-          gf.toTarget.copy(_target);
-          ctr.minDistance = Math.max(genesisTrackPos.rad * 2.2, 4.0);
-        } else {
-          _delta.copy(_target).sub(prevGenesisTrack.current);
-          prevGenesisTrack.current.copy(_target);
-          if (gf.active) {
-            gf.toPos.add(_delta);
-            gf.toTarget.copy(_target);
-          } else {
-            camera.position.add(_delta);
-            ctr.target.copy(_target);
-          }
-        }
-      } else {
-        wasTrackingGenesis.current = false;
-        ctr.minDistance = 12;
+    if (state.viewMode === "compare") {
+      const cf = compareFly.current;
+      if (cf.active) {
+        cf.t = Math.min(cf.dur, cf.t + dt);
+        const k = easeInOutCubic(cf.t / cf.dur);
+        ctr.target.lerpVectors(cf.fromTarget, cf.toTarget, k);
+        const r = THREE.MathUtils.lerp(cf.fromSph.radius, cf.toSph.radius, k);
+        const phi = THREE.MathUtils.lerp(cf.fromSph.phi, cf.toSph.phi, k);
+        const theta = THREE.MathUtils.lerp(cf.fromSph.theta, cf.toSph.theta, k);
+        _delta.setFromSphericalCoords(r, phi, theta);
+        camera.position.copy(ctr.target).add(_delta);
+        if (cf.t >= cf.dur) cf.active = false;
       }
-
-      if (gf.active) {
-        gf.t = Math.min(gf.dur, gf.t + dt);
-        const k = easeInOutCubic(gf.t / gf.dur);
-        camera.position.lerpVectors(gf.fromPos, gf.toPos, k);
-        ctr.target.lerpVectors(gf.fromTarget, gf.toTarget, k);
-        if (gf.t >= gf.dur) gf.active = false;
+      const dist = camera.position.distanceTo(ctr.target);
+      const desiredNear = Math.max(Math.min(dist * 0.005, 0.05), 0.0005);
+      if (Math.abs(camera.near - desiredNear) / Math.max(camera.near, 1e-6) > 0.25) {
+        camera.near = desiredNear;
+        camera.updateProjectionMatrix();
       }
-      // Smooth distance-proportional logarithmic zoom + subtle IMAX probe drift during Cinema Tour
-      const camDist = camera.position.distanceTo(ctr.target);
-      ctr.zoomSpeed = THREE.MathUtils.clamp(0.45 + Math.log10(Math.max(camDist, 4.0)) * 0.42, 0.55, 1.35);
-      ctr.dampingFactor = 0.055;
-      ctr.autoRotate = gs.cinemaTour && !gf.active;
-      ctr.autoRotateSpeed = 0.38;
+      ctr.autoRotate = false;
       ctr.enabled = true;
       ctr.update();
       return;
@@ -811,7 +820,7 @@ export function CameraRig() {
   return (
     <OrbitControls
       ref={controlsRef}
-      onStart={() => { chaseIntro.current.active = false; genesisFly.current.active = false; }}
+      onStart={() => { chaseIntro.current.active = false; compareFly.current.active = false; }}
       makeDefault
       enabled={viewMode === "orbit"}
       enableDamping

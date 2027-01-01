@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "@/store";
+import { useCompareStore } from "@/lib/compareStore";
 import { usePreferences } from "@/components/Preferences";
 import { VoiceVisualCard } from "./VoiceVisualCard";
 import {
@@ -176,6 +177,8 @@ export function VoiceNarrator() {
   const focus = useStore((s) => s.focus);
   const viewMode = useStore((s) => s.viewMode);
   const deepSpace = usePreferences((s) => s.deepSpace);
+  const compareFocusedId = useCompareStore((s) => s.focusedId);
+  const compareMode = useCompareStore((s) => s.mode);
   const prevDeepRef = useRef<string | null>(null);
 
   const speaking = useVoice((s) => s.speaking);
@@ -239,12 +242,21 @@ export function VoiceNarrator() {
     }
 
     prevDeepRef.current = null;
+    if (viewMode === "compare") {
+      if (compareMode === "lineup" && compareFocusedId) {
+        // Trigger dedicated Size & Mind-Boggling Fact narration + synced flashcards right as camera glides in!
+        scheduleFocusNarration(`compare:${compareFocusedId}`, 650);
+      } else {
+        stopNarration();
+      }
+      return;
+    }
     if (viewMode !== "orbit") {
       stopNarration();
       return;
     }
     scheduleFocusNarration(focus, DEFAULT_NARRATION_DELAY_MS);
-  }, [focus, viewMode, deepSpace]);
+  }, [focus, viewMode, deepSpace, compareFocusedId, compareMode]);
 
   useEffect(() => () => {
     clearTourTimer();
@@ -293,7 +305,7 @@ export function VoiceNarrator() {
       <div
         role="status"
         aria-live="polite"
-        className="vg-pill pointer-events-auto fixed left-1/2 top-4 z-40 flex -translate-x-1/2 flex-col overflow-hidden font-mono text-[0.625rem] uppercase tracking-[0.14em] text-sky-50"
+        className={`vg-pill pointer-events-auto fixed left-1/2 z-40 flex -translate-x-1/2 flex-col overflow-hidden font-mono text-[0.625rem] uppercase tracking-[0.14em] text-sky-50 ${viewMode === "compare" ? "top-14 sm:top-14" : "top-4"}`}
       >
         <div className="flex items-center gap-2 px-3 py-1.5">
           <LiveWaveform active={speaking} paused={paused || showTourTransit} />
@@ -406,11 +418,12 @@ export function VoiceNarrator() {
       {/* Timed Liquid Glass Visual Callout Card with Animated Mini-Diagrams */}
       {showPill && (
         <VoiceVisualCard
-          focusId={deepSpace ? `deep:${deepSpace}` : focus}
+          focusId={deepSpace ? `deep:${deepSpace}` : viewMode === "compare" && compareFocusedId ? `compare:${compareFocusedId}` : focus}
           liveTime={usingAudio ? (liveTime || currentTime) : liveTime}
           duration={duration}
           usingAudio={usingAudio}
           text={activeText}
+          topClass={viewMode === "compare" ? "top-[104px]" : "top-[68px]"}
         />
       )}
 

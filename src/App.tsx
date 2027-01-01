@@ -13,7 +13,7 @@ import { VoiceNarrator } from "@/components/ui/VoiceNarrator";
 import { LensFlare } from "@/components/ui/LensFlare";
 import { Loader } from "@/components/ui/Loader";
 import { PovHUD } from "@/components/ui/PovHUD";
-import { GenesisHUD } from "@/components/ui/GenesisHUD";
+import { CompareHUD } from "@/components/ui/CompareHUD";
 import { useStore } from "@/store";
 
 export default function App() {
@@ -35,7 +35,7 @@ export default function App() {
         <Scene />
       </ErrorBoundary>
       {!(flight && follow) && viewMode === "orbit" && !solarFocus ? <LensFlare /> : null}
-      {viewMode === "pov" ? <PovHUD /> : viewMode === "genesis" ? <GenesisHUD /> : <HUD />}
+      {viewMode === "pov" ? <PovHUD /> : viewMode === "compare" ? <CompareHUD /> : <HUD />}
       {flight && viewMode === "orbit" ? <PhotonHUD /> : null}
       <VoiceNarrator />
       <Loader />

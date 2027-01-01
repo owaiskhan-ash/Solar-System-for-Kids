@@ -19,6 +19,8 @@ import { AU_MILLION_KM, helioDistanceAu, type HelioOrbit } from "@/lib/orbit";
 import { preloadSpacecraftGltf } from "@/components/probes/ProbeModels";
 import { getSpacecraftLiveTelemetry } from "@/lib/spacecraftOrbit";
 import { useStore, type Quality } from "@/store";
+import { useCompareStore } from "@/lib/compareStore";
+import { COMPARE_PHYSICS } from "@/data/comparePhysics";
 
 /* ---------- helpers ---------- */
 const MIN_LOG = Math.log10(1 / 86400); // real time
@@ -1035,11 +1037,11 @@ export function HUD() {
             )}
             <button
               type="button"
-              className="mb-0.5 flex w-full shrink-0 items-center justify-between gap-2 rounded-[12px] border border-emerald-300/20 bg-emerald-400/[0.08] px-2.5 py-2 text-left font-mono text-[0.65625rem] text-emerald-100 transition hover:border-emerald-300/40 hover:bg-emerald-400/15"
-              onClick={() => useStore.getState().enterGenesis()}
+              className="mb-0.5 flex w-full shrink-0 items-center justify-between gap-2 rounded-[12px] border border-sky-300/25 bg-sky-400/[0.09] px-2.5 py-2 text-left font-mono text-[0.65625rem] text-sky-100 transition hover:border-sky-300/45 hover:bg-sky-400/18"
+              onClick={() => useStore.getState().enterCompare()}
             >
-              <span className="shrink-0 whitespace-nowrap font-medium">✦ Genesis Sim</span>
-              <span className="truncate text-[0.5625rem] text-emerald-200/75">WASM · 20k</span>
+              <span className="shrink-0 whitespace-nowrap font-medium">⚖ Size Compare</span>
+              <span className="truncate text-[0.5625rem] text-sky-200/75">1:1 · 3D Scale</span>
             </button>
             {isSearching ? (
               searchResults.length > 0 || showLight ? (
@@ -1390,6 +1392,20 @@ export function HUD() {
               >
                 {Icon.camera}
                 {povBody.kind === "cloud" ? "Drift over the cloud tops" : `Stand on ${focused.name}`}
+              </button>
+            )}
+
+            {focus && COMPARE_PHYSICS[focus] && (
+              <button
+                type="button"
+                onClick={() => {
+                  useCompareStore.getState().openForWorld(focus);
+                  useStore.getState().enterCompare();
+                }}
+                className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-full border border-white/18 bg-white/[0.07] py-2 font-mono text-[0.625rem] uppercase tracking-[0.22em] text-white/90 transition hover:border-sky-300/45 hover:bg-sky-400/15 hover:text-sky-100"
+              >
+                <span>⚖</span>
+                <span>{focus === "earth" ? "Compare Size in 3D" : `Compare ${focused.name} vs. Earth`}</span>
               </button>
             )}
 
